@@ -7,8 +7,41 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+const maskableSizes = [192, 512];
 const iconsDir = path.join(__dirname, '..', 'public', 'icons');
 const logoPath = path.join(__dirname, '..', 'public', 'KodeksLogo.png');
+
+const ICON_BACKGROUND = { r: 255, g: 255, b: 255, alpha: 1 };
+const STANDARD_ARTWORK_RATIO = 0.72;
+const MASKABLE_ARTWORK_RATIO = 0.64;
+
+/**
+ * Place le pictogramme au centre d'un canevas carré avec une marge explicite.
+ * Cette marge empêche les lanceurs Android de rogner les livres quand ils
+ * appliquent leur propre masque (cercle, carré arrondi, etc.).
+ */
+async function renderIcon(size, artworkRatio) {
+  const artworkSize = Math.round(size * artworkRatio);
+  const offset = Math.floor((size - artworkSize) / 2);
+  const artwork = await sharp(logoPath)
+    .resize(artworkSize, artworkSize, { fit: 'contain' })
+    .png()
+    .toBuffer();
+
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: ICON_BACKGROUND,
+    }
+  })
+    .composite([{ input: artwork, left: offset, top: offset }])
+    .png({
+      compressionLevel: 9,
+      adaptiveFiltering: true,
+    });
+}
 
 /**
  * Vérifie que le logo source existe
@@ -40,16 +73,7 @@ async function generateIcon(size) {
   const outputPath = path.join(iconsDir, `icon-${size}x${size}.png`);
 
   try {
-    await sharp(logoPath)
-      .resize(size, size, {
-        fit: 'contain',
-        background: { r: 59, g: 130, b: 246, alpha: 1 } // Fond bleu (déjà dans le SVG mais on garde pour sécurité)
-      })
-      .png({
-        compressionLevel: 9, // Compression maximale
-        adaptiveFiltering: true,
-      })
-      .toFile(outputPath);
+    await (await renderIcon(size, STANDARD_ARTWORK_RATIO)).toFile(outputPath);
 
     const stats = fs.statSync(outputPath);
     const sizeKB = (stats.size / 1024).toFixed(2);
@@ -58,6 +82,22 @@ async function generateIcon(size) {
     return true;
   } catch (error) {
     console.error(`  ✗ Erreur icon-${size}x${size}.png:`, error.message);
+    return false;
+  }
+}
+
+/**
+ * Génère les variantes dédiées aux masques adaptatifs Android.
+ */
+async function generateMaskableIcon(size) {
+  const outputPath = path.join(iconsDir, `icon-maskable-${size}x${size}.png`);
+
+  try {
+    await (await renderIcon(size, MASKABLE_ARTWORK_RATIO)).toFile(outputPath);
+    console.log(`  ✓ icon-maskable-${size}x${size}.png`);
+    return true;
+  } catch (error) {
+    console.error(`  ✗ Erreur icon-maskable-${size}x${size}.png:`, error.message);
     return false;
   }
 }
@@ -77,13 +117,8 @@ async function generateAdditionalIcons() {
     const outputPath = path.join(__dirname, '..', 'public', icon.name);
 
     try {
-      await sharp(logoPath)
-        .resize(icon.size, icon.size, {
-          fit: 'contain',
-          background: { r: 255, g: 255, b: 255, alpha: icon.name.includes('apple') ? 1 : 0 }
-        })
-        .png()
-        .toFile(outputPath);
+      const artworkRatio = icon.name.includes('apple') ? STANDARD_ARTWORK_RATIO : 0.82;
+      await (await renderIcon(icon.size, artworkRatio)).toFile(outputPath);
 
       console.log(`  ✓ ${icon.name}`);
     } catch (error) {
@@ -110,6 +145,12 @@ async function generateIcons() {
   for (const size of sizes) {
     const success = await generateIcon(size);
     if (success) successCount++;
+  }
+
+  console.log('\n🤖 Génération icônes adaptatives Android...');
+  for (const size of maskableSizes) {
+    const success = await generateMaskableIcon(size);
+    if (!success) process.exitCode = 1;
   }
 
   // 3. Génération icônes supplémentaires
