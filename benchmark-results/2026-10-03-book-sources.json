@@ -1,0 +1,4432 @@
+{
+  "generatedAt": "2026-10-03T23:40:53.347Z",
+  "methodology": {
+    "corpusSize": 100,
+    "targetPerCategory": 20,
+    "categories": [
+      {
+        "id": "manga",
+        "label": "Mangas",
+        "query": "((bib.subject all \"manga\") or (bib.publisher any \"Pika Ki-oon Kurokawa Kana\")) and (bib.language any \"fre\") and (bib.publicationdate >= \"2020\") and (bib.doctype any \"a\") sortBy Dat/sort.descending"
+      },
+      {
+        "id": "bd",
+        "label": "BD et romans graphiques",
+        "query": "(bib.set any \"youth\") and (bib.subject adj \"bande dessinee\") and (bib.language any \"fre\") and (bib.publicationdate >= \"2020\") and (bib.doctype any \"a\") sortBy Dat/sort.descending"
+      },
+      {
+        "id": "romans",
+        "label": "Romans",
+        "query": "(bib.subject all \"roman\") and (bib.language any \"fre\") and (bib.publicationdate >= \"2020\") and (bib.doctype any \"a\") sortBy Dat/sort.descending"
+      },
+      {
+        "id": "jeunesse",
+        "label": "Jeunesse hors BD",
+        "query": "(bib.set any \"youth\") and (bib.language any \"fre\") and (bib.publicationdate >= \"2020\") and (bib.doctype any \"a\") not (bib.subject adj \"bande dessinee\") sortBy Dat/sort.descending"
+      },
+      {
+        "id": "documentaires",
+        "label": "Documentaires et essais",
+        "query": "(bib.subject all \"documentaire\") and (bib.language any \"fre\") and (bib.publicationdate >= \"2020\") and (bib.doctype any \"a\") sortBy Dat/sort.descending"
+      }
+    ],
+    "caveat": "Corpus issu de la BnF : adéquat pour les éditions françaises, mais favorable à la couverture métadonnées BnF."
+  },
+  "summary": {
+    "google": {
+      "found": 0,
+      "exactIsbn": 0,
+      "reliableTitle": 0,
+      "cover": 0,
+      "p50LatencyMs": 3360,
+      "p95LatencyMs": 3969
+    },
+    "openLibrary": {
+      "found": 6,
+      "exactIsbn": 6,
+      "reliableTitle": 2,
+      "cover": 1,
+      "p50LatencyMs": 214,
+      "p95LatencyMs": 294
+    },
+    "bnf": {
+      "found": 100,
+      "exactIsbn": 100,
+      "reliableTitle": 0,
+      "cover": 65,
+      "p50LatencyMs": 220,
+      "p95LatencyMs": 990
+    },
+    "currentPipeline": {
+      "found": 6,
+      "exactIsbn": 6,
+      "reliableTitle": 2,
+      "cover": 1,
+      "p50LatencyMs": 214,
+      "p95LatencyMs": 294
+    },
+    "combined": {
+      "cover": 66
+    },
+    "googleWithoutCoverButAlternative": 0,
+    "disagreementCount": 4
+  },
+  "rows": [
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724026",
+      "expected": {
+        "title": "Gaslight stray dog detectives. 1",
+        "authors": [
+          "Aosaki, Yugo",
+          "Matsubara, Toshimitsu"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48756127k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3565,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 533,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 214,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724545",
+      "expected": {
+        "title": "#DRCL : midnight children. 06",
+        "authors": [
+          "Sakamoto, Shin'ichi (1972-....)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487969864"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3575,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 202,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 220,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724156",
+      "expected": {
+        "title": "La danse du soleil et de la lune. 10",
+        "authors": [
+          "Matsuura, Daruma (1984-....)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48796888j"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3115,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 227,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 220,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032719633",
+      "expected": {
+        "title": "Witch hunter. 26",
+        "authors": [
+          "Cho, Jung-Man"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48834470t"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3519,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 211,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 145,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724330",
+      "expected": {
+        "title": "Mechanical buddy universe. 1",
+        "authors": [
+          "Katō, Takuji",
+          "Guinois, Damien (Traducteur)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48798487k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3991,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 207,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 135,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724460",
+      "expected": {
+        "title": "Nine peaks. 10",
+        "authors": [
+          "Hirakawa, Tetsuhiro"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487984716"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3004,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 250,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 135,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724040",
+      "expected": {
+        "title": "La servante de l'empereur. 6",
+        "authors": [
+          "Hiiragi, Ichiha",
+          "Guinois, Damien (Traducteur)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48800483k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3946,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 206,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 155,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724255",
+      "expected": {
+        "title": "Le palais des assassins. 8",
+        "authors": [
+          "Iori, Tabasa",
+          "Rabahi, Djamel (Traducteur)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48799624g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 4004,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 222,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 138,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724415",
+      "expected": {
+        "title": "My dear detective. 7",
+        "authors": [
+          "Ito, Natsumi"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48796825n"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3429,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 198,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 137,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724446",
+      "expected": {
+        "title": "A Certain Magical Index. 30",
+        "authors": [
+          "Kamachi, Kazuma"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48799565s"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3514,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 214,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 140,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724484",
+      "expected": {
+        "title": "Ichi the witch. 2",
+        "authors": [
+          "Nishi, Osamu"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488010068"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2984,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 265,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 154,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724262",
+      "expected": {
+        "title": "Lili-Men. 8",
+        "authors": [
+          "Tokashiki, Takuma"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487985468"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3786,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 248,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 143,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724279",
+      "expected": {
+        "title": "L'anneau de Gygès. 5",
+        "authors": [
+          "Katō, Takahiro",
+          "Ponthaut, Alex (Traducteur)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48780547g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3513,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 215,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 141,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724033",
+      "expected": {
+        "title": "Kindergarten wars. 14",
+        "authors": [
+          "Chiba, Yuu"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48800847t"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 4100,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 205,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 142,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724361",
+      "expected": {
+        "title": "Great kaiju Gaea-Tima. Tome 04",
+        "authors": [
+          "Kent (1957-....)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48799619w"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3957,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 229,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 141,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724347",
+      "expected": {
+        "title": "La servante de l'empereur. 5",
+        "authors": [
+          "Hiiragi, Ichiha",
+          "Guinois, Damien (Traducteur)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48800480j"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3431,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 207,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 153,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724248",
+      "expected": {
+        "title": "My hero academia : ultra age, final fanbook",
+        "authors": [
+          "Horikoshi, Kōhei (1986-....)"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48800980x"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2941,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 240,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 153,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724125",
+      "expected": {
+        "title": "Nine peaks. 11",
+        "authors": [
+          "Hirakawa, Tetsuhiro"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487968218"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3575,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 206,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 151,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724521",
+      "expected": {
+        "title": "Pandora hearts. 6 (Perfect ed.)",
+        "authors": [
+          "Mochizuki, Jun"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48797041x"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3027,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 205,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 157,
+        "status": 200
+      }
+    },
+    {
+      "category": "manga",
+      "categoryLabel": "Mangas",
+      "isbn": "9791032724323",
+      "expected": {
+        "title": "Kindergarten wars. 13",
+        "authors": [
+          "Chiba, Yuu"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48800841r"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2965,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 326,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 160,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782357961432",
+      "expected": {
+        "title": "Le pégase / scénario, Joris Chamblain ; dessin, Lucile Thibaudier ; couleur, Annalisa Ferrari",
+        "authors": [
+          "Chamblain, Joris (1984-....). Auteur du texte"
+        ],
+        "publisher": "les Éditions de la Gouttière (Amiens)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48727460v"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3838,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 214,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 959,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782754846394",
+      "expected": {
+        "title": "Mimésia / Hugues Micol",
+        "authors": [
+          "Micol, Hugues (1969-....). Auteur du texte"
+        ],
+        "publisher": "Futuropolis (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487229005"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3086,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 195,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 1239,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782505129110",
+      "expected": {
+        "title": "Barrio negro / José-Louis Bocquet & Javi Rey ; [d'après] Simenon",
+        "authors": [
+          "Bocquet, José-Louis (1962-....). Auteur du texte",
+          "Rey, Javi (1982-....). Auteur du texte"
+        ],
+        "publisher": "Dargaud Benelux (Bruxelles)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48703668s"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3066,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 277,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 960,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782808509039",
+      "expected": {
+        "title": "Constance et les ombres. 2 / scénario, Ingrid Chabbert ; dessin et couleurs, Luisa Russo",
+        "authors": [
+          "Chabbert, Ingrid (1978-....). Auteur du texte"
+        ],
+        "publisher": "Dupuis (Marcinelle (Belgique))",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48699787g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3057,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 195,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 955,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782075218351",
+      "expected": {
+        "title": "Astéroïde / Paul Rey",
+        "authors": [
+          "Rey, Paul (1990-....). Auteur du texte"
+        ],
+        "publisher": "Gallimard bande dessinée (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48672066g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3347,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 202,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 416,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782808217385",
+      "expected": {
+        "title": "Le réveil du dragon-métal / dessin & couleurs, Wauter Mannaert ; scénario, Frédéric Maupomé",
+        "authors": [
+          "Maupomé, Frédéric (1974-....). Auteur du texte"
+        ],
+        "publisher": "le Lombard (Bruxelles)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487012388"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3080,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 227,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 962,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782302093010",
+      "expected": {
+        "title": "L'ombre de Dagon / scénario, Richard D. Nolane ; dessin, Manuel Garcia ; couleur, Alex Guimaraes...",
+        "authors": [
+          "Nolane, Richard D. (1955-....). Auteur du texte"
+        ],
+        "publisher": "Soleil (Toulon)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48680552w"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3912,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 243,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 157,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782808216944",
+      "expected": {
+        "title": "Le chaudron d'Hymir / dessin, Kenny Ruiz ; scénario, Kid Toussaint ; couleur, Noiry",
+        "authors": [
+          "Toussaint, Kid (1980-....). Auteur du texte"
+        ],
+        "publisher": "le Lombard (Bruxelles)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48699785s"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3386,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 194,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 956,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9791032724439",
+      "expected": {
+        "title": "Sweet home. 12 / scénario, Carnby Kim ; dessin, Youngchan Hwang",
+        "authors": [
+          "Kim, Carnby. Auteur du texte"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48701221j"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3036,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 294,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 187,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782810206162",
+      "expected": {
+        "title": "La prisonnière d'Antésalem / Gazzotti, Vehlmann",
+        "authors": [
+          "Gazzotti, Bruno (1970-....). Auteur du texte",
+          "Vehlmann, Fabien (1972-....). Auteur du texte"
+        ],
+        "publisher": "Rue de Sèvres (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb486881981"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3007,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 223,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 968,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782808512589",
+      "expected": {
+        "title": "Le peuple du grenier / scénario : Stéphane Lapuss' ; dessin : Antonello Dalena ; couleurs : Cecilia Giumento",
+        "authors": [
+          "Lapuss', Stéphane (1979-....). Auteur du texte"
+        ],
+        "publisher": "Dupuis (Marcinelle (Belgique))",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48678402s"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2956,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 218,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 990,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782808506823",
+      "expected": {
+        "title": "Duels au collège / scénario, Vero Cazot ; dessins & couleur, Carole Maurel",
+        "authors": [
+          "Cazot, Véronique (1973-....). Auteur du texte"
+        ],
+        "publisher": "Dupuis (Marcinelle (Belgique))",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48681174b"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 4025,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 198,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 967,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782205213959",
+      "expected": {
+        "title": "Mémoires d'un enfant agité / scénario, Vincent Zabus ; dessin et couleur, Valérie Vernay",
+        "authors": [
+          "Zabus, Vincent (1971-....). Auteur du texte"
+        ],
+        "publisher": "Dargaud (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48681057g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3029,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 213,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 967,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782487663299",
+      "expected": {
+        "title": "La cité des Dieux / scénario, Geoffroy Monde ; dessin et couleur, Zoé B. Simpson",
+        "authors": [
+          "Monde, Geoffroy (1986-....). Auteur du texte"
+        ],
+        "publisher": "Charivari (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48681199p"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3383,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 205,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 975,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782731648911",
+      "expected": {
+        "title": "Dakhan / scénario, Christophe Bec ; dessin, Ennio Bufi ; couleur, Andrea Meloni",
+        "authors": [
+          "Bec, Christophe (1969-....). Auteur du texte"
+        ],
+        "publisher": "les Humanoïdes associés (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48691988f"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2545,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 222,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 171,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782203290242",
+      "expected": {
+        "title": "Le labyrinthe d'obsidienne / Carlos Sánchez ; traduit de l'anglais (Royaume-Uni) par Basile Béguerie",
+        "authors": [
+          "Sánchez, Carlos (19..-.... ; auteur de bandes dessinées). Auteur du texte"
+        ],
+        "publisher": "Casterman (Bruxelles)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48674305k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3029,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 277,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 967,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782810209071",
+      "expected": {
+        "title": "L'atelier des fées. 2 / Akane Wakita ; traduit du japonais par Fédoua Lamodière",
+        "authors": [
+          "Wakita, Akane. Auteur du texte"
+        ],
+        "publisher": "Rue de Sèvres (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48671869g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3004,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 194,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 992,
+        "status": 500
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9782344074138",
+      "expected": {
+        "title": "Dragon Ball : full color : les Saiyans. 1 / Akira Toriyama",
+        "authors": [
+          "Toriyama, Akira (1955-2024). Auteur du texte"
+        ],
+        "publisher": "Glénat (Grenoble)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb486825244"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2969,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 217,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 150,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9791032724620",
+      "expected": {
+        "title": "La bataille du no man's land de Shinjuku : mort et vie / Gege Akutami",
+        "authors": [
+          "Akutami, Gege. Auteur du texte"
+        ],
+        "publisher": "Ki-oon (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48682532r"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3969,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 209,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 144,
+        "status": 200
+      }
+    },
+    {
+      "category": "bd",
+      "categoryLabel": "BD et romans graphiques",
+      "isbn": "9791041115754",
+      "expected": {
+        "title": "Karybde & Cylla. 1 / scénario, Cristophe Cazenove ; dessins & couleurs, Angeliki Salamaliki",
+        "authors": [
+          "Cazenove, Christophe (1969-....). Auteur du texte"
+        ],
+        "publisher": "Bamboo édition (Charnay-lès-Mâcon)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487102596"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3368,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 225,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 943,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782073107794",
+      "expected": {
+        "title": "François le Champi / George Sand ; nouvelle édition de Martine Reid",
+        "authors": [
+          "Sand, George (1804-1876). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Gallimard (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb50004479x"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3880,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 210,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 957,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782200644376",
+      "expected": {
+        "title": "Poétique du roman (6e édition entièrement revue et corrigée) Vincent Jouve",
+        "authors": [
+          "Jouve, Vincent (1963-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Armand Colin (Malakoff)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48802806q"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3494,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": true,
+        "exactIsbn": true,
+        "title": "Poétique du roman",
+        "titleSimilarity": 0.42857142857142855,
+        "authors": [
+          "Vincent Jouve"
+        ],
+        "publisher": "Armand Colin",
+        "publishedDate": "2026",
+        "description": "Bibliographie (2 pages). Index\n\nDate de l'expression contenue : 2026",
+        "pageCount": 318,
+        "categories": [
+          "Roman",
+          "Histoire et critique",
+          "Théorie",
+          "Poétique",
+          "Art d'écrire",
+          "Technique",
+          "Manuels d'enseignement supérieur",
+          "Esthétique",
+          "Théorie littéraire",
+          "Analyse du discours littéraire"
+        ],
+        "cover": false,
+        "latencyMs": 216,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 139,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782330218355",
+      "expected": {
+        "title": "Le temps des bêtes féroces / Víctor del Árbol ; roman traduit de l'espagnol par Alexandra Carrasco",
+        "authors": [
+          "Árbol, Víctor del (1968-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Actes Sud (Arles)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487048735"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3029,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 238,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 126,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782330214876",
+      "expected": {
+        "title": "Le petit / Fernando Aramburu ; roman traduit de l'espagnol par Serge Mestre",
+        "authors": [
+          "Aramburu, Fernando (1959-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Actes Sud (Arles)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48659915b"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3038,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 194,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 133,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782073075406",
+      "expected": {
+        "title": "Chamanes électriques à la fête du soleil : roman / Mónica Ojeda ; traduit de l'espagnol (Équateur) par Alba-Marina Escalón et Charlotte Lemoine",
+        "authors": [
+          "Ojeda, Mónica (1988-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Gallimard (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487012059"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2939,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 199,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 478,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9789042953291",
+      "expected": {
+        "title": "Nouvelle bibliographie du Roman de la Rose : Supplément et Index général / par Herman Braet",
+        "authors": [
+          "Braet, Herman (1939-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Peeters (Leuven)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48740484k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3390,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 223,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 957,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782380961300",
+      "expected": {
+        "title": "Lettres d'une femme libre / Marie d'Agoult ; édition de Charles F. Dupêchez",
+        "authors": [
+          "Agoult, Marie de Flavigny comtesse d' (1805-1876). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Honoré Champion (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48697704g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2944,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 209,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 970,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782380961492",
+      "expected": {
+        "title": "La Duchesse de Langeais de Balzac ou L'histoire d'une étoile filante / Frédéric Nau",
+        "authors": [
+          "Nau, Frédéric (1977-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Éditions Honoré Champion (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48738152v"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3401,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 196,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 957,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782378288594",
+      "expected": {
+        "title": "Le suicide exalté de Charles Dickens (Édition adaptée en grands caractères) Philippe Delerm",
+        "authors": [
+          "Delerm, Philippe (1950-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Voir de près (Carrières-sur-Seine)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48723060s"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2999,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": true,
+        "exactIsbn": true,
+        "title": "Le suicide exalté de Charles Dickens",
+        "titleSimilarity": 0.631578947368421,
+        "authors": [
+          "Philippe Delerm"
+        ],
+        "publisher": null,
+        "publishedDate": "2026",
+        "description": "Bibliographie (2 pages)",
+        "pageCount": 174,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 272,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 355,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782266353014",
+      "expected": {
+        "title": "Flamboyante Zola / Jean-Louis Milesi",
+        "authors": [
+          "Milesi, Jean-Louis (1956-....). Auteur du texte"
+        ],
+        "publisher": "Pocket (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48705099w"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3078,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 244,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 209,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782373112580",
+      "expected": {
+        "title": "Le sortilège des Marassa / Marie-Reine de Jaham",
+        "authors": [
+          "Jaham, Marie-Reine de (1940-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Caraïbéditions (Le lamentin)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48732723g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2996,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 212,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 960,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782370554802",
+      "expected": {
+        "title": "Mouette / Dimitri Rouchon-Borie",
+        "authors": [
+          "Rouchon-Borie, Dimitri (1977-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Le Tripode (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487391701"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2926,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 202,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 232,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782260057574",
+      "expected": {
+        "title": "La dernière nuit / Odile d'Oultremont",
+        "authors": [
+          "D'Oultremont, Odile (1974-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Julliard (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48732639k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2526,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 209,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 162,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782260057536",
+      "expected": {
+        "title": "L'immontrable / Pauline Delabroy-Allard",
+        "authors": [
+          "Delabroy-Allard, Pauline (1988-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Julliard (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48724431j"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3473,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 212,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 139,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782818065174",
+      "expected": {
+        "title": "L'ancien enfant / Pierre Chopinaud",
+        "authors": [
+          "Chopinaud, Pierre. Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "P.O.L (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487220011"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3435,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 224,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 960,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782379414473",
+      "expected": {
+        "title": "Le match du siècle / Philippe Lamon",
+        "authors": [
+          "Lamon, Philippe (1978-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Éditions de l'Arbre vengeur (Bordeaux)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48808523x"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3932,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 241,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 954,
+        "status": 500
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782818065778",
+      "expected": {
+        "title": "NyxX / Julien Perez",
+        "authors": [
+          "Perez, Julien (1986-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "POL (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487391496"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3009,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 205,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 437,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782818065679",
+      "expected": {
+        "title": "Kabuliwalla, c'est moi / Atiq Rahimi",
+        "authors": [
+          "Rahimi, Atiq (1962-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "POL (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487398808"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3504,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 264,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 471,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9782080160713",
+      "expected": {
+        "title": "Une unique lueur / Fred Vargas",
+        "authors": [
+          "Vargas, Fred (1957-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Flammarion (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487603225"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3392,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 213,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 192,
+        "status": 200
+      }
+    },
+    {
+      "category": "romans",
+      "categoryLabel": "Romans",
+      "isbn": "9791041429769",
+      "expected": {
+        "title": "Une enquête au pays / Driss Chraïbi",
+        "authors": [
+          "Chraïbi, Driss (1926-2007). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Points (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487397920"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2531,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 208,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 965,
+        "status": 500
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875837",
+      "expected": {
+        "title": "Julian et Rose : Coeur et corps cabossés",
+        "authors": [
+          "Baud Stef, Sylvie (Auteur du texte)",
+          "Josset, Solveig (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2028",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488148815"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2933,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 194,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 167,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875790",
+      "expected": {
+        "title": "Sarah et le garçon imaginaire",
+        "authors": [
+          "Villebrun, Elisa (Auteur du texte)",
+          "Watts, Lucy (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2028",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48814876k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3842,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 218,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 152,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875752",
+      "expected": {
+        "title": "12 histoires fantasques : Violette la savonnette et ses amis",
+        "authors": [
+          "Charvet, Corinne (Auteur du texte)",
+          "Humbert, Katia (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2028",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48814867m"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3848,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 214,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 150,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875776",
+      "expected": {
+        "title": "Le rêve brisé : On n'avait rien demandé",
+        "authors": [
+          "Esse, Dominique (Auteur du texte)",
+          "Ecchili, Giulia (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2028",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48814871v"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2993,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 217,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 159,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875677",
+      "expected": {
+        "title": "Il est où mon papa ?",
+        "authors": [
+          "Marmonier Lechat, Fabien (Auteur du texte)",
+          "Josset, Solveig (Ilustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2027",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48814924m"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3493,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 219,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 156,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875653",
+      "expected": {
+        "title": "Un grimoire pour Grégoire",
+        "authors": [
+          "Gasrel, Aurélie (Auteur du texte)",
+          "Brégère, Cyrille (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2027",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488149269"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3011,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 208,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 139,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875615",
+      "expected": {
+        "title": "Une grenouille dans l'estomac",
+        "authors": [
+          "Güney, Dilge (Auteur du texte)",
+          "Josset, Solveig (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2027",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488148846"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3567,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 205,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 156,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782365875639",
+      "expected": {
+        "title": "Mon ami Harcelou",
+        "authors": [
+          "Servi, Hanzade (Auteur du texte)",
+          "Schluth, Laurence (Illustrateur)"
+        ],
+        "publisher": "Editions le Verger des Hespérides (Saint Thomas de Conac)",
+        "publishedDate": "2027",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488148788"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2973,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 204,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 230,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782748539103",
+      "expected": {
+        "title": "Agate et Gradele / Stéphanie Benson, Nelly Labère",
+        "authors": [
+          "Benson, Stéphanie (1959-....). Auteur du texte",
+          "Labère, Nelly. Auteur du texte"
+        ],
+        "publisher": "Syros (Paris)",
+        "publishedDate": "2027",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487306707"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3217,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 246,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 168,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782073107794",
+      "expected": {
+        "title": "François le Champi / George Sand ; nouvelle édition de Martine Reid",
+        "authors": [
+          "Sand, George (1804-1876). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Gallimard (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb50004479x"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2996,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 192,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 966,
+        "status": 500
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782494341203",
+      "expected": {
+        "title": "Fabuleuse mythologie : 30 fiches de découvertes + 30 fiches autocorrectives programmables sur l'Etoilium",
+        "authors": [],
+        "publisher": "Astres et Cie (Rennes)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48730851h"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2521,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": true,
+        "exactIsbn": true,
+        "title": "Fabuleuse mythologie",
+        "titleSimilarity": 0.3076923076923077,
+        "authors": [],
+        "publisher": "Astres et Cie",
+        "publishedDate": "2026",
+        "description": "30 fiches de découvertes + 30 fiches autocorrectives programmables sur l'Etoilium",
+        "pageCount": 68,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 273,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 153,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782226509949",
+      "expected": {
+        "title": "Chatouillette",
+        "authors": [
+          "Jamault, Marion (Auteur du texte)"
+        ],
+        "publisher": "Albin Michel (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487754116"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2952,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 197,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 136,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782384862504",
+      "expected": {
+        "title": "Chez le médecin",
+        "authors": [
+          "Harkness, Rose (Auteur du texte)",
+          "Corrigan, Patrick (Illustrateur)",
+          "Coigny, Vincent (Traducteur)"
+        ],
+        "publisher": "Éditions Losange (Chamalières)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488156408"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3014,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 209,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 118,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9791035330866",
+      "expected": {
+        "title": "Corrèze enchantée",
+        "authors": [
+          "Mandonnaud, Samuel (Auteur du texte)",
+          "Phelipon, Laure (Illustrateur)"
+        ],
+        "publisher": "Geste éditions (La Crèche)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb488321904"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3006,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 197,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 205,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782368563755",
+      "expected": {
+        "title": "Balade en bord de mer",
+        "authors": [
+          "Molas, Charlotte (Illustrateur)"
+        ],
+        "publisher": "amaterra (Lyon)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48831280v"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3036,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 242,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 233,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9791035334260",
+      "expected": {
+        "title": "La Vienne enchantée -",
+        "authors": [
+          "Phelipon, Laure (Auteur du texte)",
+          "Mandonnaud, Samuel (Photographe)"
+        ],
+        "publisher": "Geste éditions (La Crèche)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48838821p"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3006,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 206,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 223,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9782383497035",
+      "expected": {
+        "title": "Gardien",
+        "authors": [
+          "Naudot Guillerm, Alix (Auteur du texte)"
+        ],
+        "publisher": "Gulf Stream Editeur (Nantes)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48811091j"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3040,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 222,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 971,
+        "status": 500
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9791036381270",
+      "expected": {
+        "title": "Mes 3 premiers romans : mission animaux !",
+        "authors": [
+          "Perrin, Julien (1980-.... ; auteur)"
+        ],
+        "publisher": "Bayard jeunesse (Malakoff cedex)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb487941315"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3819,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 224,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 140,
+        "status": 200
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9791035209476",
+      "expected": {
+        "title": "Non réparable",
+        "authors": [
+          "Giraud, Hervé (Auteur du texte)"
+        ],
+        "publisher": "Editions Thierry Magnier (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48763081k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3514,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 675,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 1043,
+        "status": 500
+      }
+    },
+    {
+      "category": "jeunesse",
+      "categoryLabel": "Jeunesse hors BD",
+      "isbn": "9791070150566",
+      "expected": {
+        "title": "Le potager",
+        "authors": [
+          "Vayounette (Illustrateur)"
+        ],
+        "publisher": "Mercileslivres (Paris)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48777642h"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3010,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 215,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 589,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782815968850",
+      "expected": {
+        "title": "Petit manuel d'intelligence stratégique : face aux risques, anticiper, détecter et riposter / Julien Lopizzo",
+        "authors": [
+          "Lopizzo, Julien (1980-....). Auteur du texte"
+        ],
+        "publisher": "Éditions de l'Aube (La Tour-d'Aigues)",
+        "publishedDate": "2026",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48674506g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2936,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 219,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 158,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782802776130",
+      "expected": {
+        "title": "Recherche documentaire juridique : méthodologie (7e éd.) Stéphane Cottin, Vincent de Briant, Audrey Zians",
+        "authors": [
+          "Cottin, Stéphane (1969-....). Auteur du texte",
+          "Briant, Vincent de. Auteur du texte"
+        ],
+        "publisher": "Bruylant (Bruxelles)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48708061x"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3360,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 196,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 955,
+        "status": 500
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782330206888",
+      "expected": {
+        "title": "L'oeil et l'index : Barthes reset / Joan Fontcuberta",
+        "authors": [
+          "Fontcuberta, Joan (1955-....). Auteur du texte / Autrice du texte"
+        ],
+        "publisher": "Actes Sud (Arles)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48547714k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3488,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 198,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 111,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782818623411",
+      "expected": {
+        "title": "Maîtriser l'information, la documentation et la veille juridiques (4e éd.) Didier Frochot,...",
+        "authors": [
+          "Frochot, Didier. Auteur du texte"
+        ],
+        "publisher": "Territorial éditions (Voiron)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb486785680"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3575,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 241,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 128,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782956911807",
+      "expected": {
+        "title": "T'aurais pas une adresse ? : archives d'une lutte pour la liberté de l'avortement / ouvrage collectif",
+        "authors": [
+          "Mouvement pour la liberté de l'avortement et de la contraception (Gennevilliers, Hauts-de-Seine). Auteur du texte",
+          "Synaps collectif audiovisuel. Auteur du texte",
+          "Mouvement pour la liberté de l'avortement et de la contraception (Gennevilliers, Hauts-de-Seine). Réalisateur",
+          "Synaps collectif audiovisuel. Réalisateur"
+        ],
+        "publisher": "Synpas collectif audiovisuel (Montreuil (Seine-Saint-Denis))",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48541721d"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2961,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 203,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 939,
+        "status": 500
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9791037044495",
+      "expected": {
+        "title": "Ecrire en corps : trapèze, existence-ciel : cirque documentaire à voix haute & autres textes / Catherine Dagois ; textes édités par Alix de Morant ; préface de Alix de Morant et Marie Joqueviel-Bourjea",
+        "authors": [
+          "Dagois, Catherine. Auteur du texte"
+        ],
+        "publisher": "Hermann (Paris)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48593729p"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3002,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 226,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 128,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9791037108708",
+      "expected": {
+        "title": "Napoléon vu par Abel Gance \"Grande version\"",
+        "authors": [
+          "Bonnaud, Frédéric (1967-....). Directeur de publication",
+          "Daire, Joël. Directeur de publication",
+          "Gance, Abel (1889-1981). Réalisateur",
+          "Cloquet-Lafollye, Simon. Compositeur",
+          "Arroy, Jean. Réalisateur",
+          "Brand, Neil (1958-....). Compositeur",
+          "Kaplan, Nelly (1931-2020). Réalisateur. Scénariste",
+          "Drucker, Michel (1942-....). Présentateur",
+          "Mourier, Georges (1961-....). Réalisateur",
+          "Tamayo, Élodie (1988-....). Réalisateur",
+          "Dieudonné, Albert (1889-1976). Acteur",
+          "Artaud, Antonin (1896-1948). Acteur",
+          "Manès, Gina (1893-1989). Acteur"
+        ],
+        "publisher": "Potemkine (Paris)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48659348n"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3896,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 206,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 276,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9788869765018",
+      "expected": {
+        "title": "Résister, décoloniser, enraciner : cinéastes en quête d'un \"nouveau regard\" documentaire dans le Maroc indépendant (1956-2019) / Marie Pierre-Bouthier",
+        "authors": [
+          "Pierre-Bouthier, Marie (1989-...). Auteur du texte"
+        ],
+        "publisher": "Editions Mimésis (Sesto San Giovanni)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48703318d"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3000,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 228,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 136,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782390702467",
+      "expected": {
+        "title": "Dans la salle de montage : logiques du documentaire / Luc Forveille",
+        "authors": [
+          "Forveille, Luc. Auteur du texte"
+        ],
+        "publisher": "les Impressions nouvelles (Bruxelles)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48600303g"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3431,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 205,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 139,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782385480318",
+      "expected": {
+        "title": "L'écriture spatiale : saisir la complexité des choses / Dominique Fauconnier, Annie Madrières",
+        "authors": [
+          "Fauconnier, Dominique. Auteur du texte",
+          "Madrières, Annie. Auteur du texte"
+        ],
+        "publisher": "Chronique sociale (Lyon)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48603786t"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3424,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 207,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 1041,
+        "status": 500
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9791039710558",
+      "expected": {
+        "title": "Rédiger un compte rendu : l'écrit au service de l'efficacité professionnelle / Marie Micado",
+        "authors": [
+          "Micado, Marie (1990-....). Auteur du texte"
+        ],
+        "publisher": "Gereso (Le Mans)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb485690403"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3831,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 211,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 651,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782351373880",
+      "expected": {
+        "title": "Sept promenades avec Mark Brown",
+        "authors": [
+          "Vaz, Robin. Auteur du texte",
+          "Creton, Pierre (1966-....). Réalisateur",
+          "Barré, Vincent (1948-....). Réalisateur"
+        ],
+        "publisher": "les éditions de l'oeil (Montreuil)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48605036t"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3430,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 241,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": true,
+        "latencyMs": 217,
+        "status": 200
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9788891335364",
+      "expected": {
+        "title": "Falsificazioni e collezioni epigrafiche / a cura di Lorenzo Calvelli e Ginette Vagenheim",
+        "authors": [],
+        "publisher": "\"L'Erma\" di Bretschneider (Roma)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48559534b"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2551,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": true,
+        "exactIsbn": true,
+        "title": "Falsificazioni e Collezioni Epigrafiche",
+        "titleSimilarity": 1,
+        "authors": [
+          "Lorenzo Calvelli",
+          "Ginette Vagenheim"
+        ],
+        "publisher": "L'Erma di Bretschneider",
+        "publishedDate": "2025",
+        "description": null,
+        "pageCount": 180,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 231,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 854,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9789004705715",
+      "expected": {
+        "title": "Ottoman fake : an essay on forgers, bureaucrats, and philologists (18th-20th centuries) / by Marc Aymes ; translated from the french by Adrian Morfee",
+        "authors": [
+          "Aymes, Marc (1974-....). Auteur du texte"
+        ],
+        "publisher": "Brill (Leiden)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb485261070"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3808,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": true,
+        "exactIsbn": true,
+        "title": "Ottoman Fake",
+        "titleSimilarity": 0.2857142857142857,
+        "authors": [
+          "Marc Aymes"
+        ],
+        "publisher": "BRILL",
+        "publishedDate": "2024",
+        "description": "An Essay on Forgers, Bureaucrats, and Philologists",
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 233,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 896,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782322574421",
+      "expected": {
+        "title": "Stratégies bancaires : fondamentaux et cas pratiques : Introduction / Guy Laplagne",
+        "authors": [
+          "Laplagne, Guy. Auteur du texte"
+        ],
+        "publisher": "Books on demand (Forbach)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb486296105"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3438,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 221,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 775,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782322589500",
+      "expected": {
+        "title": "Stratégies bancaires : fondamentaux et cas pratiques : Introduction / Guy Laplagne",
+        "authors": [
+          "Laplagne, Guy. Auteur du texte"
+        ],
+        "publisher": "BoD - Books on Demand (Forbach )",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb486512969"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3904,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 404,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 777,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782021494211",
+      "expected": {
+        "title": "Forger le faux : les usages de l'écrit au Moyen âge / Paul Bertrand",
+        "authors": [
+          "Bertrand, Paul (1967-....). Auteur du texte"
+        ],
+        "publisher": "Éditions du Seuil (Paris)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb476835634"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3557,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": true,
+        "exactIsbn": true,
+        "title": "Forger le faux : les usages de l'écrit au Moyen âge",
+        "titleSimilarity": 1,
+        "authors": [],
+        "publisher": "Éditions du Seuil",
+        "publishedDate": "2025",
+        "description": null,
+        "pageCount": 513,
+        "categories": [],
+        "cover": true,
+        "latencyMs": 235,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 776,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782729714895",
+      "expected": {
+        "title": "Cinéthnographies : s'immerger dans d'autres cultures par le cinéma (Éd. révisée) Laurent Van Lancker",
+        "authors": [
+          "Van Lancker, Laurent. Auteur du texte"
+        ],
+        "publisher": "Presses universitaires de Lyon (Lyon)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb48554332w"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3493,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 219,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 777,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782380721713",
+      "expected": {
+        "title": "La photographie / Baudelaire ; [présenté par] André Hirt",
+        "authors": [
+          "Baudelaire, Charles (1821-1867). Auteur du texte"
+        ],
+        "publisher": "Éditions Kimé (Paris)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb477036439"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 3420,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 203,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 781,
+        "status": 429
+      }
+    },
+    {
+      "category": "documentaires",
+      "categoryLabel": "Documentaires et essais",
+      "isbn": "9782336518022",
+      "expected": {
+        "title": "La première image : pho, pho, photo, to, photographie ? / Bernard Koest",
+        "authors": [
+          "Koest, Bernard (1952-....). Auteur du texte"
+        ],
+        "publisher": "l'Harmattan (Paris)",
+        "publishedDate": "2025",
+        "subjects": [],
+        "ark": "http://catalogue.bnf.fr/ark:/12148/cb47702888k"
+      },
+      "google": {
+        "found": false,
+        "cover": false,
+        "latencyMs": 2541,
+        "status": 429
+      },
+      "openLibrary": {
+        "found": false,
+        "exactIsbn": false,
+        "title": null,
+        "titleSimilarity": 0,
+        "authors": [],
+        "publisher": null,
+        "publishedDate": null,
+        "description": null,
+        "pageCount": null,
+        "categories": [],
+        "cover": false,
+        "latencyMs": 199,
+        "status": 200
+      },
+      "bnf": {
+        "found": true,
+        "exactIsbn": true,
+        "cover": false,
+        "latencyMs": 765,
+        "status": 429
+      }
+    }
+  ]
+}

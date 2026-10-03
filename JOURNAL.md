@@ -4,6 +4,42 @@
 
 ---
 
+## 2026-10-04 - Benchmark des catalogues bibliographiques
+
+### Objectif
+
+Mesurer la disponibilité réelle des notices et couvertures avant d'unifier les
+recherches ISBN, texte et photo d'étagère de Kodeks.
+
+### Modifications
+
+- ajout de `scripts/benchmark-book-sources.mjs`, un benchmark reproductible de
+  Google Books, Open Library et du service Couvertures de la BnF ;
+- constitution d'un corpus public de 100 éditions francophones récentes : 20
+  mangas, 20 BD, 20 romans, 20 livres jeunesse et 20 documentaires/essais ;
+- ajout des résultats détaillés JSON et du rapport Markdown sous
+  `benchmark-results/`.
+
+### Résultats et points de vigilance
+
+- Google Books n'est pas mesurable dans l'environnement actuel : les requêtes
+  reçoivent HTTP 429 avec un quota quotidien nul et aucune variable
+  `VITE_GOOGLE_BOOKS_API_KEY` n'est configurée ;
+- Open Library retrouve 6 notices et 1 couverture sur ce corpus très récent ;
+- l'API Couvertures BnF fournit 65 couvertures, dont les 20 mangas testés ;
+- les notices BnF sont la source du corpus : leur présence à 100 % ne doit pas
+  être interprétée comme une mesure indépendante de couverture du catalogue ;
+- le script utilise le magasin de certificats système de Node sur cette machine
+  (`node --use-system-ca`) et respecte le cadencement documenté d'Open Library.
+
+### Prochaine étape
+
+Créer un point d'accès catalogue côté serveur, ajouter la BnF comme source et
+faire passer les recherches ISBN, texte et photo d'étagère par les mêmes règles
+de fusion et de classement, sans écraser les corrections utilisateur.
+
+---
+
 ## 2026-01-27 - ✨ Checkboxes Toujours Visibles + Fix Mixed Content (Commit e873e92)
 
 ### 🎯 Objectifs
