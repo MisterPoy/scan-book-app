@@ -20,10 +20,23 @@ export interface PreparedShelfImage {
   height: number;
   encodedBytes: number;
   quality?: ShelfImageQuality;
+  /**
+   * Adresse locale de la photo d'origine, en pleine résolution : les gros plans
+   * de la deuxième passe y sont découpés. À libérer avec `releaseShelfImage`.
+   */
+  sourceUrl?: string;
+  sourceWidth?: number;
+  sourceHeight?: number;
+}
+
+/** Libère la photo d'origine gardée en mémoire. */
+export function releaseShelfImage(photo: Pick<PreparedShelfImage, "sourceUrl">): void {
+  if (photo.sourceUrl) URL.revokeObjectURL(photo.sourceUrl);
 }
 
 const QUALITY_SAMPLE_WIDTH = 480;
-const CLOSEUP_LONG_EDGE = 1400;
+// Gros plans découpés dans l'original : assez grands pour garder les petits textes.
+const CLOSEUP_LONG_EDGE = 2000;
 
 /** Mesure la netteté et la luminosité sur une copie réduite de la photo. */
 function assessQuality(source: CanvasImageSource, width: number, height: number): ShelfImageQuality | undefined {
@@ -60,10 +73,10 @@ function loadDataUrl(dataUrl: string): Promise<HTMLImageElement> {
  * Renvoie `null` si la zone est inutilisable.
  */
 export async function cropSpineImage(
-  photoDataUrl: string,
+  photoUrl: string,
   box: ShelfSpineBox,
 ): Promise<string | null> {
-  const image = await loadDataUrl(photoDataUrl);
+  const image = await loadDataUrl(photoUrl);
   const rect = spineCropRect(box, image.naturalWidth, image.naturalHeight);
   if (!rect) return null;
 
@@ -89,19 +102,11 @@ export async function cropSpineImage(
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
-function loadImage(file: File): Promise<HTMLImageElement> {
+function loadImage(objectUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(image);
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Cette image n'a pas pu être lue."));
-    };
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Cette image n'a pas pu être lue."));
     image.src = objectUrl;
   });
 }
@@ -119,7 +124,17 @@ export async function prepareShelfImage(file: File): Promise<PreparedShelfImage>
     throw new Error("Cette photo dépasse 15 Mo. Recadrez-la ou réduisez sa taille.");
   }
 
-  const image = await loadImage(file);
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    return await prepareFromSource(file, sourceUrl);
+  } catch (error) {
+    URL.revokeObjectURL(sourceUrl);
+    throw error;
+  }
+}
+
+async function prepareFromSource(file: File, sourceUrl: string): Promise<PreparedShelfImage> {
+  const image = await loadImage(sourceUrl);
   const ratio = Math.min(1, MAX_LONG_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
   const width = Math.max(1, Math.round(image.naturalWidth * ratio));
   const height = Math.max(1, Math.round(image.naturalHeight * ratio));
@@ -155,5 +170,8 @@ export async function prepareShelfImage(file: File): Promise<PreparedShelfImage>
     height,
     encodedBytes: estimateDataUrlBytes(dataUrl),
     quality: assessQuality(canvas, width, height),
+    sourceUrl,
+    sourceWidth: image.naturalWidth,
+    sourceHeight: image.naturalHeight,
   };
 }

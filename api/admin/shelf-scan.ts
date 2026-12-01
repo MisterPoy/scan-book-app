@@ -44,7 +44,86 @@ interface OpenAIResponseBody {
     output_tokens?: number;
     total_tokens?: number;
   };
-  error?: { message?: string; code?: string };
+  error?: { message?: string; code?: string | null; type?: string | null };
+}
+
+interface OpenAIFailure {
+  status: number;
+  code: "OPENAI_ACCOUNT_ERROR" | "OPENAI_REQUEST_FAILED";
+  message: string;
+}
+
+/**
+ * Traduit un refus d'OpenAI en message utile pour l'administrateur.
+ * Le message brut d'OpenAI n'est jamais renvoyé : il peut citer une partie de la clé.
+ */
+export function describeOpenAIFailure(
+  status: number,
+  error: OpenAIResponseBody["error"],
+): OpenAIFailure {
+  const code = error?.code || "";
+  const text = (error?.message || "").toLowerCase();
+
+  if (status === 401) {
+    if (text.includes("insufficient permissions") || text.includes("missing scopes")) {
+      return {
+        status: 502,
+        code: "OPENAI_ACCOUNT_ERROR",
+        message: "La clé OpenAI du serveur n'a pas la permission d'utiliser l'API Responses.",
+      };
+    }
+    if (code === "expired_api_key" || text.includes("expired")) {
+      return {
+        status: 502,
+        code: "OPENAI_ACCOUNT_ERROR",
+        message: "La clé OpenAI du serveur a expiré. Créez-en une nouvelle et remplacez-la sur Vercel.",
+      };
+    }
+    if (code === "invalid_api_key" || text.includes("incorrect api key")) {
+      return {
+        status: 502,
+        code: "OPENAI_ACCOUNT_ERROR",
+        message: "La clé OpenAI du serveur est invalide ou révoquée.",
+      };
+    }
+    return {
+      status: 502,
+      code: "OPENAI_ACCOUNT_ERROR",
+      message: "La configuration OpenAI du serveur a été refusée.",
+    };
+  }
+  if (status === 429) {
+    return code === "insufficient_quota"
+      ? {
+          status: 429,
+          code: "OPENAI_ACCOUNT_ERROR",
+          message: "Le crédit OpenAI du compte est épuisé ou la facturation n'est pas active.",
+        }
+      : {
+          status: 429,
+          code: "OPENAI_ACCOUNT_ERROR",
+          message: "Le quota OpenAI est momentanément atteint. Réessayez dans quelques instants.",
+        };
+  }
+  if (status === 403) {
+    return {
+      status: 502,
+      code: "OPENAI_ACCOUNT_ERROR",
+      message: "OpenAI refuse l'accès depuis ce compte ou cette région.",
+    };
+  }
+  if (status === 404 || code === "model_not_found") {
+    return {
+      status: 502,
+      code: "OPENAI_ACCOUNT_ERROR",
+      message: "Le modèle de vision configuré n'est pas disponible pour ce compte OpenAI.",
+    };
+  }
+  return {
+    status: 502,
+    code: "OPENAI_REQUEST_FAILED",
+    message: "Le service d'analyse n'a pas pu traiter la photo.",
+  };
 }
 
 const MAX_IMAGE_DATA_URL_LENGTH = 4_100_000;
@@ -190,7 +269,8 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     return;
   }
 
-  const openAIKey = process.env.OPENAI_API_KEY;
+  // Une clé collée avec un espace ou un retour à la ligne serait refusée par OpenAI.
+  const openAIKey = process.env.OPENAI_API_KEY?.trim();
   if (!openAIKey) {
     sendError(
       response,
@@ -247,18 +327,15 @@ export default async function handler(request: ApiRequest, response: ApiResponse
   }
 
   if (!openAIResponse.ok) {
-    const isRateLimited = openAIResponse.status === 429;
-    const isUnauthorized = openAIResponse.status === 401;
-    sendError(
-      response,
-      isRateLimited ? 429 : 502,
-      isRateLimited || isUnauthorized ? "OPENAI_ACCOUNT_ERROR" : "OPENAI_REQUEST_FAILED",
-      isRateLimited
-        ? "Le quota OpenAI est momentanément atteint. Réessayez dans quelques instants."
-        : isUnauthorized
-          ? "La configuration OpenAI du serveur a été refusée."
-          : "Le service d'analyse n'a pas pu traiter la photo.",
-    );
+    // Journal Vercel : statut, code et type seulement, jamais le message (il peut citer la clé).
+    console.error("[shelf-scan] OpenAI a refusé la requête", {
+      status: openAIResponse.status,
+      code: openAIBody.error?.code ?? null,
+      type: openAIBody.error?.type ?? null,
+      model,
+    });
+    const failure = describeOpenAIFailure(openAIResponse.status, openAIBody.error);
+    sendError(response, failure.status, failure.code, failure.message);
     return;
   }
 

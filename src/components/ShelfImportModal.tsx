@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { User } from "firebase/auth";
 import {
+  ArrowLeft,
   Books,
   Camera,
   CheckCircle,
   CircleNotch,
+  DeviceMobileCamera,
+  Flashlight,
   MagnifyingGlass,
   Plus,
   Trash,
@@ -24,7 +27,19 @@ import type {
   ShelfDetectedBook,
   ShelfReviewBook,
 } from "../types/shelfImport";
-import { cropSpineImage, prepareShelfImage, type PreparedShelfImage } from "../utils/shelfImage";
+import {
+  cropSpineImage,
+  prepareShelfImage,
+  releaseShelfImage,
+  type PreparedShelfImage,
+} from "../utils/shelfImage";
+import {
+  captureShelfShot,
+  openShelfCamera,
+  setTorch,
+  shelfCaptureMode,
+  supportsTorch,
+} from "../utils/shelfCamera";
 import { qualityWarning } from "../utils/shelfImageQuality";
 import {
   analyzeShelfCloseups,
@@ -62,39 +77,22 @@ function selectedCandidate(row: ShelfReviewBook): ShelfCatalogCandidate | undefi
   return row.candidates.find((candidate) => candidate.isbn === row.selectedIsbn);
 }
 
-function captureVideoFrame(video: HTMLVideoElement): Promise<File> {
-  const width = video.videoWidth;
-  const height = video.videoHeight;
-  if (width < 1 || height < 1) {
-    return Promise.reject(new Error("La caméra n'est pas encore prête. Patientez un instant."));
-  }
+const SHELF_TORCH_STORAGE_KEY = "kodeks_shelf_torch_enabled";
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    return Promise.reject(new Error("La capture photo n'est pas disponible sur ce navigateur."));
+function readStoredTorch(): boolean {
+  try {
+    return localStorage.getItem(SHELF_TORCH_STORAGE_KEY) === "true";
+  } catch {
+    return false;
   }
-  context.drawImage(video, 0, 0, width, height);
+}
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error("La photo n'a pas pu être créée. Réessayez."));
-          return;
-        }
-        resolve(
-          new File([blob], `etagere-${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`, {
-            type: "image/jpeg",
-          }),
-        );
-      },
-      "image/jpeg",
-      0.94,
-    );
-  });
+function storeTorch(enabled: boolean): void {
+  try {
+    localStorage.setItem(SHELF_TORCH_STORAGE_KEY, String(enabled));
+  } catch {
+    // Préférence non mémorisée : sans conséquence.
+  }
 }
 
 type DetectedOnPhoto = ShelfAnalysisResponse["books"][number];
@@ -127,7 +125,11 @@ async function rereadUncertainSpines(
   let totalLength = 0;
   for (const target of targets) {
     if (!target.spineBox) continue;
-    const imageDataUrl = await cropSpineImage(photo.dataUrl, target.spineBox).catch(() => null);
+    // Découpe dans l'original en pleine résolution quand il est disponible.
+    const imageDataUrl =
+      (photo.sourceUrl
+        ? await cropSpineImage(photo.sourceUrl, target.spineBox).catch(() => null)
+        : null) ?? (await cropSpineImage(photo.dataUrl, target.spineBox).catch(() => null));
     if (!imageDataUrl || totalLength + imageDataUrl.length > MAX_CLOSEUPS_TOTAL_LENGTH) continue;
     totalLength += imageDataUrl.length;
     closeups.push({ position: target.position, imageDataUrl });
@@ -186,7 +188,14 @@ export default function ShelfImportModal({
 }: ShelfImportModalProps) {
   const modalRef = useFocusTrap<HTMLDivElement>(isOpen);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const nativeCameraInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const shotNoticeTimerRef = useRef<number | undefined>(undefined);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchEnabled, setTorchEnabled] = useState(readStoredTorch);
+  const [pendingShot, setPendingShot] = useState<PreparedShelfImage | null>(null);
+  const [shotNotice, setShotNotice] = useState<string | null>(null);
+  const [previewSize, setPreviewSize] = useState<string | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const [phase, setPhase] = useState<ImportPhase>("capture");
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -208,11 +217,22 @@ export default function ShelfImportModal({
   const [analyzedPhotoCount, setAnalyzedPhotoCount] = useState(0);
   const [searchingRows, setSearchingRows] = useState<Set<string>>(new Set());
 
+  const photosRef = useRef<PreparedShelfImage[]>([]);
+  photosRef.current = photos;
+  const pendingShotRef = useRef<PreparedShelfImage | null>(null);
+  pendingShotRef.current = pendingShot;
+
   const closeCamera = useCallback(() => {
     setCameraOpen(false);
     setCameraStarting(false);
     setCameraReady(false);
     setCameraCapturing(false);
+    setTorchSupported(false);
+    setPreviewSize(null);
+    setPendingShot((shot) => {
+      if (shot) releaseShelfImage(shot);
+      return null;
+    });
     if (videoRef.current) videoRef.current.srcObject = null;
     stopMediaStream(cameraStreamRef.current);
     cameraStreamRef.current = null;
@@ -244,11 +264,16 @@ export default function ShelfImportModal({
     const modal = modalRef.current;
     if (!modal) return;
     const handleCloseRequest = () => {
+      // Échap dans la caméra plein écran : revenir à la fenêtre, sans la fermer.
+      if (cameraOpen) {
+        closeCamera();
+        return;
+      }
       if (phase !== "analyzing" && phase !== "submitting") requestClose();
     };
     modal.addEventListener("modal-close-request", handleCloseRequest);
     return () => modal.removeEventListener("modal-close-request", handleCloseRequest);
-  }, [modalRef, phase, requestClose]);
+  }, [cameraOpen, closeCamera, modalRef, phase, requestClose]);
 
   useEffect(() => {
     if (!cameraOpen || !isOpen || phase !== "capture") return;
@@ -262,17 +287,7 @@ export default function ShelfImportModal({
       setError(null);
 
       try {
-        if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error("La caméra intégrée n'est pas prise en charge par ce navigateur.");
-        }
-        openedStream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 2560 },
-            height: { ideal: 1440 },
-          },
-        });
+        openedStream = await openShelfCamera();
         if (cancelled) {
           stopMediaStream(openedStream);
           return;
@@ -283,6 +298,17 @@ export default function ShelfImportModal({
         cameraStreamRef.current = openedStream;
         video.srcObject = openedStream;
         await video.play();
+        if (cancelled) return;
+
+        const track = openedStream.getVideoTracks()[0];
+        const settings = track?.getSettings();
+        if (settings?.width && settings.height) setPreviewSize(`${settings.width} × ${settings.height}`);
+        const hasTorch = supportsTorch(track);
+        setTorchSupported(hasTorch);
+        if (hasTorch && readStoredTorch()) {
+          const restored = await setTorch(track, true);
+          if (!cancelled) setTorchEnabled(restored);
+        }
         if (!cancelled) setCameraReady(true);
       } catch (cameraError) {
         stopMediaStream(openedStream);
@@ -310,6 +336,9 @@ export default function ShelfImportModal({
   useEffect(
     () => () => {
       stopMediaStream(cameraStreamRef.current);
+      window.clearTimeout(shotNoticeTimerRef.current);
+      photosRef.current.forEach(releaseShelfImage);
+      if (pendingShotRef.current) releaseShelfImage(pendingShotRef.current);
     },
     [],
   );
@@ -318,6 +347,7 @@ export default function ShelfImportModal({
     if (isOpen) return;
     closeCamera();
     setPhase("capture");
+    photosRef.current.forEach(releaseShelfImage);
     setPhotos([]);
     setReviewBooks([]);
     setSelectedLibraries([]);
@@ -368,31 +398,79 @@ export default function ShelfImportModal({
     setCameraOpen(true);
   };
 
+  const showShotNotice = (message: string) => {
+    window.clearTimeout(shotNoticeTimerRef.current);
+    setShotNotice(message);
+    shotNoticeTimerRef.current = window.setTimeout(() => setShotNotice(null), 2200);
+  };
+
+  const addCapturedPhoto = (prepared: PreparedShelfImage) => {
+    const count = photos.length + 1;
+    setPhotos((current) =>
+      current.length < MAX_PHOTOS ? [...current, prepared] : current,
+    );
+    navigator.vibrate?.(60);
+    if (count >= MAX_PHOTOS) {
+      closeCamera();
+      return;
+    }
+    showShotNotice(`Photo ${count}/${MAX_PHOTOS} ajoutée`);
+  };
+
   const takePhoto = async () => {
     const video = videoRef.current;
-    if (!video || cameraCapturing) return;
+    if (!video || cameraCapturing || pendingShot) return;
     setCameraCapturing(true);
     setError(null);
     try {
-      const file = await captureVideoFrame(video);
+      const track = cameraStreamRef.current?.getVideoTracks()[0];
+      const { file } = await captureShelfShot(video, track);
+      // Certains téléphones éteignent la torche pendant la vraie photo.
+      if (torchEnabled) void setTorch(cameraStreamRef.current?.getVideoTracks()[0], true);
       const prepared = await prepareShelfImage(file);
-      setPhotos((current) =>
-        current.length < MAX_PHOTOS ? [...current, prepared] : current,
-      );
-      navigator.vibrate?.(60);
-      if (photos.length + 1 >= MAX_PHOTOS) closeCamera();
+      if (qualityWarning(prepared.quality)) {
+        setPendingShot(prepared);
+        return;
+      }
+      addCapturedPhoto(prepared);
     } catch (captureError) {
       setError(
         captureError instanceof Error
           ? captureError.message
           : "La photo n'a pas pu être prise.",
       );
+      closeCamera();
     } finally {
       setCameraCapturing(false);
     }
   };
 
+  const retakePendingShot = () => {
+    if (pendingShot) releaseShelfImage(pendingShot);
+    setPendingShot(null);
+  };
+
+  const keepPendingShot = () => {
+    if (!pendingShot) return;
+    const shot = pendingShot;
+    setPendingShot(null);
+    addCapturedPhoto(shot);
+  };
+
+  const toggleTorch = async () => {
+    const next = !torchEnabled;
+    const applied = await setTorch(cameraStreamRef.current?.getVideoTracks()[0], next);
+    if (!applied) {
+      showShotNotice("Le flash n'a pas pu être changé sur ce téléphone.");
+      return;
+    }
+    setTorchEnabled(next);
+    storeTorch(next);
+  };
+
   const removePhoto = (photoId: string) => {
+    const removed = photos.find((photo) => photo.id === photoId);
+    if (removed) releaseShelfImage(removed);
     setPhotos((current) => current.filter((photo) => photo.id !== photoId));
     setError(null);
   };
@@ -632,7 +710,7 @@ export default function ShelfImportModal({
               <div className="mb-5 grid gap-3 sm:grid-cols-3">
                 {[
                   ["1", "Une tablette à la fois", "De face, les dos remplissent la photo, sans couper le haut ni le bas."],
-                  ["2", "Net et sans reflet", "Bonne lumière, téléphone immobile, pas de flash sur les couvertures brillantes."],
+                  ["2", "Net et sans reflet", "Téléphone immobile, laissez la mise au point se faire. Flash seulement si la pièce est sombre."],
                   ["3", "Vérification obligatoire", "Les éditions ambiguës resteront à confirmer."],
                 ].map(([number, title, description]) => (
                   <div key={number} className="shelf-import-guide rounded-xl border p-4">
@@ -654,19 +732,55 @@ export default function ShelfImportModal({
                 onChange={handleFiles}
                 disabled={phase === "analyzing"}
               />
+              {/* Ouvre l'appareil photo natif du téléphone : qualité maximale, HDR, zoom et flash du système. */}
+              <input
+                ref={nativeCameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                onChange={handleFiles}
+                disabled={phase === "analyzing"}
+              />
 
               {phase === "capture" && cameraOpen && (
-                <section className="shelf-camera-panel mb-5 overflow-hidden rounded-2xl border" aria-label="Appareil photo">
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div>
-                      <p className="font-semibold text-gray-900">Photographier l'étagère</p>
-                      <p className="text-sm text-gray-600">Cadrez une seule rangée, puis déclenchez.</p>
-                    </div>
-                    <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+                <section
+                  className="fixed inset-0 z-[120] flex flex-col bg-black text-white"
+                  aria-label="Appareil photo plein écran"
+                >
+                  <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+                    <button
+                      type="button"
+                      onClick={closeCamera}
+                      className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold transition hover:bg-white/20 active:bg-white/30"
+                    >
+                      <ArrowLeft size={18} weight="bold" aria-hidden="true" />
+                      Revenir
+                    </button>
+                    <span className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold" aria-live="polite">
                       {photos.length}/{MAX_PHOTOS} photo{photos.length > 1 ? "s" : ""}
                     </span>
+                    {torchSupported ? (
+                      <button
+                        type="button"
+                        onClick={toggleTorch}
+                        aria-pressed={torchEnabled}
+                        aria-label={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
+                        title={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
+                        className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                          torchEnabled
+                            ? "bg-yellow-400 text-gray-900 hover:bg-yellow-300"
+                            : "bg-white/10 hover:bg-white/20 active:bg-white/30"
+                        }`}
+                      >
+                        <Flashlight size={22} weight={torchEnabled ? "fill" : "regular"} />
+                      </button>
+                    ) : (
+                      <span className="h-11 w-11" aria-hidden="true" />
+                    )}
                   </div>
-                  <div className="relative aspect-video overflow-hidden bg-black">
+
+                  <div className="relative min-h-0 flex-1 overflow-hidden">
                     <video
                       ref={videoRef}
                       className="h-full w-full object-cover"
@@ -675,63 +789,137 @@ export default function ShelfImportModal({
                       playsInline
                       aria-label="Aperçu de la caméra"
                     />
-                    <div className="pointer-events-none absolute inset-[8%] rounded-xl border-2 border-white/80 shadow-[0_0_0_999px_rgb(0_0_0/0.16)]" />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-4 text-center">
-                      <span className="rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white">
-                        Remplissez le cadre avec les dos des livres
+                    <div className="pointer-events-none absolute inset-x-[4%] inset-y-[8%] rounded-2xl border-2 border-white/85 shadow-[0_0_0_999px_rgb(0_0_0/0.28)]" />
+                    <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-4 text-center">
+                      <span className="rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium">
+                        Une rangée · téléphone immobile · sans reflet
                       </span>
                     </div>
+                    {cameraReady && (
+                      <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] text-white/75">
+                        {shelfCaptureMode() === "photo"
+                          ? "Photo en pleine résolution du capteur"
+                          : `Image de l'aperçu${previewSize ? ` (${previewSize})` : ""}`}
+                      </p>
+                    )}
+                    {shotNotice && (
+                      <div
+                        className="absolute left-1/2 top-14 flex -translate-x-1/2 items-center gap-2 rounded-full bg-green-600/95 px-4 py-2 text-sm font-semibold shadow-lg"
+                        role="status"
+                      >
+                        <CheckCircle size={18} weight="fill" aria-hidden="true" />
+                        {shotNotice}
+                      </div>
+                    )}
                     {cameraStarting && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-white" role="status">
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/70" role="status">
                         <CircleNotch size={30} weight="bold" className="mr-3 animate-spin" />
                         Ouverture de la caméra…
                       </div>
                     )}
+                    {pendingShot && (
+                      <div className="absolute inset-0 flex flex-col bg-black/90 p-4" role="alertdialog" aria-labelledby="shelf-pending-title">
+                        <img
+                          src={pendingShot.dataUrl}
+                          alt="Photo qui vient d'être prise"
+                          className="min-h-0 flex-1 rounded-xl object-contain"
+                        />
+                        <div className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900">
+                          <p id="shelf-pending-title" className="flex items-start gap-2 font-semibold">
+                            <Warning size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
+                            {qualityWarning(pendingShot.quality)}
+                          </p>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={retakePendingShot}
+                              className="rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:bg-indigo-800"
+                            >
+                              Reprendre
+                            </button>
+                            <button
+                              type="button"
+                              onClick={keepPendingShot}
+                              className="rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+                            >
+                              Garder quand même
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex flex-col-reverse gap-2 px-4 py-3 sm:flex-row sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={closeCamera}
-                      className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-100"
-                    >
-                      Terminer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={takePhoto}
-                      disabled={!cameraReady || cameraCapturing}
-                      className="flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300"
-                    >
-                      {cameraCapturing ? (
-                        <CircleNotch size={20} weight="bold" className="animate-spin" />
-                      ) : (
-                        <Camera size={20} weight="fill" />
+
+                  <div className="grid grid-cols-3 items-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+                    <div>
+                      {photos.length > 0 && (
+                        <img
+                          src={photos[photos.length - 1].dataUrl}
+                          alt={`Dernière photo prise (${photos.length})`}
+                          className="h-14 w-14 rounded-lg border-2 border-white/70 object-cover"
+                        />
                       )}
-                      {cameraCapturing ? "Préparation…" : "Prendre la photo"}
-                    </button>
+                    </div>
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={takePhoto}
+                        disabled={!cameraReady || cameraCapturing || Boolean(pendingShot)}
+                        aria-label="Prendre la photo"
+                        className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-4 border-white bg-white/15 transition hover:bg-white/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {cameraCapturing ? (
+                          <CircleNotch size={30} weight="bold" className="animate-spin" />
+                        ) : (
+                          <span className="h-14 w-14 rounded-full bg-white" />
+                        )}
+                      </button>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={closeCamera}
+                        className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-gray-900 transition hover:bg-gray-200 active:bg-gray-300"
+                      >
+                        Terminer
+                      </button>
+                    </div>
                   </div>
                 </section>
               )}
 
               {phase === "capture" && !cameraOpen && photos.length < MAX_PHOTOS && (
-                <div className="mb-5 grid gap-3 sm:grid-cols-2">
+                <div className="mb-5 grid gap-3 sm:grid-cols-3">
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="shelf-import-source shelf-import-source-primary flex min-h-40 items-center gap-4 rounded-2xl border p-5 text-left transition"
+                    className="shelf-import-source shelf-import-source-primary flex min-h-28 items-center gap-4 rounded-2xl border p-4 text-left transition sm:min-h-40 sm:p-5"
                   >
                     <span className="shelf-import-source-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
                       <VideoCamera size={30} weight="duotone" />
                     </span>
                     <span>
                       <span className="block text-lg font-bold">Utiliser l'appareil photo</span>
-                      <span className="mt-1 block text-sm">Cadrez et prenez la photo sans quitter Kodeks.</span>
+                      <span className="mt-1 block text-sm">Plein écran avec flash, sans quitter Kodeks.</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nativeCameraInputRef.current?.click()}
+                    className="shelf-import-source flex min-h-28 items-center gap-4 rounded-2xl border p-4 text-left transition sm:min-h-40 sm:p-5"
+                  >
+                    <span className="shelf-import-source-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
+                      <DeviceMobileCamera size={30} weight="duotone" />
+                    </span>
+                    <span>
+                      <span className="block text-lg font-bold">Appareil photo du téléphone</span>
+                      <span className="mt-1 block text-sm">Qualité maximale, zoom et HDR du téléphone. Une photo à la fois.</span>
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="shelf-import-source flex min-h-40 items-center gap-4 rounded-2xl border p-5 text-left transition"
+                    className="shelf-import-source flex min-h-28 items-center gap-4 rounded-2xl border p-4 text-left transition sm:min-h-40 sm:p-5"
                   >
                     <span className="shelf-import-source-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
                       <Plus size={30} weight="bold" />
@@ -766,7 +954,12 @@ export default function ShelfImportModal({
                       </div>
                       <div className="p-3 text-xs text-gray-600">
                         <p className="truncate font-medium text-gray-800">{photo.name}</p>
-                        <p>{photo.width} × {photo.height} · {formatBytes(photo.encodedBytes)}</p>
+                        <p>
+                          {photo.sourceWidth && photo.sourceHeight
+                            ? `Original ${photo.sourceWidth} × ${photo.sourceHeight} · `
+                            : ""}
+                          Envoi {photo.width} × {photo.height} · {formatBytes(photo.encodedBytes)}
+                        </p>
                         {qualityWarning(photo.quality) && (
                           <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-amber-800">
                             <Warning size={14} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />

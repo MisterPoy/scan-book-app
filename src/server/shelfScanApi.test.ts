@@ -5,7 +5,7 @@ vi.mock("../../src/server/firebaseIdToken.js", async (importOriginal) => {
   return { ...original, verifyFirebaseIdToken: vi.fn(async () => ({ admin: true })) };
 });
 
-import shelfScanHandler from "../../api/admin/shelf-scan";
+import shelfScanHandler, { describeOpenAIFailure } from "../../api/admin/shelf-scan";
 import { estimateCostUsd, shelfResponseSchema } from "./shelfScanPrompt";
 
 const IMAGE = "data:image/jpeg;base64,AAAA";
@@ -121,5 +121,28 @@ describe("shelf scan prompt", () => {
     expect(estimateCostUsd(1_000_000, 0, { OPENAI_PRICE_INPUT_PER_MTOK: "1.5", OPENAI_PRICE_OUTPUT_PER_MTOK: "6" })).toBe(1.5);
     expect(estimateCostUsd(1000, 1000, {})).toBeUndefined();
     expect(estimateCostUsd(1000, 1000, { OPENAI_PRICE_INPUT_PER_MTOK: "abc", OPENAI_PRICE_OUTPUT_PER_MTOK: "1" })).toBeUndefined();
+  });
+});
+
+describe("shelf scan OpenAI errors", () => {
+  it("distingue clé invalide, permissions, crédit épuisé et modèle indisponible", () => {
+    expect(describeOpenAIFailure(401, { code: "invalid_api_key", message: "Incorrect API key provided: sk-…abcd" }).message)
+      .toBe("La clé OpenAI du serveur est invalide ou révoquée.");
+    expect(describeOpenAIFailure(401, { message: "You have insufficient permissions for this operation. Missing scopes: api.responses.write" }).message)
+      .toContain("permission");
+    expect(describeOpenAIFailure(429, { code: "insufficient_quota" })).toMatchObject({ status: 429, code: "OPENAI_ACCOUNT_ERROR" });
+    expect(describeOpenAIFailure(429, { code: "insufficient_quota" }).message).toContain("crédit");
+    expect(describeOpenAIFailure(429, { code: "rate_limit_exceeded" }).message).toContain("momentanément");
+    expect(describeOpenAIFailure(404, { code: "model_not_found" }).message).toContain("modèle");
+    expect(describeOpenAIFailure(500, undefined)).toMatchObject({ status: 502, code: "OPENAI_REQUEST_FAILED" });
+  });
+
+  it("signale une clé expirée", () => {
+    expect(describeOpenAIFailure(401, { message: "Your API key has expired." }).message).toContain("expiré");
+  });
+
+  it("ne renvoie jamais le message brut d'OpenAI", () => {
+    const failure = describeOpenAIFailure(401, { code: "invalid_api_key", message: "Incorrect API key provided: sk-proj-SECRET" });
+    expect(failure.message).not.toContain("sk-");
   });
 });
