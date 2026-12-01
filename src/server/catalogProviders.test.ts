@@ -14,14 +14,13 @@ describe("catalog providers", () => {
     const xml = `<?xml version="1.0"?>
       <srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/">
         <srw:records><srw:record><srw:recordData>
-          <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
-            <dc:title>Phantom busters. 5 / Neoshoco</dc:title>
-            <dc:creator>Neoshoco. Auteur du texte</dc:creator>
-            <dc:publisher>Paris : Ki-oon</dc:publisher>
-            <dc:date>2026</dc:date>
-            <dc:identifier>ISBN 9791032724224</dc:identifier>
-            <dc:subject>Mangas</dc:subject>
-          </oai_dc:dc>
+          <mxc:record format="UNIMARC">
+            <mxc:datafield tag="010" ind1=" " ind2=" "><mxc:subfield code="a">979-10-327-2422-4</mxc:subfield></mxc:datafield>
+            <mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">Phantom busters</mxc:subfield><mxc:subfield code="h">5</mxc:subfield></mxc:datafield>
+            <mxc:datafield tag="214" ind1=" " ind2="0"><mxc:subfield code="c">Ki-oon</mxc:subfield><mxc:subfield code="d">2026</mxc:subfield></mxc:datafield>
+            <mxc:datafield tag="608" ind1=" " ind2=" "><mxc:subfield code="a">Mangas</mxc:subfield></mxc:datafield>
+            <mxc:datafield tag="700" ind1=" " ind2="|"><mxc:subfield code="a">Neoshoco</mxc:subfield></mxc:datafield>
+          </mxc:record>
         </srw:recordData></srw:record></srw:records>
       </srw:searchRetrieveResponse>`;
     const fetchMock = vi
@@ -31,6 +30,7 @@ describe("catalog providers", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await searchBnf({ mode: "isbn", isbn: "9791032724224" }, 5);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("recordSchema=unimarcXchange");
 
     expect(result.status.status).toBe("ok");
     expect(result.books[0]).toMatchObject({

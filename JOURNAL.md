@@ -4,6 +4,101 @@
 
 ---
 
+## 2026-12-01 (quater) - BnF complète (UNIMARC) et photo d'étagère en deux passes
+
+Plan validé par l'utilisateur dans la session de réflexion « Kodeks : réflexion
+photo d'étagère et API gratuites » : « on n'intègre pas encore d'autres API,
+sur le reste tu peux y aller ». Exclu pour l'instant : Wikidata, SUDOC,
+AniList, MangaDex, toute nouvelle API. Local seulement, **non commité, non
+publié**.
+
+### Catalogue
+
+- `src/server/bnfUnimarc.ts` (nouveau) : lecture des notices BnF au format
+  UNIMARC (`recordSchema=unimarcXchange` au lieu de `dublincore`) : titre
+  (200 $a, $h, $i), auteurs (700/701/710/711, sinon 702, sinon 200 $f),
+  éditeur et date (214 ind2=0 ou 210), pages (215), série et tome (461, sinon
+  225 numérotée, sinon 200 $h), collection (410 ou 225), résumé (330),
+  langue (101, convertie en code court : fre → fr), genres (606/608) ;
+  marqueurs de non-classement retirés ;
+- `CatalogBook` : nouveaux champs `series`, `volume`, `collection`, fusionnés
+  dans `mergeCatalogResults` ; la recherche « étagère » accepte `series` et
+  interroge la BnF par série + tome quand les deux sont lus ;
+- données de test : deux vraies notices dans `src/server/__fixtures__/`
+  (One Piece 100, Astérix 1).
+
+### Photo d'étagère (admin seulement)
+
+- `src/server/shelfScanPrompt.ts` (nouveau) : schéma et consignes OpenAI ;
+  nouveaux champs `series`, `collection`, `isbnVisible`, `spineBox` (zone du
+  dos en % + orientation), texte brut ligne par ligne, consigne « le tome est
+  souvent un chiffre isolé en bas du dos » ;
+- `api/admin/shelf-scan.ts` : deux modes, `{ imageDataUrl }` (photo entière)
+  et `{ closeups: [{ position, imageDataUrl }] }` (16 gros plans au plus, un
+  seul appel, 4,1 Mo au total) ; renvoie `usage.estimatedCostUsd` seulement si
+  les tarifs sont renseignés (voir variables) : aucun prix n'est inventé ;
+- `src/utils/shelfImageQuality.ts` (nouveau) : mesure de luminosité et de
+  netteté (variance du laplacien) et zone de recadrage d'un dos avec marge ;
+- `src/utils/shelfImage.ts` : chaque photo préparée porte sa mesure de
+  qualité ; `cropSpineImage` recadre un dos et le tourne d'un quart de tour ;
+- `ShelfImportModal.tsx` : consignes de prise de vue précisées, avertissement
+  discret sous une photo sombre ou floue (non bloquant), deuxième passe
+  automatique sur les dos `uncertain` (une relecture ne remplace la première
+  que si elle est au moins aussi sûre), mention « Relu en gros plan », série,
+  tome et collection affichés, coût par photo ou jetons par photo ;
+- `src/utils/shelfCatalog.ts` : score série + tome (le titre lu peut être la
+  série, le tome est comparé au numéro BnF), recherche directe par ISBN quand
+  il est lu en entier (« Prêt » d'office s'il est trouvé), dédoublonnage par
+  titre ou série + tome + auteur.
+
+### Vérifications
+
+- typecheck validé ; lint : 0 erreur (1 avertissement ancien sur la caméra) ;
+- `npm test` : 17 fichiers, 68 tests validés (dont lecture UNIMARC, schéma et
+  mode gros plans du serveur, coût, qualité d'image, recadrage, série + tome) ;
+  les tests de règles Firestore demandent l'émulateur (`npm run test:rules`) ;
+- build de production validé (42 ressources préchargées, 3,5 Mo) ;
+- interface non vérifiée à l'écran : fonction admin, demande une connexion et
+  le serveur de développement (à lancer seulement avec accord) ;
+- essai réel BnF UNIMARC (8 recherches) : séries Naruto 9/10, Blacksad 9/9,
+  Dune 5/7 ; pages remplies sur 53/64 notices ; recherche étagère
+  « One Piece » + tome 100 → « Le fluide royal » ; « Astérix » : 0 notice
+  gardée (les 10 premières n'ont pas d'ISBN, limite déjà présente avant) ;
+- couvertures BnF à 0 pendant l'essai : l'API couvertures a répondu 429
+  (trop d'appels depuis cette machine pendant les tests), code inchangé.
+
+### Points ouverts
+
+- tester 3 vraies photos (romans, BD, mangas) une fois publié : dos trouvés,
+  « Prêt » justes, coût par photo ;
+- le sens de rotation des gros plans suppose un texte de bas en haut ; le
+  modèle est prévenu que le texte peut rester tourné ;
+- sécurité : limite d'usage et cache de `api/catalog/search.ts` en mémoire,
+  perdus à chaque nouvelle instance Vercel.
+
+---
+
+## 2026-12-01 (ter) - Mise en ligne du moteur de catalogue
+
+- commit `fce4241` poussé sur `main` (GitHub `MisterPoy/scan-book-app`) ;
+  Vercel a déployé automatiquement (statut « Deployment has completed ») ;
+- la CI GitHub Actions n'a pas tourné : « account is locked due to a billing
+  issue » (problème de facturation du compte GitHub, pas du code) ;
+- production testée en vue mobile, sans connexion : recherches texte et ISBN
+  en 200, étagère refusée (401), couvertures 9/10, 10/10 et 6/10 sur Dune,
+  Harry Potter et Misérables ;
+- les visiteurs déjà venus reçoivent la nouvelle version à leur deuxième
+  ouverture (service worker) ;
+- Google Books répond `unavailable` côté serveur : la clé existante
+  (`VITE_GOOGLE_BOOKS_API_KEY`) est sans doute restreinte aux pages du site
+  (référent HTTP), ce qui bloque les appels du serveur. Il faut une clé
+  serveur dédiée `GOOGLE_BOOKS_API_KEY` (restreinte à l'API Books, sans
+  restriction de référent) ;
+- « Les Misérables Hugo » place les tomes avant l'œuvre complète, et « Dune
+  Herbert » met « La Maison des mères » en tête : classement à affiner.
+
+---
+
 ## 2026-12-01 (bis) - Couvertures de secours, classement, scans limités
 
 ### Modifications

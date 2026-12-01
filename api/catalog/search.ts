@@ -91,8 +91,9 @@ function parseCatalogRequest(body: unknown): CatalogSearchRequest | null {
     const author = value.author == null ? null : cleanText(value.author, 120);
     const volume = value.volume == null ? null : cleanText(value.volume, 40);
     const publisher = value.publisher == null ? null : cleanText(value.publisher, 100);
+    const series = value.series == null ? null : cleanText(value.series, 160);
     const limit = typeof value.limit === "number" ? Math.min(10, Math.max(1, value.limit)) : 10;
-    return { mode: "shelf", title, author, volume, publisher, limit };
+    return { mode: "shelf", title, author, volume, series, publisher, limit };
   }
   return null;
 }

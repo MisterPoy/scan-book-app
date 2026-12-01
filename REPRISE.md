@@ -61,6 +61,9 @@ Navigateur (préfixe `VITE_`, aussi dans Vercel) : `VITE_FIREBASE_API_KEY`,
 
 Serveur uniquement (Vercel) : `FIREBASE_PROJECT_ID`, `OPENAI_API_KEY`,
 `OPENAI_VISION_MODEL`, `GOOGLE_BOOKS_API_KEY`, `CATALOG_CONTACT_EMAIL`.
+Facultatives : `OPENAI_PRICE_INPUT_PER_MTOK` et `OPENAI_PRICE_OUTPUT_PER_MTOK`
+(tarif du modèle en dollars par million de jetons, d'après la page de prix
+OpenAI) ; sans elles, la photo d'étagère affiche les jetons au lieu du coût.
 
 Le `.env` local contient encore des variables obsolètes
 (`VITE_FIREBASE_VAPID_KEY`, `VITE_ADMIN_UID`, `VITE_FIREBASE_STORAGE_BUCKET`).

@@ -5,6 +5,7 @@ import type {
   ShelfReviewBook,
 } from "../types/shelfImport";
 import { searchCatalog } from "../services/catalogApi";
+import type { CatalogBook } from "../types/catalog";
 
 function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => globalThis.setTimeout(resolve, milliseconds));
@@ -31,36 +32,54 @@ function tokenSimilarity(left: string, right: string): number {
   return (2 * intersection) / (leftTokens.size + rightTokens.size);
 }
 
+function titleMatchScore(detected: string | null, candidate: string | undefined): number {
+  const normalizedDetected = normalizeShelfText(detected);
+  const normalizedCandidate = normalizeShelfText(candidate);
+  if (!normalizedDetected || !normalizedCandidate) return 0;
+  if (normalizedDetected === normalizedCandidate) return 1;
+  const similarity = tokenSimilarity(normalizedDetected, normalizedCandidate);
+  return normalizedCandidate.includes(normalizedDetected) || normalizedDetected.includes(normalizedCandidate)
+    ? Math.max(similarity, 0.88)
+    : similarity;
+}
+
+function volumeNumbers(value: string | null | undefined): string[] {
+  return (normalizeShelfText(value).match(/\b(?:\d+|[ivxlcdm]+)\b/g) || [])
+    .map((token) => (/^\d+$/.test(token) ? String(Number(token)) : token));
+}
+
+/**
+ * Score de 0 à 1 entre un dos lu sur la photo et une fiche du catalogue :
+ * titre 62 %, auteur 20 %, tome 14 %, éditeur 4 %. Le titre lu peut
+ * correspondre au titre du livre ou au nom de sa série (manga, BD), et le
+ * tome est comparé au numéro de série de la BnF quand il est connu.
+ */
 export function scoreShelfCandidate(
   detectedTitle: string,
   detectedAuthor: string | null,
-  candidate: Pick<ShelfCatalogCandidate, "title" | "authors" | "publisher">,
+  candidate: Pick<ShelfCatalogCandidate, "title" | "authors" | "publisher" | "series" | "volume">,
   detectedVolume: string | null = null,
   detectedPublisher: string | null = null,
+  detectedSeries: string | null = null,
 ): number {
-  const normalizedDetectedTitle = normalizeShelfText(detectedTitle);
-  const normalizedCandidateTitle = normalizeShelfText(candidate.title);
-  let titleScore = tokenSimilarity(detectedTitle, candidate.title);
-  if (
-    normalizedDetectedTitle &&
-    (normalizedDetectedTitle === normalizedCandidateTitle ||
-      normalizedCandidateTitle.includes(normalizedDetectedTitle) ||
-      normalizedDetectedTitle.includes(normalizedCandidateTitle))
-  ) {
-    titleScore = Math.max(titleScore, normalizedDetectedTitle === normalizedCandidateTitle ? 1 : 0.88);
-  }
+  const titleScore = Math.max(
+    titleMatchScore(detectedTitle, candidate.title),
+    // « One Piece » lu sur le dos, « Le fluide royal » dans la série One Piece.
+    detectedVolume ? titleMatchScore(detectedTitle, candidate.series) : 0,
+    titleMatchScore(detectedSeries, candidate.series),
+  );
 
   const authorScore = detectedAuthor
     ? Math.max(...candidate.authors.map((author) => tokenSimilarity(detectedAuthor, author)), 0)
     : 0.65;
 
-  const normalizedVolume = normalizeShelfText(detectedVolume);
-  const volumeTokens: string[] = normalizedVolume.match(/\b(?:\d+|[ivxlcdm]+)\b/g) || [];
-  const candidateTitle = normalizeShelfText(candidate.title);
-  const candidateNumbers: string[] = candidateTitle.match(/\b(?:\d+|[ivxlcdm]+)\b/g) || [];
-  const volumeScore = volumeTokens.length === 0
+  const detectedNumbers = volumeNumbers(detectedVolume);
+  const candidateNumbers = candidate.volume
+    ? volumeNumbers(candidate.volume)
+    : volumeNumbers(candidate.title);
+  const volumeScore = detectedNumbers.length === 0
     ? 1
-    : volumeTokens.some((token) => candidateNumbers.includes(token))
+    : detectedNumbers.some((token) => candidateNumbers.includes(token))
       ? 1
       : candidateNumbers.length > 0
         ? 0
@@ -74,37 +93,68 @@ export function scoreShelfCandidate(
   ) / 100;
 }
 
+function toCandidate(book: CatalogBook, score: number): ShelfCatalogCandidate {
+  return {
+    isbn: book.isbn,
+    title: book.title,
+    authors: book.authors,
+    publisher: book.publisher,
+    publishedDate: book.publishedDate,
+    description: book.description,
+    pageCount: book.pageCount,
+    thumbnail: book.thumbnail,
+    categories: book.categories,
+    series: book.series,
+    volume: book.volume,
+    collection: book.collection,
+    source: book.sources.join(" + "),
+    score,
+  };
+}
+
+/** ISBN lu en entier sur le dos (rare, mais décisif quand il l'est). */
+export function readableIsbn(value: string | null | undefined): string | null {
+  const digits = (value || "").replace(/[^0-9X]/gi, "").toUpperCase();
+  return digits.length === 13 || digits.length === 10 ? digits : null;
+}
+
 export async function searchShelfCatalogCandidates(
   title: string,
   author: string | null,
   volume: string | null = null,
   publisher: string | null = null,
+  series: string | null = null,
 ): Promise<ShelfCatalogCandidate[]> {
   const result = await searchCatalog({
     mode: "shelf",
     title,
     author,
     volume,
+    series,
     publisher,
     limit: 10,
   });
   return result.books
-    .map((book): ShelfCatalogCandidate => ({
-      isbn: book.isbn,
-      title: book.title,
-      authors: book.authors,
-      publisher: book.publisher,
-      publishedDate: book.publishedDate,
-      description: book.description,
-      pageCount: book.pageCount,
-      thumbnail: book.thumbnail,
-      categories: book.categories,
-      source: book.sources.join(" + "),
-      score: scoreShelfCandidate(title, author, book, volume, publisher),
-    }))
+    .map((book) => toCandidate(book, scoreShelfCandidate(title, author, book, volume, publisher, series)))
     .filter((candidate) => candidate.score >= 0.35)
     .sort((left, right) => right.score - left.score)
     .slice(0, 5);
+}
+
+async function searchShelfIsbn(isbn: string): Promise<ShelfCatalogCandidate[]> {
+  try {
+    const result = await searchCatalog({ mode: "isbn", isbn });
+    return result.books.slice(0, 1).map((book) => toCandidate(book, 1));
+  } catch {
+    return [];
+  }
+}
+
+/** Titre (ou série), tome et auteur : deux tomes d'une même série restent distincts. */
+function detectionKey(detection: ShelfDetectedBook): string {
+  const title = normalizeShelfText(detection.title || detection.series);
+  if (!title) return "";
+  return [title, volumeNumbers(detection.volume).join(" "), normalizeShelfText(detection.author)].join("|");
 }
 
 export function deduplicateShelfDetections(
@@ -114,14 +164,10 @@ export function deduplicateShelfDetections(
   const uniqueDetections: ShelfDetectedBook[] = [];
 
   detections.forEach((detection) => {
-    const title = normalizeShelfText(detection.title);
-    const author = normalizeShelfText(detection.author);
-    const overlappingIndex = title
+    const key = detectionKey(detection);
+    const overlappingIndex = key
       ? uniqueDetections.findIndex(
-          (previous) =>
-            previous.photoId !== detection.photoId &&
-            normalizeShelfText(previous.title) === title &&
-            normalizeShelfText(previous.author) === author,
+          (previous) => previous.photoId !== detection.photoId && detectionKey(previous) === key,
         )
       : -1;
 
@@ -180,64 +226,65 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
+/** Cherche au catalogue la fiche correspondant à un dos lu sur la photo. */
+export async function buildShelfReviewBook(
+  detection: ShelfDetectedBook,
+  existingBooks: ExistingShelfBook[],
+): Promise<ShelfReviewBook> {
+  const queryTitle = detection.title || detection.series || "";
+  const isbn = readableIsbn(detection.isbnVisible);
+  const unresolved: ShelfReviewBook = {
+    id: detection.id,
+    detection,
+    candidates: [],
+    selectedIsbn: null,
+    status: "unresolved",
+    selected: false,
+    queryTitle,
+    queryAuthor: detection.author || "",
+  };
+  if ((!queryTitle && !isbn) || detection.status === "unreadable") return unresolved;
+
+  const isbnCandidates = isbn ? await searchShelfIsbn(isbn) : [];
+  const candidates = isbnCandidates.length || !queryTitle
+    ? isbnCandidates
+    : await searchShelfCatalogCandidates(
+        queryTitle,
+        detection.author,
+        detection.volume || null,
+        detection.publisher || null,
+        detection.series || null,
+      );
+  const selectedCandidate = candidates[0];
+  if (!selectedCandidate) return unresolved;
+
+  const duplicateReason = findExistingDuplicate(selectedCandidate, existingBooks);
+  const scoreGap = selectedCandidate.score - (candidates[1]?.score || 0);
+  // Un ISBN lu en entier et retrouvé au catalogue suffit à identifier le livre.
+  const ready = isbnCandidates.length > 0 || (
+    detection.confidence === "high" &&
+    detection.status === "readable" &&
+    selectedCandidate.score >= 0.78 &&
+    scoreGap >= 0.1
+  );
+
+  return {
+    ...unresolved,
+    candidates,
+    selectedIsbn: selectedCandidate.isbn,
+    status: duplicateReason ? "duplicate" : ready ? "ready" : "review",
+    selected: !duplicateReason && ready,
+    duplicateReason,
+  };
+}
+
 export async function buildShelfReviewBooks(
   detections: ShelfDetectedBook[],
   existingBooks: ExistingShelfBook[],
 ): Promise<ShelfReviewBook[]> {
   return mapWithConcurrency(detections, 1, async (detection) => {
     await wait(250);
-    if (!detection.title || detection.status === "unreadable") {
-      return {
-        id: detection.id,
-        detection,
-        candidates: [],
-        selectedIsbn: null,
-        status: "unresolved",
-        selected: false,
-        queryTitle: detection.title || "",
-        queryAuthor: detection.author || "",
-      };
-    }
-
-    const candidates = await searchShelfCatalogCandidates(
-      detection.title,
-      detection.author,
-      detection.volume || null,
-      detection.publisher || null,
-    );
-    const selectedCandidate = candidates[0];
-    if (!selectedCandidate) {
-      return {
-        id: detection.id,
-        detection,
-        candidates: [],
-        selectedIsbn: null,
-        status: "unresolved",
-        selected: false,
-        queryTitle: detection.title,
-        queryAuthor: detection.author || "",
-      };
-    }
-
-    const duplicateReason = findExistingDuplicate(selectedCandidate, existingBooks);
-    const scoreGap = selectedCandidate.score - (candidates[1]?.score || 0);
-    const ready =
-      detection.confidence === "high" &&
-      detection.status === "readable" &&
-      selectedCandidate.score >= 0.78 &&
-      scoreGap >= 0.1;
-
-    return {
-      id: detection.id,
-      detection,
-      candidates,
-      selectedIsbn: selectedCandidate.isbn,
-      status: duplicateReason ? "duplicate" : ready ? "ready" : "review",
-      selected: !duplicateReason && ready,
-      queryTitle: detection.title,
-      queryAuthor: detection.author || "",
-      duplicateReason,
-    };
+    return buildShelfReviewBook(detection, existingBooks);
   });
 }
 

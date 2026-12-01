@@ -22,10 +22,7 @@ export class ShelfImportApiError extends Error {
   }
 }
 
-export async function analyzeShelfPhoto(
-  imageDataUrl: string,
-  user: User,
-): Promise<ShelfAnalysisResponse> {
+async function postShelfScan(body: unknown, user: User): Promise<ShelfAnalysisResponse> {
   const idToken = await user.getIdToken();
   const response = await fetch("/api/admin/shelf-scan", {
     method: "POST",
@@ -33,22 +30,35 @@ export async function analyzeShelfPhoto(
       Authorization: `Bearer ${idToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ imageDataUrl }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    let body: ShelfImportApiErrorBody = {};
+    let errorBody: ShelfImportApiErrorBody = {};
     try {
-      body = (await response.json()) as ShelfImportApiErrorBody;
+      errorBody = (await response.json()) as ShelfImportApiErrorBody;
     } catch {
       // La réponse peut provenir de la plateforme avant d'atteindre la fonction.
     }
     throw new ShelfImportApiError(
-      body.error || "L'analyse de la photo n'a pas abouti.",
-      body.code,
+      errorBody.error || "L'analyse de la photo n'a pas abouti.",
+      errorBody.code,
       response.status,
     );
   }
 
   return (await response.json()) as ShelfAnalysisResponse;
+}
+
+/** Première passe : la photo entière d'une tablette. */
+export function analyzeShelfPhoto(imageDataUrl: string, user: User): Promise<ShelfAnalysisResponse> {
+  return postShelfScan({ imageDataUrl }, user);
+}
+
+/** Deuxième passe : les gros plans des dos incertains d'une photo, en un seul appel. */
+export function analyzeShelfCloseups(
+  closeups: Array<{ position: number; imageDataUrl: string }>,
+  user: User,
+): Promise<ShelfAnalysisResponse> {
+  return postShelfScan({ closeups }, user);
 }

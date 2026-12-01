@@ -3,6 +3,13 @@ import {
   FirebaseIdTokenServiceError,
   verifyFirebaseIdToken,
 } from "../../src/server/firebaseIdToken.js";
+import {
+  MAX_CLOSEUPS_PER_REQUEST,
+  estimateCostUsd,
+  shelfInstructions,
+  shelfResponseSchema,
+  shelfUserText,
+} from "../../src/server/shelfScanPrompt.js";
 
 interface ApiRequest {
   method?: string;
@@ -18,6 +25,12 @@ interface ApiResponse {
 
 interface ShelfScanBody {
   imageDataUrl?: unknown;
+  closeups?: unknown;
+}
+
+interface ShelfCloseup {
+  position: number;
+  imageDataUrl: string;
 }
 
 interface OpenAIResponseBody {
@@ -37,46 +50,56 @@ interface OpenAIResponseBody {
 const MAX_IMAGE_DATA_URL_LENGTH = 4_100_000;
 const SUPPORTED_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=\r\n]+$/;
 
-const shelfSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["books", "warnings"],
-  properties: {
-    books: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: [
-          "position",
-          "visibleText",
-          "title",
-          "author",
-          "volume",
-          "publisher",
-          "confidence",
-          "status",
-          "note",
-        ],
-        properties: {
-          position: { type: "integer" },
-          visibleText: { type: "string" },
-          title: { anyOf: [{ type: "string" }, { type: "null" }] },
-          author: { anyOf: [{ type: "string" }, { type: "null" }] },
-          volume: { anyOf: [{ type: "string" }, { type: "null" }] },
-          publisher: { anyOf: [{ type: "string" }, { type: "null" }] },
-          confidence: { type: "string", enum: ["high", "medium", "low"] },
-          status: {
-            type: "string",
-            enum: ["readable", "uncertain", "unreadable"],
-          },
-          note: { type: "string" },
-        },
-      },
-    },
-    warnings: { type: "array", items: { type: "string" } },
-  },
-} as const;
+type ParsedShelfRequest =
+  | { mode: "photo"; imageDataUrl: string }
+  | { mode: "closeups"; closeups: ShelfCloseup[] }
+  | { error: { status: number; code: string; message: string } };
+
+/** Valide la photo entière, ou la liste des gros plans de la deuxième passe. */
+function parseShelfRequest(body: ShelfScanBody): ParsedShelfRequest {
+  const invalid = { error: { status: 400, code: "INVALID_IMAGE", message: "La photo transmise n'est pas valide." } };
+  const tooLarge = { error: { status: 413, code: "IMAGE_TOO_LARGE", message: "La photo est trop volumineuse." } };
+
+  if (Array.isArray(body.closeups)) {
+    if (body.closeups.length === 0 || body.closeups.length > MAX_CLOSEUPS_PER_REQUEST) return invalid;
+    const closeups: ShelfCloseup[] = [];
+    for (const item of body.closeups) {
+      const candidate = item as Partial<ShelfCloseup> | null;
+      if (
+        !candidate ||
+        !Number.isInteger(candidate.position) ||
+        typeof candidate.imageDataUrl !== "string" ||
+        !SUPPORTED_DATA_URL.test(candidate.imageDataUrl)
+      ) {
+        return invalid;
+      }
+      closeups.push({ position: candidate.position as number, imageDataUrl: candidate.imageDataUrl });
+    }
+    const totalLength = closeups.reduce((sum, closeup) => sum + closeup.imageDataUrl.length, 0);
+    return totalLength > MAX_IMAGE_DATA_URL_LENGTH ? tooLarge : { mode: "closeups", closeups };
+  }
+
+  if (typeof body.imageDataUrl !== "string" || !SUPPORTED_DATA_URL.test(body.imageDataUrl)) return invalid;
+  if (body.imageDataUrl.length > MAX_IMAGE_DATA_URL_LENGTH) return tooLarge;
+  return { mode: "photo", imageDataUrl: body.imageDataUrl };
+}
+
+function buildUserContent(request: Exclude<ParsedShelfRequest, { error: unknown }>) {
+  if (request.mode === "photo") {
+    return [
+      { type: "input_text", text: shelfUserText("photo") },
+      { type: "input_image", image_url: request.imageDataUrl, detail: "original" },
+    ];
+  }
+  return [
+    { type: "input_text", text: shelfUserText("closeups") },
+    ...request.closeups.flatMap((closeup) => [
+      { type: "input_text", text: `Dos n° ${closeup.position}` },
+      { type: "input_image", image_url: closeup.imageDataUrl, detail: "high" },
+    ]),
+  ];
+}
+
 
 function getHeader(request: ApiRequest, name: string): string | undefined {
   const value = request.headers[name] ?? request.headers[name.toLowerCase()];
@@ -161,12 +184,9 @@ export default async function handler(request: ApiRequest, response: ApiResponse
   }
 
   const body = parseRequestBody(request.body);
-  if (typeof body.imageDataUrl !== "string" || !SUPPORTED_DATA_URL.test(body.imageDataUrl)) {
-    sendError(response, 400, "INVALID_IMAGE", "La photo transmise n'est pas valide.");
-    return;
-  }
-  if (body.imageDataUrl.length > MAX_IMAGE_DATA_URL_LENGTH) {
-    sendError(response, 413, "IMAGE_TOO_LARGE", "La photo est trop volumineuse.");
+  const shelfRequest = parseShelfRequest(body);
+  if ("error" in shelfRequest) {
+    sendError(response, shelfRequest.error.status, shelfRequest.error.code, shelfRequest.error.message);
     return;
   }
 
@@ -194,37 +214,16 @@ export default async function handler(request: ApiRequest, response: ApiResponse
         model,
         store: false,
         reasoning: { effort: "low" },
-        max_output_tokens: 5000,
-        instructions:
-          "Tu extrais avec prudence les livres visibles sur une photo d'étagère. " +
-          "N'invente jamais un titre, un auteur, un éditeur ou un ISBN. Extrais séparément le numéro de tome, " +
-          "volume ou coffret et l'éditeur seulement lorsqu'ils sont visibles. Retourne un élément par dos de livre visible, " +
-          "dans l'ordre de lecture de gauche à droite puis de haut en bas. Si le texte ne permet pas " +
-          "d'identifier le livre, conserve le texte lisible, utilise null pour les champs inconnus et " +
-          "classe l'élément uncertain ou unreadable. Ne déduis pas une édition précise.",
-        input: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "input_text",
-                text: "Identifie les livres visibles sur cette photo. Sois conservateur et signale toute incertitude.",
-              },
-              {
-                type: "input_image",
-                image_url: body.imageDataUrl,
-                detail: "original",
-              },
-            ],
-          },
-        ],
+        max_output_tokens: shelfRequest.mode === "photo" ? 8000 : 4000,
+        instructions: shelfInstructions(shelfRequest.mode),
+        input: [{ role: "user", content: buildUserContent(shelfRequest) }],
         text: {
           verbosity: "low",
           format: {
             type: "json_schema",
             name: "shelf_book_detection",
             strict: true,
-            schema: shelfSchema,
+            schema: shelfResponseSchema(shelfRequest.mode),
           },
         },
       }),
@@ -279,6 +278,10 @@ export default async function handler(request: ApiRequest, response: ApiResponse
             inputTokens: openAIBody.usage.input_tokens || 0,
             outputTokens: openAIBody.usage.output_tokens || 0,
             totalTokens: openAIBody.usage.total_tokens || 0,
+            estimatedCostUsd: estimateCostUsd(
+              openAIBody.usage.input_tokens || 0,
+              openAIBody.usage.output_tokens || 0,
+            ),
           }
         : undefined,
     });

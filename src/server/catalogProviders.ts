@@ -5,6 +5,7 @@ import type {
   CatalogSource,
 } from "../types/catalog.js";
 import { scoreSearchResult } from "../utils/searchRanking.js";
+import { parseUnimarcResponse } from "./bnfUnimarc.js";
 
 const GOOGLE_BOOKS_ENDPOINT = "https://www.googleapis.com/books/v1/volumes";
 const OPEN_LIBRARY_SEARCH_ENDPOINT = "https://openlibrary.org/search.json";
@@ -64,45 +65,12 @@ function cleanCqlValue(value: string): string {
   return value.replace(/["\\]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function decodeXml(value = ""): string {
-  return value
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&apos;", "'")
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) =>
-      String.fromCodePoint(Number.parseInt(code, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .trim();
-}
-
-function xmlValues(record: string, field: string): string[] {
-  const pattern = new RegExp(`<dc:${field}>([\\s\\S]*?)<\\/dc:${field}>`, "g");
-  return [...record.matchAll(pattern)]
-    .map((match) => decodeXml(match[1].replace(/<[^>]+>/g, " ")))
-    .filter(Boolean);
-}
-
 function extractIsbn(values: string[]): string | null {
   const identifiers = values
     .flatMap((value) => value.match(/(?:ISBN\s*)?([0-9X -]{10,20})/gi) || [])
     .map(normalizeIsbn)
     .filter((value) => value.length === 10 || value.length === 13);
   return identifiers.find((value) => value.length === 13) || identifiers[0] || null;
-}
-
-function cleanBnfTitle(value: string): string {
-  return value.split(/\s+\/\s+/)[0].trim();
-}
-
-function cleanBnfAuthor(value: string): string {
-  return value
-    .replace(/\s*\([^)]*\)\s*/g, " ")
-    .replace(/\.\s*(Auteur du texte|Illustrateur|Traducteur).*$/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 async function fetchWithTimeout(
@@ -299,7 +267,11 @@ function bnfQuery(request: CatalogSearchRequest): string {
     return `bib.fuzzyISBN all "${cleanCqlValue(normalizeIsbn(request.isbn))}"`;
   }
   if (request.mode === "shelf") {
-    const searchedTitle = [request.title, request.volume].filter(Boolean).join(" ");
+    // Série + tome d'abord : sur un dos de manga ou de BD, le titre propre du
+    // tome est rarement lisible, alors que la série et le numéro le sont.
+    // L'index « bib.title » de la BnF couvre aussi les titres de série.
+    const base = request.series && request.volume ? request.series : request.title;
+    const searchedTitle = [base, request.volume].filter(Boolean).join(" ");
     const title = `bib.title all "${cleanCqlValue(searchedTitle)}"`;
     const author = request.author
       ? ` and bib.author all "${cleanCqlValue(request.author)}"`
@@ -307,28 +279,6 @@ function bnfQuery(request: CatalogSearchRequest): string {
     return `(${title}${author}) and bib.doctype any "a"`;
   }
   return `(bib.anywhere all "${cleanCqlValue(request.query)}") and bib.doctype any "a"`;
-}
-
-function parseBnfBooks(xml: string): CatalogBook[] {
-  return [...xml.matchAll(/<srw:recordData>([\s\S]*?)<\/srw:recordData>/g)]
-    .flatMap((match): CatalogBook[] => {
-      const record = match[1];
-      const isbn = extractIsbn(xmlValues(record, "identifier"));
-      const rawTitle = xmlValues(record, "title")[0];
-      if (!isbn || !rawTitle) return [];
-      return [{
-        isbn,
-        title: cleanBnfTitle(rawTitle),
-        authors: xmlValues(record, "creator").map(cleanBnfAuthor).filter(Boolean),
-        publisher: xmlValues(record, "publisher")[0],
-        publishedDate: xmlValues(record, "date")[0],
-        description: xmlValues(record, "description")[0],
-        categories: xmlValues(record, "subject").slice(0, 12),
-        language: xmlValues(record, "language")[0],
-        coverUrls: [],
-        sources: ["BnF"],
-      }];
-    });
 }
 
 /** Vérifie qu'une adresse renvoie bien une image, sans télécharger le corps. */
@@ -397,12 +347,12 @@ export async function searchBnf(
     const url = new URL(BNF_SRU_ENDPOINT);
     url.searchParams.set("version", "1.2");
     url.searchParams.set("operation", "searchRetrieve");
-    url.searchParams.set("recordSchema", "dublincore");
+    url.searchParams.set("recordSchema", "unimarcXchange");
     url.searchParams.set("maximumRecords", String(limit));
     url.searchParams.set("query", bnfQuery(request));
     const response = await fetchWithTimeout(url, { headers: { Accept: "text/xml" } });
     if (!response.ok) return emptyStatus("BnF", "unavailable");
-    const books = parseBnfBooks(await response.text()).slice(0, limit);
+    const books = parseUnimarcResponse(await response.text()).slice(0, limit);
     return {
       books: await addBnfCovers(books),
       status: { source: "BnF", status: "ok" },
@@ -437,6 +387,9 @@ export function mergeCatalogResults(results: ProviderResult[]): CatalogBook[] {
         pageCount: current.pageCount || candidate.pageCount,
         categories: unique([...(current.categories || []), ...(candidate.categories || [])]),
         language: current.language || candidate.language,
+        series: current.series || candidate.series,
+        volume: current.volume || candidate.volume,
+        collection: current.collection || candidate.collection,
         thumbnail: coverUrls[0],
         coverUrls,
         sources: unique([...current.sources, ...candidate.sources]) as CatalogSource[],

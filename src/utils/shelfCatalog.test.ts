@@ -4,6 +4,7 @@ import {
   deduplicateShelfDetections,
   getShelfDuplicateReason,
   normalizeShelfText,
+  readableIsbn,
   scoreShelfCandidate,
 } from "./shelfCatalog";
 
@@ -94,5 +95,46 @@ describe("shelfCatalog", () => {
         [{ isbn: "9780000000001", title: "Dune", authors: ["Frank Herbert"] }],
       ),
     ).toContain("Même titre");
+  });
+
+  it("reconnaît un manga par sa série et son tome même si le titre du tome diffère", () => {
+    const candidate = {
+      title: "Le fluide royal",
+      authors: ["Eiichirō Oda"],
+      series: "One piece",
+      volume: "100",
+    };
+    const rightVolume = scoreShelfCandidate("One Piece", "Eiichiro Oda", candidate, "100", null, "One Piece");
+    const wrongVolume = scoreShelfCandidate("One Piece", "Eiichiro Oda", { ...candidate, volume: "99" }, "100", null, "One Piece");
+
+    expect(rightVolume).toBeGreaterThanOrEqual(0.9);
+    expect(rightVolume).toBeGreaterThan(wrongVolume);
+  });
+
+  it("garde deux tomes d'une même série lus sur deux photos", () => {
+    const base = {
+      photoIndex: 0,
+      position: 1,
+      visibleText: "ONE PIECE",
+      title: null,
+      series: "One Piece",
+      author: null,
+      confidence: "high" as const,
+      status: "readable" as const,
+      note: "",
+    };
+    const detections: ShelfDetectedBook[] = [
+      { ...base, id: "a", photoId: "photo-one", volume: "1" },
+      { ...base, id: "b", photoId: "photo-two", photoIndex: 1, volume: "2" },
+      { ...base, id: "c", photoId: "photo-two", photoIndex: 1, position: 2, volume: "01" },
+    ];
+
+    expect(deduplicateShelfDetections(detections).map((detection) => detection.id)).toEqual(["a", "b"]);
+  });
+
+  it("n'accepte un ISBN lu sur le dos que s'il est complet", () => {
+    expect(readableIsbn("978-2-344-04902-0")).toBe("9782344049020");
+    expect(readableIsbn("978-2-344")).toBeNull();
+    expect(readableIsbn(null)).toBeNull();
   });
 });

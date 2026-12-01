@@ -10,6 +10,12 @@ export interface CatalogBook {
   pageCount?: number;
   categories?: string[];
   language?: string;
+  /** Série (BnF 461/225), par exemple « One piece ». */
+  series?: string;
+  /** Numéro dans la série, sans « tome » : « 100 ». */
+  volume?: string;
+  /** Collection éditoriale, par exemple « Shonen manga ». */
+  collection?: string;
   thumbnail?: string;
   coverUrls: string[];
   sources: CatalogSource[];
@@ -35,6 +41,7 @@ export type CatalogSearchRequest =
       title: string;
       author?: string | null;
       volume?: string | null;
+      series?: string | null;
       publisher?: string | null;
       limit?: number;
     };

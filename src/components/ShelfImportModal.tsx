@@ -18,13 +18,19 @@ import LibrarySelector from "./LibrarySelector";
 import type { UserLibrary } from "../types/library";
 import type {
   ExistingShelfBook,
+  ShelfAnalysisResponse,
   ShelfAnalysisUsage,
   ShelfCatalogCandidate,
   ShelfDetectedBook,
   ShelfReviewBook,
 } from "../types/shelfImport";
-import { prepareShelfImage, type PreparedShelfImage } from "../utils/shelfImage";
-import { analyzeShelfPhoto, ShelfImportApiError } from "../services/shelfImportApi";
+import { cropSpineImage, prepareShelfImage, type PreparedShelfImage } from "../utils/shelfImage";
+import { qualityWarning } from "../utils/shelfImageQuality";
+import {
+  analyzeShelfCloseups,
+  analyzeShelfPhoto,
+  ShelfImportApiError,
+} from "../services/shelfImportApi";
 import {
   buildShelfReviewBooks,
   deduplicateShelfDetections,
@@ -91,6 +97,78 @@ function captureVideoFrame(video: HTMLVideoElement): Promise<File> {
   });
 }
 
+type DetectedOnPhoto = ShelfAnalysisResponse["books"][number];
+
+const MAX_CLOSEUPS_PER_PHOTO = 16;
+// Marge sous la limite de corps de requête de la fonction Vercel.
+const MAX_CLOSEUPS_TOTAL_LENGTH = 3_900_000;
+const confidenceRank = { low: 1, medium: 2, high: 3 } as const;
+
+interface CloseupPassResult {
+  books: DetectedOnPhoto[];
+  usage?: ShelfAnalysisUsage;
+  rereadCount: number;
+}
+
+/**
+ * Deuxième passe : recadre les dos « uncertain » de la photo, les redresse et
+ * les renvoie ensemble en un seul appel. Une relecture ne remplace la première
+ * que si elle est au moins aussi sûre.
+ */
+async function rereadUncertainSpines(
+  photo: PreparedShelfImage,
+  books: DetectedOnPhoto[],
+  user: User,
+): Promise<CloseupPassResult> {
+  const targets = books
+    .filter((book) => book.status === "uncertain" && book.spineBox)
+    .slice(0, MAX_CLOSEUPS_PER_PHOTO);
+  const closeups: Array<{ position: number; imageDataUrl: string }> = [];
+  let totalLength = 0;
+  for (const target of targets) {
+    if (!target.spineBox) continue;
+    const imageDataUrl = await cropSpineImage(photo.dataUrl, target.spineBox).catch(() => null);
+    if (!imageDataUrl || totalLength + imageDataUrl.length > MAX_CLOSEUPS_TOTAL_LENGTH) continue;
+    totalLength += imageDataUrl.length;
+    closeups.push({ position: target.position, imageDataUrl });
+  }
+  if (closeups.length === 0) return { books, rereadCount: 0 };
+
+  const result = await analyzeShelfCloseups(closeups, user);
+  const rereadPositions = new Set(closeups.map((closeup) => closeup.position));
+  const merged = books.map((book) => {
+    if (!rereadPositions.has(book.position)) return book;
+    const reread = result.books.find((candidate) => candidate.position === book.position);
+    const better =
+      reread &&
+      reread.status !== "unreadable" &&
+      (reread.status === "readable" || confidenceRank[reread.confidence] >= confidenceRank[book.confidence]);
+    return better
+      ? { ...book, ...reread, position: book.position, spineBox: book.spineBox, closeupChecked: true }
+      : { ...book, closeupChecked: true };
+  });
+  return { books: merged, usage: result.usage, rereadCount: closeups.length };
+}
+
+function addUsage(total: ShelfAnalysisUsage, usage: ShelfAnalysisUsage | undefined): void {
+  if (!usage) return;
+  total.inputTokens += usage.inputTokens;
+  total.outputTokens += usage.outputTokens;
+  total.totalTokens += usage.totalTokens;
+  if (usage.estimatedCostUsd !== undefined) {
+    total.estimatedCostUsd = (total.estimatedCostUsd || 0) + usage.estimatedCostUsd;
+  }
+}
+
+function formatUsd(value: number): string {
+  return value.toLocaleString("fr-FR", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: value < 0.1 ? 3 : 2,
+    maximumFractionDigits: value < 0.1 ? 3 : 2,
+  });
+}
+
 const statusPresentation = {
   ready: { label: "Prêt", className: "bg-green-100 text-green-800" },
   review: { label: "À vérifier", className: "bg-amber-100 text-amber-800" },
@@ -127,6 +205,7 @@ export default function ShelfImportModal({
     outputTokens: 0,
     totalTokens: 0,
   });
+  const [analyzedPhotoCount, setAnalyzedPhotoCount] = useState(0);
   const [searchingRows, setSearchingRows] = useState<Set<string>>(new Set());
 
   const closeCamera = useCallback(() => {
@@ -326,11 +405,14 @@ export default function ShelfImportModal({
     setWarnings([]);
     setProgressValue(0);
     setUsage({ inputTokens: 0, outputTokens: 0, totalTokens: 0 });
+    setAnalyzedPhotoCount(0);
 
     const detections: ShelfDetectedBook[] = [];
     const collectedWarnings: string[] = [];
     const failedPhotos: string[] = [];
-    const collectedUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+    const collectedUsage: ShelfAnalysisUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+    let analyzedCount = 0;
+    let rereadTotal = 0;
 
     try {
       for (let index = 0; index < photos.length; index += 1) {
@@ -339,7 +421,21 @@ export default function ShelfImportModal({
         setProgressValue(Math.round((index / (photos.length + 1)) * 100));
         try {
           const result = await analyzeShelfPhoto(photo.dataUrl, user);
-          result.books.forEach((book, bookIndex) => {
+          addUsage(collectedUsage, result.usage);
+          analyzedCount += 1;
+          let photoBooks = result.books;
+          if (photoBooks.some((book) => book.status === "uncertain" && book.spineBox)) {
+            setProgressLabel(`Relecture en gros plan des dos incertains (photo ${index + 1})`);
+            try {
+              const closeupPass = await rereadUncertainSpines(photo, photoBooks, user);
+              photoBooks = closeupPass.books;
+              rereadTotal += closeupPass.rereadCount;
+              addUsage(collectedUsage, closeupPass.usage);
+            } catch {
+              collectedWarnings.push("La relecture en gros plan n'a pas abouti pour une photo : la première lecture est conservée.");
+            }
+          }
+          photoBooks.forEach((book, bookIndex) => {
             detections.push({
               ...book,
               id: `${photo.id}-${book.position}-${bookIndex}`,
@@ -348,11 +444,6 @@ export default function ShelfImportModal({
             });
           });
           collectedWarnings.push(...result.warnings);
-          if (result.usage) {
-            collectedUsage.inputTokens += result.usage.inputTokens;
-            collectedUsage.outputTokens += result.usage.outputTokens;
-            collectedUsage.totalTokens += result.usage.totalTokens;
-          }
         } catch (analysisError) {
           if (analysisError instanceof ShelfImportApiError) {
             if (analysisError.code === "OPENAI_NOT_CONFIGURED") {
@@ -393,8 +484,14 @@ export default function ShelfImportModal({
         );
       }
       setReviewBooks(rows);
+      if (rereadTotal > 0) {
+        collectedWarnings.push(
+          `${rereadTotal} dos incertain${rereadTotal > 1 ? "s ont été relus" : " a été relu"} en gros plan.`,
+        );
+      }
       setWarnings([...new Set(collectedWarnings)]);
       setUsage(collectedUsage);
+      setAnalyzedPhotoCount(analyzedCount);
       setProgressValue(100);
       setPhase("review");
     } catch (analysisError) {
@@ -441,6 +538,7 @@ export default function ShelfImportModal({
         row.queryAuthor.trim() || null,
         row.detection.volume || null,
         row.detection.publisher || null,
+        row.detection.series || null,
       );
       const candidate = candidates[0];
       const duplicateReason = candidate
@@ -533,8 +631,8 @@ export default function ShelfImportModal({
             <>
               <div className="mb-5 grid gap-3 sm:grid-cols-3">
                 {[
-                  ["1", "Une rangée à la fois", "Les dos doivent remplir la photo."],
-                  ["2", "Photo bien droite", "Évitez les reflets et le flou."],
+                  ["1", "Une tablette à la fois", "De face, les dos remplissent la photo, sans couper le haut ni le bas."],
+                  ["2", "Net et sans reflet", "Bonne lumière, téléphone immobile, pas de flash sur les couvertures brillantes."],
                   ["3", "Vérification obligatoire", "Les éditions ambiguës resteront à confirmer."],
                 ].map(([number, title, description]) => (
                   <div key={number} className="shelf-import-guide rounded-xl border p-4">
@@ -669,6 +767,12 @@ export default function ShelfImportModal({
                       <div className="p-3 text-xs text-gray-600">
                         <p className="truncate font-medium text-gray-800">{photo.name}</p>
                         <p>{photo.width} × {photo.height} · {formatBytes(photo.encodedBytes)}</p>
+                        {qualityWarning(photo.quality) && (
+                          <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-amber-800">
+                            <Warning size={14} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
+                            <span>{qualityWarning(photo.quality)} Vous pouvez la supprimer et la reprendre.</span>
+                          </p>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -779,12 +883,18 @@ export default function ShelfImportModal({
                               <p className="mt-0.5 text-sm text-gray-600">
                                 Lu sur le dos : « {row.detection.visibleText || "texte illisible"} »
                               </p>
-                              {(row.detection.volume || row.detection.publisher) && (
+                              {(row.detection.series || row.detection.volume || row.detection.collection || row.detection.publisher) && (
                                 <p className="mt-0.5 text-xs text-gray-500">
-                                  {row.detection.volume ? `Tome/volume : ${row.detection.volume}` : ""}
-                                  {row.detection.volume && row.detection.publisher ? " · " : ""}
-                                  {row.detection.publisher ? `Éditeur : ${row.detection.publisher}` : ""}
+                                  {[
+                                    row.detection.series ? `Série : ${row.detection.series}` : "",
+                                    row.detection.volume ? `Tome : ${row.detection.volume}` : "",
+                                    row.detection.collection ? `Collection : ${row.detection.collection}` : "",
+                                    row.detection.publisher ? `Éditeur : ${row.detection.publisher}` : "",
+                                  ].filter(Boolean).join(" · ")}
                                 </p>
+                              )}
+                              {row.detection.closeupChecked && (
+                                <p className="mt-0.5 text-xs font-medium text-indigo-700">Relu en gros plan</p>
                               )}
                             </div>
                             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${presentation.className}`}>
@@ -881,8 +991,13 @@ export default function ShelfImportModal({
 
               {usage.totalTokens > 0 && (
                 <p className="mt-5 text-xs text-gray-500">
-                  Analyse OpenAI : {usage.totalTokens.toLocaleString("fr-FR")} tokens utilisés
-                  ({usage.inputTokens.toLocaleString("fr-FR")} en entrée, {usage.outputTokens.toLocaleString("fr-FR")} en sortie).
+                  Analyse OpenAI : {usage.totalTokens.toLocaleString("fr-FR")} jetons
+                  ({usage.inputTokens.toLocaleString("fr-FR")} en entrée, {usage.outputTokens.toLocaleString("fr-FR")} en sortie)
+                  {analyzedPhotoCount > 0 && (
+                    usage.estimatedCostUsd !== undefined
+                      ? <>, soit environ {formatUsd(usage.estimatedCostUsd / analyzedPhotoCount)} par photo ({formatUsd(usage.estimatedCostUsd)} au total).</>
+                      : <>, soit {Math.round(usage.totalTokens / analyzedPhotoCount).toLocaleString("fr-FR")} jetons par photo. Coût non affiché : tarifs OpenAI non renseignés sur le serveur.</>
+                  )}
                 </p>
               )}
             </>

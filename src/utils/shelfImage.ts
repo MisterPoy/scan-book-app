@@ -1,3 +1,6 @@
+import type { ShelfSpineBox } from "../types/shelfImport";
+import { measureImageQuality, spineCropRect, type ShelfImageQuality } from "./shelfImageQuality";
+
 const SUPPORTED_SHELF_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -16,6 +19,74 @@ export interface PreparedShelfImage {
   width: number;
   height: number;
   encodedBytes: number;
+  quality?: ShelfImageQuality;
+}
+
+const QUALITY_SAMPLE_WIDTH = 480;
+const CLOSEUP_LONG_EDGE = 1400;
+
+/** Mesure la netteté et la luminosité sur une copie réduite de la photo. */
+function assessQuality(source: CanvasImageSource, width: number, height: number): ShelfImageQuality | undefined {
+  const ratio = Math.min(1, QUALITY_SAMPLE_WIDTH / width);
+  const sampleWidth = Math.max(3, Math.round(width * ratio));
+  const sampleHeight = Math.max(3, Math.round(height * ratio));
+  const canvas = document.createElement("canvas");
+  canvas.width = sampleWidth;
+  canvas.height = sampleHeight;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return undefined;
+  context.drawImage(source, 0, 0, sampleWidth, sampleHeight);
+  const { data } = context.getImageData(0, 0, sampleWidth, sampleHeight);
+  const gray = new Uint8ClampedArray(sampleWidth * sampleHeight);
+  for (let index = 0; index < gray.length; index += 1) {
+    const offset = index * 4;
+    gray[index] = 0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
+  }
+  return measureImageQuality(gray, sampleWidth, sampleHeight);
+}
+
+function loadDataUrl(dataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Cette image n'a pas pu être relue."));
+    image.src = dataUrl;
+  });
+}
+
+/**
+ * Recadre un dos sur la photo préparée et le redresse : un dos vertical est
+ * tourné d'un quart de tour pour que son texte soit à l'horizontale.
+ * Renvoie `null` si la zone est inutilisable.
+ */
+export async function cropSpineImage(
+  photoDataUrl: string,
+  box: ShelfSpineBox,
+): Promise<string | null> {
+  const image = await loadDataUrl(photoDataUrl);
+  const rect = spineCropRect(box, image.naturalWidth, image.naturalHeight);
+  if (!rect) return null;
+
+  const rotate = box.orientation === "vertical";
+  const scale = Math.min(1, CLOSEUP_LONG_EDGE / Math.max(rect.width, rect.height));
+  const drawWidth = Math.max(1, Math.round(rect.width * scale));
+  const drawHeight = Math.max(1, Math.round(rect.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = rotate ? drawHeight : drawWidth;
+  canvas.height = rotate ? drawWidth : drawHeight;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (rotate) {
+    // Quart de tour dans le sens inverse des aiguilles d'une montre : le sens
+    // le plus courant des dos français (texte de bas en haut).
+    context.translate(0, canvas.height);
+    context.rotate(-Math.PI / 2);
+  }
+  context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, drawWidth, drawHeight);
+  return canvas.toDataURL("image/jpeg", 0.85);
 }
 
 function loadImage(file: File): Promise<HTMLImageElement> {
@@ -83,5 +154,6 @@ export async function prepareShelfImage(file: File): Promise<PreparedShelfImage>
     width,
     height,
     encodedBytes: estimateDataUrlBytes(dataUrl),
+    quality: assessQuality(canvas, width, height),
   };
 }
