@@ -4,6 +4,54 @@
 
 ---
 
+## 2026-12-02 - Réflexion migration VPS, version 2 (aucune modification)
+
+- Réflexion seulement : aucun code, aucune action sur un serveur ni sur le DNS,
+  rien de commité. Document réécrit : `docs/REFLEXION_MIGRATION_VPS_2026-12.md`.
+- Nouveaux éléments pris en compte : nouveau **VPS Hostinger à Paris** (Ubuntu
+  24.04 LTS, clé SSH dédiée `vps-paris`, dédié à GregDev) ; domaine
+  **kodeks-app.tech** acheté (gratuit 1 an, puis 59,99 €/an à partir du
+  02/12/2027) ; refonte `refonte-2026-12` (routes React Router à servir en
+  SPA, `sharedWishlists` publique, polices @fontsource, `@vercel/analytics` à
+  retirer hors Vercel) ; migration **après** la mise en ligne de la refonte.
+- Cible : Firebase seulement pour la connexion, données dans PostgreSQL sur le
+  VPS. Chemin : A (site + `api/` sur le VPS, Firestore gardé, changement
+  d'adresse) puis B (données vers PostgreSQL, même adresse) ; relais `/__/auth`
+  et `VITE_FIREBASE_AUTH_DOMAIN` sur le nouveau domaine ; export Firestore vers
+  I: et C: à faire dès la refonte en ligne.
+- Domaine : kodeks-app.tech recommandé si l'utilisateur accepte ~60 €/an à
+  partir de déc. 2027 ; sinon kodeks.gregdev.tech dès le départ (changer
+  d'adresse une PWA plus tard oblige chacun à se reconnecter et réinstaller).
+  Rappel : gregdev.tech expire le 07/09/2027, renouvellement auto désactivé.
+- Point ouvert : choix du domaine par l'utilisateur ; nouveau VPS à inscrire
+  dans `Cerveau/outils.md` une fois livré (IP, offre, prix de renouvellement).
+
+## 2026-12-02 - Rappel de prêt personnel, aperçus Vercel en échec, règle « dire les mauvais choix »
+
+- Correction de l'utilisateur : il veut bien des **rappels de prêt, mais
+  personnels** (dans l'app, pour lui seul, jamais de message à l'emprunteur).
+  Le rappel après 30 jours est remis (commit `e04e706`).
+- **Correction d'une erreur de ma part** : le 01/12 j'ai dit que Vercel ne
+  construisait pas d'aperçu de la branche. Faux : mon script utilisait `gh`,
+  absent de ce PC. En réalité Vercel construit chaque envoi de
+  `refonte-2026-12`, et **toutes ces constructions échouent** (depuis
+  `247c4f1`), alors que `main` passe. Cause probable : variables
+  `VITE_FIREBASE_*` déclarées pour Production seulement ; `vite.config.ts`
+  arrête la construction quand elles manquent. À confirmer dans les journaux
+  Vercel (projet `mrpoys-projects/kodeks`).
+- Connexion Firebase faite par l'utilisateur (`npx.cmd --yes firebase-tools
+  login` ; `npx` seul est bloqué par la politique d'exécution PowerShell).
+  **Règles Firestore déployées** (`firebase-tools deploy --only
+  firestore:rules`, « Deploy complete ») : seule nouveauté, `sharedWishlists` ;
+  le reste des règles est identique à la production, qui n'est pas affectée.
+- Nouvelle règle globale (Cerveau/regles.md, section 8) : dire franchement,
+  avant d'agir, quand une direction semble mauvaise.
+- Migration VPS : réflexion confiée à la session existante « Kodeks :
+  migration sur le VPS (réflexion) », mise à jour avec la refonte et le choix
+  du domaine ; ordre conseillé : tester la refonte, la publier, puis migrer.
+
+---
+
 ## 2026-12-01 (duodevicies) - Prêts sans rappel, règle à déployer, étape 6 (1re partie)
 
 - Décision de l'utilisateur : la liste d'envies reste privée et se partage
