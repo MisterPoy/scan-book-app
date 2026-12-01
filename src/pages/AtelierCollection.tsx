@@ -52,6 +52,7 @@ export default function AtelierCollection() {
           onEdit={() => {}}
           onRemove={() => {}}
           onUpdateCover={() => {}}
+          onLend={(to) => update(current.isbn, { loan: to ? { to, since: new Date().toISOString() } : undefined })}
         />
       ) : (
         <CollectionPage

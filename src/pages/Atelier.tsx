@@ -10,6 +10,8 @@ import { useTheme } from "../theme/themeContext";
 import BottomTabs, { type TabKey } from "../features/home/BottomTabs";
 import MoreSheet from "../features/home/MoreSheet";
 import SettingsDialog from "../features/settings/SettingsDialog";
+import { HaveItDialog, ScanChoiceDialog } from "../features/scan/ScanDialogs";
+import { haveIt } from "../utils/shelfChecks";
 
 /**
  * Atelier des composants (développement seulement, adresse /atelier) :
@@ -21,6 +23,8 @@ export default function Atelier() {
   const [more, setMore] = useState(false);
   const [settings, setSettings] = useState(false);
   const [confirmation, setConfirmation] = useState("");
+  const [scanChoice, setScanChoice] = useState(false);
+  const [check, setCheck] = useState(false);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { resolvedTheme, setPreference } = useTheme();
@@ -127,6 +131,8 @@ export default function Atelier() {
           <div className="flex flex-wrap gap-3">
             <Button variant="secondary" onClick={() => setMore(true)}>Ouvrir « Plus »</Button>
             <Button variant="secondary" onClick={() => setSettings(true)}>Ouvrir les réglages</Button>
+            <Button variant="secondary" onClick={() => setScanChoice(true)}>Choix du scan</Button>
+            <Button variant="secondary" onClick={() => setCheck(true)}>« Je l'ai déjà ? »</Button>
           </div>
         </section>
 
@@ -141,10 +147,29 @@ export default function Atelier() {
       </main>
 
       <BottomTabs active={tab} collectionCount={93} onSelect={(next) => { setTab(next); if (next === "more") setMore(true); }} />
-      <MoreSheet open={more} onClose={() => { setMore(false); setTab("home"); }} isAdmin libraryCount={4} onLibraries={() => {}} onSettings={() => setSettings(true)} onAdminShelf={() => {}} onAdminAnnouncements={() => {}} onAdminUsers={() => {}} />
+      <MoreSheet open={more} onClose={() => { setMore(false); setTab("home"); }} isAdmin libraryCount={4} wishCount={3} onWishlist={() => {}} onLibraries={() => {}} onSettings={() => setSettings(true)} onAdminShelf={() => {}} onAdminAnnouncements={() => {}} onAdminUsers={() => {}} />
       {settings && (
         <SettingsDialog open onClose={() => setSettings(false)} displayName="Greg" email="lecteur@exemple.fr" onSignOut={() => new Promise((resolve) => setTimeout(resolve, 600))} deleteConfirmation={confirmation} onDeleteConfirmationChange={setConfirmation} deleting={false} onDeleteAccount={() => {}} />
       )}
+
+      <ScanChoiceDialog open={scanChoice} onClose={() => setScanChoice(false)} onChoose={() => setScanChoice(false)} />
+      <HaveItDialog
+        open={check}
+        onClose={() => setCheck(false)}
+        loading={false}
+        error={null}
+        scanned={{ isbn: "x", title: "One Piece", authors: ["Eiichirō Oda"], series: "One Piece", volume: "6" }}
+        answer={haveIt("x", [
+          { isbn: "a", title: "One Piece", series: "One Piece", volume: "1" },
+          { isbn: "b", title: "One Piece", series: "One Piece", volume: "2" },
+          { isbn: "c", title: "One Piece", series: "One Piece", volume: "4" },
+        ], { series: "One Piece", volume: "6" })}
+        wished={false}
+        onScanAgain={() => {}}
+        onOpenOwned={() => {}}
+        onAdd={() => {}}
+        onWish={() => {}}
+      />
 
       <Dialog
         open={open}

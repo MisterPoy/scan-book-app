@@ -20,6 +20,9 @@ interface BookDetailProps {
   onAdd: () => void;
   adding: boolean;
   onOpenCollection: () => void;
+  /** Liste d'envies : présent dans la liste, et bascule. */
+  wished?: boolean;
+  onToggleWish?: () => void;
 }
 
 const SOURCE_NAMES: Record<string, string> = { bnf: "BnF", google: "Google Books", openlibrary: "Open Library" };
@@ -42,6 +45,8 @@ export default function BookDetail({
   onAdd,
   adding,
   onOpenCollection,
+  wished = false,
+  onToggleWish,
 }: BookDetailProps) {
   const [expanded, setExpanded] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
@@ -190,9 +195,25 @@ export default function BookDetail({
               )}
             </div>
           ) : (
-            <Button block icon={<PlusIcon />} loading={adding} loadingLabel="Ajout…" onClick={onAdd}>
-              Ajouter à ma collection
-            </Button>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <Button block icon={<PlusIcon />} loading={adding} loadingLabel="Ajout…" onClick={onAdd}>
+                Ajouter à ma collection
+              </Button>
+              {onToggleWish && (
+                <button
+                  type="button"
+                  onClick={onToggleWish}
+                  aria-pressed={wished}
+                  aria-label={wished ? "Retirer de mes envies" : "Mettre dans mes envies"}
+                  title={wished ? "Dans vos envies" : "Mettre dans mes envies"}
+                  className="k-ui grid min-h-12 min-w-12 place-items-center rounded-[10px] border border-ink text-ink transition-colors hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink"
+                >
+                  <svg viewBox="0 0 24 24" className={`size-[22px] ${wished ? "text-accent" : ""}`} aria-hidden="true">
+                    <path d="M7 4h10v16l-5-4-5 4z" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

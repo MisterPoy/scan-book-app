@@ -38,7 +38,6 @@ import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
-import ScanModeSelector from "./components/ScanModeSelector";
 import GenreSelector from "./components/GenreSelector";
 import { useBookFilters } from "./hooks/useBookFilters";
 import { useFocusTrap } from "./hooks/useFocusTrap";
@@ -56,6 +55,20 @@ import MoreSheet from "./features/home/MoreSheet";
 import SettingsDialog from "./features/settings/SettingsDialog";
 import CollectionPage from "./features/collection/CollectionPage";
 import OwnedBook from "./features/collection/OwnedBook";
+import WishlistPage from "./features/wishlist/WishlistPage";
+import { HaveItDialog, ScanChoiceDialog, type ScanMode } from "./features/scan/ScanDialogs";
+import {
+  addWish,
+  getShareToken,
+  listWishlist,
+  publishWishlist,
+  removeWish,
+  shareUrl,
+  toWishBook,
+  unpublishWishlist,
+  type WishBook,
+} from "./services/wishlist";
+import { haveIt, type HaveItAnswer, type Loan } from "./utils/shelfChecks";
 import Button from "./components/ui/Button";
 import { EmptyState } from "./components/ui/Display";
 import { detectIsbn } from "./utils/searchQuery";
@@ -132,6 +145,7 @@ interface CollectionBook {
   isFavorite?: boolean;
   /** Date de passage au statut « Lu » (bilan de lecture). */
   readAt?: string;
+  loan?: Loan;
 }
 
 const getIsOnline = () =>
@@ -218,6 +232,17 @@ function App() {
   const [resultsSelectionMode, setResultsSelectionMode] = useState(false);
   const [authContext, setAuthContext] = useState<AuthContext | null>(null);
   const [showMore, setShowMore] = useState(false);
+  const [wishlist, setWishlist] = useState<WishBook[]>([]);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [wishlistError, setWishlistError] = useState<string | null>(null);
+  const [shareToken, setShareToken] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [haveItOpen, setHaveItOpen] = useState(false);
+  const [haveItLoading, setHaveItLoading] = useState(false);
+  const [haveItError, setHaveItError] = useState<string | null>(null);
+  const [haveItBook, setHaveItBook] = useState<SearchBook | null>(null);
+  const [haveItAnswer, setHaveItAnswer] = useState<HaveItAnswer<CollectionBook> | null>(null);
+  const wishIsbns = useMemo(() => new Set(wishlist.map((item) => item.isbn)), [wishlist]);
   const collectionMatch = location.pathname.match(/^\/collection(?:\/([^/]+))?\/?$/);
   const ownedIsbn = collectionMatch?.[1] ? decodeURIComponent(collectionMatch[1]) : null;
   const openCollection = () => {
@@ -397,7 +422,7 @@ function App() {
   );
 
   // États pour le mode multi-scan
-  const [scanMode, setScanMode] = useState<"single" | "batch">("single");
+  const [scanMode, setScanMode] = useState<ScanMode>("single");
   const [bulkScannedIsbns, setBulkScannedIsbns] = useState<string[]>([]);
   const [showBulkConfirmModal, setShowBulkConfirmModal] = useState(false);
   const [showScanModeModal, setShowScanModeModal] = useState(false);
@@ -1180,7 +1205,7 @@ function App() {
   };
 
   // Handler pour sélection du mode de scan
-  const handleScanModeSelect = (mode: 'single' | 'batch') => {
+  const handleScanModeSelect = (mode: ScanMode) => {
     setScanMode(mode);
     setScanning(true);
     setShowScanModeModal(false);
@@ -1896,6 +1921,162 @@ function App() {
     await updateBookInFirestore({ ...target, isFavorite: !target.isFavorite });
   };
 
+  // Liste d'envies : chargée à la connexion.
+  useEffect(() => {
+    if (!user) {
+      setWishlist([]);
+      setShareToken(null);
+      return;
+    }
+    let cancelled = false;
+    setWishlistLoading(true);
+    Promise.all([listWishlist(user.uid), getShareToken(user.uid)])
+      .then(([items, token]) => {
+        if (cancelled) return;
+        setWishlist(items);
+        setShareToken(token);
+        setWishlistError(null);
+      })
+      .catch(() => !cancelled && setWishlistError("La liste d'envies n'a pas pu être chargée."))
+      .finally(() => !cancelled && setWishlistLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Garde la copie publique à jour quand la liste est partagée.
+  const syncSharedWishlist = async (items: WishBook[]) => {
+    if (!user || !shareToken) return;
+    try {
+      await publishWishlist(user.uid, user.displayName ?? "", items);
+    } catch {
+      setWishlistError("La liste partagée n'a pas pu être mise à jour.");
+    }
+  };
+
+  const toggleWish = async (target: SearchBook) => {
+    if (!user) {
+      setAuthContext(null);
+      setShowAuthModal(true);
+      return;
+    }
+    const wish = toWishBook(target);
+    if (!wish) return;
+    try {
+      let next: WishBook[];
+      if (wishIsbns.has(wish.isbn)) {
+        await removeWish(user.uid, wish.isbn);
+        next = wishlist.filter((item) => item.isbn !== wish.isbn);
+        setAddMessage({ text: `« ${wish.title} » retiré de vos envies.`, type: "success" });
+      } else {
+        await addWish(user.uid, wish);
+        next = [wish, ...wishlist];
+        setAddMessage({ text: `« ${wish.title} » est dans vos envies.`, type: "success" });
+      }
+      setWishlist(next);
+      await syncSharedWishlist(next);
+    } catch {
+      setAddMessage({ text: "La liste d'envies n'a pas pu être modifiée.", type: "error" });
+    }
+  };
+
+  const removeWishItem = async (isbn: string) => {
+    if (!user) return;
+    await removeWish(user.uid, isbn);
+    const next = wishlist.filter((item) => item.isbn !== isbn);
+    setWishlist(next);
+    await syncSharedWishlist(next);
+  };
+
+  const moveWishToCollection = async (wish: WishBook) => {
+    if (!user) return;
+    await addToCollection(
+      undefined,
+      {
+        isbn: wish.isbn,
+        title: wish.title,
+        authors: wish.authors,
+        publisher: wish.publisher,
+        publishedDate: wish.publishedDate,
+        series: wish.series,
+        volume: wish.volume,
+        imageLinks: wish.coverUrl ? { thumbnail: wish.coverUrl } : undefined,
+      },
+      user,
+    );
+    await removeWishItem(wish.isbn);
+  };
+
+  const shareWishlist = async () => {
+    if (!user) return;
+    setSharing(true);
+    try {
+      setShareToken(await publishWishlist(user.uid, user.displayName ?? "", wishlist));
+      setWishlistError(null);
+    } catch {
+      setWishlistError("Le lien n'a pas pu être créé. Réessayez dans un instant.");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const unshareWishlist = async () => {
+    if (!user) return;
+    setSharing(true);
+    try {
+      await unpublishWishlist(user.uid);
+      setShareToken(null);
+    } catch {
+      setWishlistError("Le lien n'a pas pu être retiré. Réessayez dans un instant.");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const handleLend = async (isbn: string, to: string | null) => {
+    const target = collectionBooks.find((item) => item.isbn === isbn);
+    if (!target) return;
+    await updateBookInFirestore({
+      ...target,
+      loan: to ? { to, since: new Date().toISOString() } : undefined,
+    });
+  };
+
+  // « Je l'ai déjà ? » : réponse immédiate si le livre est là, sinon fiche du catalogue.
+  const handleCheckDetected = async (code: string) => {
+    setScanning(false);
+    navigator.vibrate?.(120);
+    setHaveItOpen(true);
+    setHaveItError(null);
+    const owned = collectionBooks.find((item) => item.isbn === code);
+    if (owned) {
+      setHaveItBook({ ...owned, imageLinks: owned.customCoverUrl ? { thumbnail: owned.customCoverUrl } : undefined });
+      setHaveItAnswer(haveIt(code, collectionBooks));
+      setHaveItLoading(false);
+      return;
+    }
+    setHaveItLoading(true);
+    setHaveItBook(null);
+    setHaveItAnswer(null);
+    try {
+      const metadata = isOnline() ? await fetchBookMetadata(code) : null;
+      const scanned: SearchBook = metadata
+        ? {
+            ...metadata,
+            isbn: code,
+            imageLinks: metadata.thumbnail ? { thumbnail: metadata.thumbnail } : undefined,
+            metadataSources: metadata.sources,
+          }
+        : { isbn: code, title: `ISBN ${code}`, authors: [] };
+      setHaveItBook(scanned);
+      setHaveItAnswer(haveIt(code, collectionBooks, scanned));
+    } catch (error) {
+      setHaveItError(catalogErrorMessage(error));
+    } finally {
+      setHaveItLoading(false);
+    }
+  };
+
   // Après connexion : ajoute le livre que le visiteur voulait ajouter.
   useEffect(() => {
     if (!user) return;
@@ -2019,6 +2200,8 @@ function App() {
         isAdmin={isAdmin}
         collectionCount={collectionBooks.length}
         libraryCount={userLibraries.length}
+        wishCount={wishlist.length}
+        onOpenWishlist={() => navigate("/envies")}
         onSignIn={() => {
           setAuthContext(null);
           setShowAuthModal(true);
@@ -2051,7 +2234,39 @@ function App() {
 
       {/* Contenu principal : accueil, recherche, fiche */}
       <main id="contenu" className={`mx-auto max-w-6xl px-4 sm:px-6 ${user && !book ? "pb-28 md:pb-16" : "pb-16"}`}>
-        {collectionMatch ? (
+        {location.pathname === "/envies" ? (
+          user ? (
+            <WishlistPage
+              books={wishlist}
+              loading={wishlistLoading}
+              error={wishlistError}
+              shareLink={shareToken ? shareUrl(shareToken) : null}
+              sharing={sharing}
+              onShare={() => void shareWishlist()}
+              onUnshare={() => void unshareWishlist()}
+              onRemove={(isbn) => void removeWishItem(isbn)}
+              onMoveToCollection={(wish) => void moveWishToCollection(wish)}
+              onOpen={(wish) => navigate(`/livre/${encodeURIComponent(wish.isbn)}`)}
+              onSearch={goHome}
+            />
+          ) : (
+            <EmptyState
+              title="Connectez-vous pour voir vos envies"
+              action={
+                <Button
+                  onClick={() => {
+                    setAuthContext(null);
+                    setShowAuthModal(true);
+                  }}
+                >
+                  Se connecter
+                </Button>
+              }
+            >
+              Votre liste d'envies est enregistrée avec votre compte.
+            </EmptyState>
+          )
+        ) : collectionMatch ? (
           !authStateResolved ? (
             <p className="py-16 text-center font-ui text-sm text-ink-3" role="status">
               Chargement de votre collection…
@@ -2088,6 +2303,7 @@ function App() {
                 onEdit={() => handleEditBook(ownedBook)}
                 onRemove={() => setBookPendingRemoval(ownedBook)}
                 onUpdateCover={(cover) => updateBookCover(ownedBook.isbn, cover)}
+                onLend={(to) => void handleLend(ownedBook.isbn, to)}
               />
             ) : (
               <EmptyState
@@ -2144,6 +2360,8 @@ function App() {
             }
             onAdd={requestAddBook}
             adding={addingToCollection}
+            wished={Boolean(book.isbn && wishIsbns.has(book.isbn))}
+            onToggleWish={book.isbn ? () => void toggleWish(book) : undefined}
             onOpenCollection={() => {
               if (book.isbn) navigate(`/collection/${encodeURIComponent(book.isbn)}`);
               else openCollection();
@@ -2177,8 +2395,10 @@ function App() {
               }
             >
               <ISBNScanner
-                mode={scanMode}
-                onDetected={scanMode === "single" ? handleDetected : undefined}
+                mode={scanMode === "batch" ? "batch" : "single"}
+                onDetected={
+                  scanMode === "single" ? handleDetected : scanMode === "check" ? handleCheckDetected : undefined
+                }
                 onBulkScanComplete={scanMode === "batch" ? handleBulkScanComplete : undefined}
                 onClose={() => setScanning(false)}
                 existingIsbns={existingIsbnsSet}
@@ -2711,10 +2931,37 @@ function App() {
       />
 
       {/* Scan Mode Selector Modal */}
-      <ScanModeSelector
-        isOpen={showScanModeModal}
+      <ScanChoiceDialog
+        open={showScanModeModal}
         onClose={() => setShowScanModeModal(false)}
-        onSelectMode={handleScanModeSelect}
+        onChoose={(mode) => {
+          setShowScanModeModal(false);
+          // Laisser la fenêtre se fermer avant d'ouvrir la caméra.
+          window.setTimeout(() => handleScanModeSelect(mode), 150);
+        }}
+      />
+      <HaveItDialog<CollectionBook>
+        open={haveItOpen}
+        onClose={() => setHaveItOpen(false)}
+        loading={haveItLoading}
+        error={haveItError}
+        scanned={haveItBook}
+        answer={haveItAnswer}
+        wished={Boolean(haveItBook?.isbn && wishIsbns.has(haveItBook.isbn))}
+        onScanAgain={() => {
+          setHaveItOpen(false);
+          window.setTimeout(() => handleScanModeSelect("check"), 150);
+        }}
+        onOpenOwned={(isbn) => {
+          setHaveItOpen(false);
+          navigate(`/collection/${encodeURIComponent(isbn)}`);
+        }}
+        onAdd={() => {
+          if (!haveItBook) return;
+          setHaveItOpen(false);
+          void addToCollection(undefined, haveItBook);
+        }}
+        onWish={() => haveItBook && void toggleWish(haveItBook)}
       />
 
       {/* Bulk Delete Confirmation Modal */}
@@ -2899,6 +3146,8 @@ function App() {
           onClose={() => setShowMore(false)}
           isAdmin={isAdmin}
           libraryCount={userLibraries.length}
+          wishCount={wishlist.length}
+          onWishlist={() => navigate("/envies")}
           onLibraries={() => setShowLibraryManager(true)}
           onSettings={() => setShowSettings(true)}
           onAdminShelf={() => setShowShelfImport(true)}

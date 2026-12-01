@@ -19,6 +19,8 @@ interface AppHeaderProps {
   isAdmin: boolean;
   collectionCount: number;
   libraryCount: number;
+  wishCount: number;
+  onOpenWishlist: () => void;
   onSignIn: () => void;
   onOpenCollection: () => void;
   onOpenLibraries: () => void;
@@ -135,6 +137,11 @@ export default function AppHeader(props: AppHeaderProps) {
             <div className="hidden items-center gap-0.5 md:flex">
               <NavButton label="Ma collection" count={props.collectionCount} onClick={props.onOpenCollection}>
                 <BooksIcon />
+              </NavButton>
+              <NavButton label="Envies" count={props.wishCount} onClick={props.onOpenWishlist}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 4h10v16l-5-4-5 4z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+                </svg>
               </NavButton>
               <NavButton label="Bibliothèques" count={props.libraryCount} onClick={props.onOpenLibraries}>
                 <LibraryIcon />

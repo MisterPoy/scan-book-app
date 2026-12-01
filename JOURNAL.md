@@ -4,6 +4,40 @@
 
 ---
 
+## 2026-12-01 (sedecies) - Refonte, étape 4 : envies, prêts, « Je l'ai déjà ? »
+
+Choix validés par l'utilisateur : liste d'envies **privée, partageable par un
+lien** ; rappels de prêt **affichés dans l'app seulement** (pas de
+notification).
+
+- Liste d'envies : `services/wishlist.ts` (`users/{uid}/wishlist/{isbn}`,
+  jeton dans `users/{uid}/settings/wishlist`, copie publique
+  `sharedWishlists/{jeton}` sans image intégrée), page `/envies`
+  (`features/wishlist/WishlistPage.tsx` : partager / ne plus partager,
+  « Je l'ai : dans ma collection », retirer), page publique
+  `/envies/partage/:jeton` (`pages/SharedWishlist.tsx`, lecture seule, sans
+  compte). Signet « Mettre dans mes envies » sur la fiche catalogue. Accès :
+  « Plus » sur téléphone, « Envies » dans l'en-tête sur ordinateur.
+- **Règle Firestore ajoutée** (`firestore.rules`, `sharedWishlists` :
+  lecture publique, écriture par le propriétaire, champs et taille bornés).
+  **Pas encore déployée** : sans déploiement, le partage par lien échoue
+  (message d'erreur affiché) ; la liste privée fonctionne. Commande :
+  `npx firebase deploy --project scanbook-27440 --only firestore:rules`
+  (accord de l'utilisateur requis). Test de règle non écrit (Java absent).
+- Prêts : champ `loan {to, since}` ; fiche : « Prêter ce livre » (nom
+  obligatoire, espaces retirés), « Prêté à Julie depuis 12 jours », rappel
+  au-delà de 30 jours, « Rendu » ; collection : pastille « Prêtés » (point
+  rouge s'il y a un retard) et étiquette « Prêté » sur la couverture.
+- « Je l'ai déjà ? » : nouveau choix du scan (`features/scan/ScanDialogs.tsx`,
+  remplace `ScanModeSelector`) ; réponse : oui (voir la fiche), série
+  commencée (« tomes 1, 2, 4 ; il manque 3, 5 »), ou non ; « Je l'achète :
+  l'ajouter », « Mettre dans mes envies », « Scanner un autre livre ».
+- `utils/shelfChecks.ts` (+ 6 tests). Vérifié : types, lint, 104 tests,
+  8 parcours ; à l'écran (mobile sombre, atelier) : réponse du scan express,
+  prêt avec erreur puis prêt noté.
+
+---
+
 ## 2026-12-01 (quindecies) - Refonte, étape 3 : collection (code, vérification visuelle à faire)
 
 - La collection devient une vraie page : `/collection` et `/collection/:isbn`

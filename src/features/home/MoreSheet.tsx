@@ -8,6 +8,8 @@ interface MoreSheetProps {
   onClose: () => void;
   isAdmin: boolean;
   libraryCount: number;
+  wishCount: number;
+  onWishlist: () => void;
   onLibraries: () => void;
   onSettings: () => void;
   onAdminShelf: () => void;
@@ -47,6 +49,16 @@ export default function MoreSheet(props: MoreSheetProps) {
           label="Bibliothèques"
           detail={props.libraryCount ? String(props.libraryCount) : undefined}
           onClick={run(props.onLibraries)}
+        />
+        <Item
+          icon={
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4h10v16l-5-4-5 4z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+            </svg>
+          }
+          label="Liste d'envies"
+          detail={props.wishCount ? String(props.wishCount) : undefined}
+          onClick={run(props.onWishlist)}
         />
         <Item icon={<GearIcon />} label="Réglages" onClick={run(props.onSettings)} />
       </ul>

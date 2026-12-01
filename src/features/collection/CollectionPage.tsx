@@ -17,6 +17,7 @@ import {
 } from "../../utils/collectionView";
 import { simplifyStatus } from "../../utils/readingStatus";
 import FiltersSheet from "./FiltersSheet";
+import { isLoanOverdue } from "../../utils/shelfChecks";
 import type { OwnedBookData } from "./OwnedBook";
 
 const PAGE_SIZE = 40;
@@ -95,6 +96,7 @@ export default function CollectionPage(props: CollectionPageProps) {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [onlyLent, setOnlyLent] = useState(false);
   const longPress = useRef<{ timer: number | null; fired: boolean }>({ timer: null, fired: false });
 
   useEffect(() => {
@@ -106,15 +108,23 @@ export default function CollectionPage(props: CollectionPageProps) {
   }, [sort, view]);
 
   // Revenir au début de la liste quand les critères changent.
-  useEffect(() => setVisible(PAGE_SIZE), [filters, query, libraryView, sort]);
+  useEffect(() => setVisible(PAGE_SIZE), [filters, query, libraryView, sort, onlyLent]);
+  const lentCount = books.filter((book) => book.loan).length;
+  const overdueCount = books.filter((book) => isLoanOverdue(book.loan)).length;
 
   const inLibrary = useMemo(
     () => (libraryView ? books.filter((book) => book.libraries?.includes(libraryView)) : books),
     [books, libraryView],
   );
   const shown = useMemo(
-    () => sortBooks(filterBooks(inLibrary, filters).filter((book) => matchesCollectionQuery(book, query)), sort),
-    [inLibrary, filters, query, sort],
+    () =>
+      sortBooks(
+        filterBooks(inLibrary, filters).filter(
+          (book) => matchesCollectionQuery(book, query) && (!onlyLent || Boolean(book.loan)),
+        ),
+        sort,
+      ),
+    [inLibrary, filters, query, sort, onlyLent],
   );
   const stats = useMemo(() => readingStats(books), [books]);
   const statusCounts = useMemo(() => {
@@ -260,6 +270,13 @@ export default function CollectionPage(props: CollectionPageProps) {
             </span>
           </ChipButton>
         ))}
+        {lentCount > 0 && (
+          <ChipButton selected={onlyLent} onClick={() => setOnlyLent((value) => !value)}>
+            Prêtés
+            <span className="tabular-nums opacity-60">{lentCount}</span>
+            {overdueCount > 0 && <span aria-label={`${overdueCount} prêt${overdueCount > 1 ? "s" : ""} de plus de 30 jours`} className="size-2 rounded-full bg-accent" />}
+          </ChipButton>
+        )}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
@@ -400,6 +417,11 @@ export default function CollectionPage(props: CollectionPageProps) {
                       }`}
                     />
                     {checkMark && <span className="absolute left-1.5 top-1.5">{checkMark}</span>}
+                    {book.loan && (
+                      <span className={`absolute bottom-1.5 left-1.5 rounded-full px-1.5 font-ui text-[10.5px] font-semibold leading-5 shadow-sm ${isLoanOverdue(book.loan) ? "bg-accent text-white" : "bg-paper text-ink"}`}>
+                        Prêté
+                      </span>
+                    )}
                     {book.volume && (
                       <span className="absolute bottom-1.5 right-1.5 min-w-5 rounded-full bg-paper px-1.5 text-center font-text text-[13px] italic leading-5 text-ink shadow-sm">
                         {book.volume}

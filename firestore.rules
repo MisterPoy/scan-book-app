@@ -60,6 +60,21 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
+    // Listes d'envies partagées par lien : lecture publique (le lien est le
+    // secret), écriture par leur seul propriétaire. Liste de livres bornée.
+    match /sharedWishlists/{token} {
+      allow read: if true;
+      allow create, update: if isSignedIn() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(["ownerUid", "ownerName", "books", "updatedAt"]) &&
+        request.resource.data.books is list &&
+        request.resource.data.books.size() <= 500 &&
+        request.resource.data.ownerName is string &&
+        request.resource.data.ownerName.size() <= 80 &&
+        (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

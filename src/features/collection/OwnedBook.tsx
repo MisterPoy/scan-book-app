@@ -8,6 +8,9 @@ import { resizeImage } from "../../firebase";
 import type { UserLibrary } from "../../types/library";
 import { simplifyStatus } from "../../utils/readingStatus";
 import { languageLabel, yearOf } from "../../utils/searchQuery";
+import { isLoanOverdue, loanLabel, type Loan } from "../../utils/shelfChecks";
+import Dialog from "../../components/ui/Dialog";
+import { TextField } from "../../components/ui/Field";
 
 export interface OwnedBookData {
   isbn: string;
@@ -36,6 +39,8 @@ export interface OwnedBookData {
   language?: string;
   isFavorite?: boolean;
   isManualEntry?: boolean;
+  loan?: Loan;
+  readAt?: string;
 }
 
 interface OwnedBookProps {
@@ -49,6 +54,8 @@ interface OwnedBookProps {
   onEdit: () => void;
   onRemove: () => void;
   onUpdateCover: (cover: string | null) => void;
+  /** Prête le livre (nom) ou le marque comme rendu (null). */
+  onLend: (to: string | null) => void;
 }
 
 const STATUSES: Array<{ value: ReadingStatus; label: string }> = [
@@ -127,7 +134,11 @@ export default function OwnedBook({
   onEdit,
   onRemove,
   onUpdateCover,
+  onLend,
 }: OwnedBookProps) {
+  const [lendOpen, setLendOpen] = useState(false);
+  const [borrower, setBorrower] = useState("");
+  const [borrowerError, setBorrowerError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -250,6 +261,30 @@ export default function OwnedBook({
             </span>
           </button>
 
+          <Section title="Prêt">
+            {book.loan ? (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-[12px] border px-4 py-3 ${
+                  isLoanOverdue(book.loan) ? "border-accent/60" : "border-rule"
+                }`}
+              >
+                <p className="font-text text-[15px] text-ink">
+                  {loanLabel(book.loan)}
+                  {isLoanOverdue(book.loan) && <span className="block font-ui text-xs text-accent-ink">Pensez à le récupérer.</span>}
+                </p>
+                <Button variant="secondary" size="sm" onClick={() => onLend(null)}>
+                  Rendu
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <Button variant="secondary" onClick={() => setLendOpen(true)}>
+                  Prêter ce livre
+                </Button>
+              </div>
+            )}
+          </Section>
+
           <Section title="Bibliothèques">
             {ownLibraries.length > 0 ? (
               <ul className="flex flex-wrap gap-2">
@@ -354,6 +389,46 @@ export default function OwnedBook({
           </div>
         </div>
       </div>
+      <Dialog
+        open={lendOpen}
+        onClose={() => setLendOpen(false)}
+        title="Prêter ce livre"
+        description={`« ${book.title} » sera noté comme prêté. Kodeks vous le rappellera après 30 jours.`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setLendOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              onClick={() => {
+                const name = borrower.trim();
+                if (!name) {
+                  setBorrowerError("Indiquez à qui vous le prêtez.");
+                  return;
+                }
+                onLend(name);
+                setBorrower("");
+                setBorrowerError(null);
+                setLendOpen(false);
+              }}
+            >
+              Noter le prêt
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Prêté à"
+          autoFocus
+          value={borrower}
+          maxLength={60}
+          onChange={(event) => setBorrower(event.target.value)}
+          onBlur={() => setBorrower((value) => value.trim())}
+          error={borrowerError}
+          hint="Un prénom suffit."
+        />
+      </Dialog>
     </article>
   );
 }

@@ -173,6 +173,5 @@ Sans elle, chaque amélioration serait refaite deux fois.
 | 5 | Maquette série et tomes manquants |
 | 6 | — |
 
-Points à trancher avant la phase 4 : liste d'envies partageable (lien
-public) ou privée seulement ; rappels de prêt affichés dans l'app seulement
-(pas de notifications, le forfait gratuit n'en a plus).
+Tranché le 01/12/2026 : liste d'envies privée, partageable par un lien en
+lecture seule ; rappels de prêt affichés dans l'app seulement.

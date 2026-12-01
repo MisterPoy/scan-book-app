@@ -42,7 +42,7 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
-| Choix du mode de scan | Scan unique / Scan par lot | 2 | ☐ |
+| Choix du mode de scan | Scan unique / Scan par lot | 2 | ✔ (refait à l'étape 4, + « Je l'ai déjà ? ») |
 | Scanner ISBN (caméra) | Zone de visée, aide et conseils, activer/désactiver la caméra, saisie ISBN de secours | 2 | ☐ |
 | Scan par lot | Pile temporaire, « Déjà scanné ! », retirer de la pile, réinitialiser, valider le lot | 2 | ☐ |
 | Confirmation après scan | « Livre détecté » : auteur, éditeur, ISBN, résumé, Ajouter / Annuler | 2 | ☐ |
@@ -77,6 +77,15 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Annonces | Créer, modifier, supprimer ; type (info, avertissement, succès, erreur), affichage (bandeau, fenêtre, les deux), priorité, public (tous / admins) | 6 | ☐ |
 | Affichage des annonces | Bandeau et fenêtre « Compris » côté utilisateur | 6 | ☐ |
 | Gestion des utilisateurs | Statistiques, répartition Google / e-mail, recherche, filtres (méthode, activité), détails d'un compte, rafraîchir | 6 | ☐ |
+
+## 5 bis. Nouveautés de la refonte (étape 4)
+
+| Fonction | Détail | Phase | Repris |
+|---|---|---|---|
+| Liste d'envies | `/envies`, partage par lien `/envies/partage/:jeton` (règle Firestore à déployer) | 4 | ✔ |
+| Prêts | Prêter, rendu, rappel après 30 jours, pastille « Prêtés » | 4 | ✔ |
+| « Je l'ai déjà ? » | Scan express : oui / série commencée / non | 4 | ✔ |
+| Choix du mode de scan | Refait (3 choix) | 4 | ✔ |
 
 ## 6. Application et cadre légal
 
