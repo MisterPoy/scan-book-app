@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — identité visuelle (phase 0, version 2)</title>
+<!-- Page autonome : polices (licence OFL) et couvertures de démonstration (Open Library) intégrées.
+     Sources dans assets/. Dans l'app, les polices seront servies par le site (@fontsource). -->
+<style>
+  @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url(@@FONT:instrument-serif@@) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url(@@FONT:instrument-serif-italic@@) format("woff2"); }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(@@FONT:inter-latin@@) format("woff2"); }
+  :root {
+    --serif: "Instrument Serif", "Times New Roman", serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --r-s: 6px; --r-m: 10px; --r-l: 14px;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+    --paper: #f3f0e8;
+    --surface: #fbfaf6;
+    --raised: #ffffff;
+    --ink: #121110;
+    --ink-2: #4a4640;
+    --ink-3: #69645b;
+    --rule: #dcd6ca;
+    --action: #c2331a;          /* rouge de rubrique */
+    --action-hover: #a82b15;
+    --on-action: #ffffff;
+    --action-soft: #f7e1d8;
+    --action-ink: #a82b15;      /* rouge en texte sur fond clair */
+    --danger: #9e1f1a;
+    --shadow-s: 0 1px 2px rgb(18 17 16 / 8%);
+    --shadow-m: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
+    --cover-shadow: 0 1px 1px rgb(18 17 16 / 12%), 0 8px 18px -6px rgb(18 17 16 / 35%);
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f0f0e;
+    --surface: #171715;
+    --raised: #1f1e1c;
+    --ink: #eeeae2;
+    --ink-2: #bdb7ac;
+    --ink-3: #959086;
+    --rule: #2e2c28;
+    --action: #ff6a47;
+    --action-hover: #ff8669;
+    --on-action: #1a0b06;
+    --action-soft: #3a1a12;
+    --action-ink: #ff8669;
+    --danger: #ff8a80;
+    --shadow-s: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-m: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
+    --cover-shadow: 0 1px 1px rgb(0 0 0 / 50%), 0 10px 22px -6px rgb(0 0 0 / 70%);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  button, input { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; border-radius: 4px; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 96px; }
+  @media (min-width: 900px) { .wrap { padding: 0 40px 120px; } }
+
+  /* ——— En-tête du document ——— */
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ink); }
+  @media (max-width: 640px) { .masthead > .folio-label { display: none; } }
+  .folio-label { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .hero { padding: 56px 0 40px; display: grid; gap: 28px; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 900px) { .hero { grid-template-columns: 1.3fr 1fr; align-items: end; padding: 88px 0 56px; } }
+  .hero h1 { font: 400 clamp(64px, 14vw, 156px)/.86 var(--serif); letter-spacing: -.035em; margin: 0; display: flex; align-items: flex-end; gap: .12em; }
+  .hero h1 em { color: var(--action); font-style: italic; }
+  .hero p { margin: 0; font-size: 17px; color: var(--ink-2); max-width: 44ch; }
+  .hero p strong { color: var(--ink); font-weight: 600; }
+
+  /* Bascule de thème */
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font-weight: 600; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; transition: background .2s var(--ease), color .2s; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  /* ——— Sections numérotées comme des chapitres ——— */
+  section { padding-top: 64px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 0 16px; padding-bottom: 20px; margin-bottom: 28px; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 900px) { .sec-head { grid-template-columns: 96px 1fr 1fr; align-items: end; } }
+  .sec-no { font: italic 400 44px/1 var(--serif); color: var(--action); }
+  .sec-head h2 { font: 400 40px/1 var(--serif); letter-spacing: -.02em; margin: 0; align-self: end; }
+  .sec-head p { grid-column: 1 / -1; margin: 12px 0 0; color: var(--ink-2); max-width: 60ch; }
+  @media (min-width: 900px) { .sec-head p { grid-column: auto; margin: 0; } }
+
+  /* ——— Logo ——— */
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; padding: 4px 8px 4px 4px; margin-left: -4px; border-radius: var(--r-m); transition: background .2s var(--ease); }
+  .brand:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .mark { flex: none; display: block; }
+  .mark .sq { fill: var(--ink); }
+  .mark .k { fill: var(--paper); font: 400 30px var(--serif); }
+  .mark .ribbon { fill: var(--action); }
+  .wordmark { font: 400 26px/1 var(--serif); letter-spacing: -.01em; }
+
+  /* ——— Écrans de téléphone ——— */
+  .screens { display: grid; gap: 28px; grid-template-columns: 1fr; justify-items: center; }
+  @media (min-width: 1100px) { .screens { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+  .phone { width: 100%; max-width: 360px; background: var(--paper); border-radius: 36px; border: 1px solid var(--rule); box-shadow: var(--shadow-m); overflow: hidden; position: relative; }
+  .phone-cap { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); text-align: center; margin-top: 14px; }
+  .status { height: 34px; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font: 600 13px var(--sans); }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px 10px 16px; }
+  .app { padding: 4px 18px 20px; }
+  .app h1 { font: 400 40px/1 var(--serif); letter-spacing: -.02em; margin: 8px 0 6px; }
+  .kicker { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .stats { display: flex; gap: 18px; margin: 14px 0 22px; padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  .stats div { display: grid; gap: 2px; }
+  .stats b { font: 400 28px/1 var(--serif); }
+  .stats span { font-size: 12px; color: var(--ink-2); }
+  .block-title { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px; }
+  .block-title h3 { font: 600 15px/1.2 var(--sans); margin: 0; }
+
+  .reading { display: grid; grid-template-columns: 74px 1fr; gap: 14px; padding: 14px; background: var(--raised); border-radius: var(--r-l); box-shadow: var(--shadow-s); border: 1px solid var(--rule); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+  .reading:hover { transform: translateY(-2px); box-shadow: var(--shadow-m); }
+  .reading h4 { font: 400 24px/1.05 var(--serif); margin: 2px 0 2px; }
+  .reading .by { font-size: 13px; color: var(--ink-2); }
+  .progress { margin-top: 12px; }
+  .bar { height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--action); }
+  .progress small { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  .shelf { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 14px; margin: 0 -18px; padding-left: 18px; scrollbar-width: none; }
+  .shelf > * { flex: 0 0 84px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); padding-bottom: 10px; }
+  .tab { position: relative; min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 3px; font: 600 11px var(--sans); color: var(--ink-3); text-decoration: none; transition: color .2s; }
+  .tab:hover { color: var(--ink); }
+  .tab svg { width: 22px; height: 22px; }
+  .tab.on { color: var(--ink); }
+  .tab.on::before { content: ""; position: absolute; top: 0; left: 50%; width: 12px; height: 16px; margin-left: -6px; background: var(--action); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+
+  /* Collection */
+  .search { position: relative; margin: 14px 0 12px; }
+  .search svg { position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; color: var(--ink-3); }
+  .search input { width: 100%; min-height: 44px; padding: 0 12px 0 38px; border-radius: var(--r-m); border: 1px solid var(--rule); background: var(--raised); transition: border-color .2s, box-shadow .2s; }
+  .search input::placeholder { color: var(--ink-3); }
+  .search input:hover { border-color: var(--ink-3); }
+  .search input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent); }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px; }
+  .chip { flex: none; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; transition: all .2s var(--ease); }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip b { font-weight: 600; opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 12px; font-size: 13px; color: var(--ink-2); }
+  .ghost { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; margin-right: -8px; border: 0; background: none; font-weight: 600; font-size: 13px; color: var(--ink); border-radius: var(--r-s); cursor: pointer; }
+  .ghost:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
+  .tile { text-decoration: none; display: grid; gap: 6px; }
+  .tile .t { font-size: 12px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .a { font-size: 11px; color: var(--ink-3); margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Fiche */
+  .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 4px; margin-left: -6px; border: 0; background: none; font-weight: 600; font-size: 14px; border-radius: var(--r-m); cursor: pointer; }
+  .back:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .detail-top { display: grid; justify-items: center; padding: 8px 0 18px; }
+  .detail-top .cover { width: 150px; }
+  .detail h1 { font-size: 46px; text-align: center; margin-top: 18px; }
+  .detail .by { text-align: center; color: var(--ink-2); font-size: 15px; }
+  .detail .series-line { text-align: center; margin-top: 10px; }
+  .facts { margin: 20px 0 0; border-top: 1px solid var(--ink); }
+  .facts div { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .facts dt { color: var(--ink-3); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; align-self: center; }
+  .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .summary { font: 400 19px/1.45 var(--serif); color: var(--ink); margin: 20px 0 6px; }
+  .summary::first-letter { font-size: 3.1em; float: left; line-height: .82; padding: 4px 6px 0 0; color: var(--action); }
+  .sticky-cta { display: grid; gap: 4px; padding: 12px 18px 18px; border-top: 1px solid var(--rule); background: var(--surface); }
+
+  /* ——— Boutons ——— */
+  .btn { min-height: 48px; padding: 0 20px; border-radius: var(--r-m); border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; letter-spacing: -.005em; cursor: pointer; text-decoration: none; transition: background .2s var(--ease), border-color .2s var(--ease), color .2s, transform .12s var(--ease), box-shadow .2s; }
+  .btn svg { width: 19px; height: 19px; }
+  .btn:active:not([disabled]) { transform: scale(.98); }
+  .btn[disabled] { cursor: not-allowed; opacity: .4; }
+  .btn-primary { background: var(--action); color: var(--on-action); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 14%); }
+  .btn-primary:hover:not([disabled]), .btn-primary.is-hover { background: var(--action-hover); }
+  .btn-secondary { background: transparent; border-color: var(--ink); color: var(--ink); }
+  .btn-secondary:hover:not([disabled]), .btn-secondary.is-hover { background: var(--ink); color: var(--paper); }
+  .btn-link { min-height: 44px; padding: 0 4px; background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--action); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .btn-link:hover:not([disabled]), .btn-link.is-hover { color: var(--action-ink); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .btn-danger:hover:not([disabled]), .btn-danger.is-hover { background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: var(--danger); }
+  .btn-block { width: 100%; }
+  .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; border-radius: var(--r-m); color: var(--ink); cursor: pointer; transition: background .2s; }
+  .icon-btn:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation-duration: 2s !important; } }
+
+  /* ——— Pastilles ——— */
+  .tag { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+  .tag svg { width: 13px; height: 13px; }
+  .t-alire { border-color: var(--rule); color: var(--ink-2); }
+  .t-encours { background: var(--action-soft); color: var(--action-ink); }
+  .t-lu { background: var(--ink); color: var(--paper); }
+  .t-abandon { color: var(--ink-3); background: color-mix(in srgb, var(--ink) 6%, transparent); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .vol { font: italic 400 16px/1 var(--serif); }
+  .series { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--ink-2); }
+  .series .vol { color: var(--action-ink); font-size: 18px; }
+
+  /* ——— Couvertures ——— */
+  .cover { position: relative; aspect-ratio: 2 / 3; border-radius: 2px 5px 5px 2px; overflow: hidden; box-shadow: var(--cover-shadow); background: var(--rule); transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+  a:hover > .cover, .cover.lift:hover { transform: translateY(-3px) rotate(-.4deg); }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgb(0 0 0 / 22%) 0, rgb(255 255 255 / 18%) 2.5%, rgb(0 0 0 / 0) 7%, rgb(0 0 0 / 0) 94%, rgb(0 0 0 / 10%) 100%); }
+  .cover .badge { position: absolute; right: 5px; bottom: 5px; z-index: 1; height: 20px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--paper); color: var(--ink); font: italic 400 14px/20px var(--serif); text-align: center; box-shadow: var(--shadow-s); }
+  .gen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14% 11% 11% 15%; }
+  .gen .ga { font: 600 clamp(6px, 1.9cqw + 4px, 10px)/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+  .gen hr { border: 0; border-top: 1px solid currentColor; opacity: .5; margin: 8% 0; width: 30%; }
+  .gen .gt { font: 400 clamp(13px, 6cqw + 6px, 30px)/.98 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .gen .gv { margin-top: auto; font: italic 400 clamp(18px, 12cqw, 54px)/.9 var(--serif); }
+  .cover { container-type: inline-size; }
+
+  /* ——— Planche des fondations ——— */
+  .board { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--r-l); overflow: hidden; }
+  .board > * { background: var(--surface); padding: 22px; }
+  @media (min-width: 760px) { .board.c2 { grid-template-columns: 1fr 1fr; } .board.c4 { grid-template-columns: repeat(4, 1fr); } }
+  .swatch i { display: block; height: 84px; border-radius: var(--r-m); border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); margin-bottom: 12px; }
+  .swatch b { display: block; font-weight: 600; font-size: 14px; }
+  .swatch small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+  .swatch code { font: 500 12px ui-monospace, "Cascadia Mono", monospace; color: var(--ink-2); }
+  .type-row { display: grid; gap: 4px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .type-row:last-child { border-bottom: 0; }
+  .type-meta { font: 500 12px ui-monospace, "Cascadia Mono", monospace; color: var(--ink-3); }
+  .states { display: grid; grid-template-columns: 96px repeat(4, minmax(max-content, 1fr)); gap: 12px 14px; align-items: center; overflow-x: auto; padding-bottom: 4px; }
+  .states .h { font: 600 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  label.lbl { display: block; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .field { width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--r-m); border: 1px solid var(--rule); background: var(--raised); transition: border-color .2s, box-shadow .2s; }
+  .field:hover { border-color: var(--ink-3); }
+  .field:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent); }
+  .field.err { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 14%, transparent); }
+  .help { font-size: 13px; color: var(--ink-3); margin: 8px 0 0; }
+  .err-msg { font-size: 13px; color: var(--danger); margin: 8px 0 0; display: flex; gap: 6px; align-items: center; font-weight: 500; }
+  .err-msg svg { width: 16px; height: 16px; flex: none; }
+  .row-flex { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .covers-demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 14px; }
+  @media (min-width: 760px) { .covers-demo { grid-template-columns: repeat(6, 1fr); } }
+  .covers-demo figcaption { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+  table.cx { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.cx th, table.cx td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--rule); }
+  table.cx th { font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  table.cx td.n { font-variant-numeric: tabular-nums; }
+  .pass { color: var(--ink); font-weight: 600; }
+  .pass::after { content: " ✓"; color: var(--action-ink); }
+  .fail { color: var(--danger); font-weight: 600; }
+  .anchors { display: grid; gap: 1px; background: var(--rule); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-top: 8px; }
+  @media (min-width: 760px) { .anchors { grid-template-columns: repeat(3, 1fr); } }
+  .anchors > div { background: var(--paper); padding: 20px 20px 22px 0; }
+  @media (min-width: 760px) { .anchors > div + div { padding-left: 20px; } }
+  .anchors h3 { font: 400 26px/1.1 var(--serif); margin: 0 0 8px; }
+  .anchors p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .colophon { margin-top: 80px; padding-top: 16px; border-top: 1px solid var(--ink); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3M8 8v8M11 8v8M14 8v8M17 8v8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-books" viewBox="0 0 24 24"><path d="M4.5 4.5h4v15h-4zM8.5 4.5h4v15h-4zM14 6l3.8-1 3.7 14.2-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 7.5v5.5M12 16.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 6.5c3-1.5 6-1.5 9 0V19c-3-1.5-6-1.5-9 0zM21 6.5c-3-1.5-6-1.5-9 0V19c3-1.5 6-1.5 9 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Logo : un K d'imprimerie et un signet (ruban marque-page) rouge -->
+  <symbol id="logo" viewBox="0 0 40 40">
+    <rect width="40" height="40" rx="9" style="fill:var(--ink)"/>
+    <text x="6" y="31" style="fill:var(--paper);font:400 29px 'Instrument Serif',serif">K</text>
+    <path d="M28.5 0h6v14.5l-3-3l-3 3z" style="fill:var(--action)"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header class="masthead">
+    <a class="brand" href="#" aria-label="Kodeks, accueil">
+      <svg class="mark" width="32" height="32"><use href="#logo"/></svg>
+      <span class="wordmark">Kodeks</span>
+    </a>
+    <span class="folio-label">Identité visuelle · v2</span>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true"><svg width="16" height="16"><use href="#i-sun"/></svg>Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false"><svg width="16" height="16"><use href="#i-moon"/></svg>Sombre</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Kodeks<em>.</em></h1>
+    <p><strong>Moderne et graphique, ancré dans le livre.</strong> Une grille nette, de grands titres, beaucoup d'air. Et trois emprunts aux livres imprimés, qui parlent à ceux qui les aiment.</p>
+  </div>
+
+  <div class="anchors">
+    <div><span class="kicker">Couleur</span><h3>Le noir et le rouge</h3><p>Depuis les manuscrits, les titres se tracent en rouge : c'est l'origine du mot « rubrique ». Kodeks garde le noir d'imprimerie et un seul rouge, pour l'action.</p></div>
+    <div><span class="kicker">Emblème</span><h3>Le signet</h3><p>Le ruban qui marque la page. Il signe le logo et indique l'onglet où l'on se trouve, comme on retrouve sa page.</p></div>
+    <div><span class="kicker">Mise en page</span><h3>Filets et folios</h3><p>Des lignes fines plutôt que des boîtes, des numéros de chapitre, une lettrine sur les résumés. Rien d'ornemental : la structure d'une belle page.</p></div>
+  </div>
+
+  <!-- 01 — En situation -->
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>En situation</h2><p>Trois écrans pour juger l'ambiance. Les écrans définitifs viendront chacun avec leur maquette (phases 1 à 3).</p></div>
+    <div class="screens">
+      <!-- Accueil connecté -->
+      <div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <a class="brand" href="#" aria-label="Kodeks, accueil"><svg class="mark" width="28" height="28"><use href="#logo"/></svg><span class="wordmark" style="font-size:23px">Kodeks</span></a>
+            <button class="icon-btn" aria-label="Rechercher"><svg><use href="#i-search"/></svg></button>
+          </div>
+          <div class="app">
+            <span class="kicker">Lundi 1er décembre</span>
+            <h1>Ma bibliothèque</h1>
+            <div class="stats">
+              <div><b>248</b><span>livres</span></div>
+              <div><b>12</b><span>lus en 2026</span></div>
+              <div><b>3</b><span>prêtés</span></div>
+            </div>
+            <div class="block-title"><h3>En cours de lecture</h3></div>
+            <a class="reading" href="#">
+              <div class="cover" data-isbn="9782266320481" data-title="Dune" data-author="Frank Herbert"></div>
+              <div>
+                <span class="kicker">Roman · Pocket</span>
+                <h4>Dune</h4>
+                <div class="by">Frank Herbert</div>
+                <div class="progress"><div class="bar"><i style="width:37%"></i></div><small><span>p. 312 sur 832</span><span>37 %</span></small></div>
+              </div>
+            </a>
+            <div class="block-title"><h3>Ajoutés récemment</h3><button class="btn-link btn" style="min-height:32px;font-size:13px">Tout voir</button></div>
+            <div class="shelf">
+              <a class="tile" href="#"><div class="cover" data-isbn="9782723488525" data-title="One Piece" data-author="Eiichirō Oda" data-vol="1"></div></a>
+              <a class="tile" href="#"><div class="cover" data-isbn="9782070360024" data-title="L'Étranger" data-author="Albert Camus"></div></a>
+              <a class="tile" href="#"><div class="cover" data-title="La Horde du Contrevent" data-author="Alain Damasio"></div></a>
+              <a class="tile" href="#"><div class="cover" data-isbn="9782012101333" data-title="Astérix le Gaulois" data-author="Goscinny · Uderzo" data-vol="1"></div></a>
+            </div>
+          </div>
+          <nav class="tabs" aria-label="Navigation">
+            <a class="tab on" href="#"><svg><use href="#i-home"/></svg>Accueil</a>
+            <a class="tab" href="#"><svg><use href="#i-scan"/></svg>Scanner</a>
+            <a class="tab" href="#"><svg><use href="#i-books"/></svg>Collection</a>
+            <a class="tab" href="#"><svg><use href="#i-more"/></svg>Plus</a>
+          </nav>
+        </div>
+        <p class="phone-cap">Accueil</p>
+      </div>
+
+      <!-- Collection -->
+      <div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <a class="brand" href="#" aria-label="Kodeks, accueil"><svg class="mark" width="28" height="28"><use href="#logo"/></svg><span class="wordmark" style="font-size:23px">Kodeks</span></a>
+            <button class="icon-btn" aria-label="Ajouter un livre"><svg><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="app">
+            <span class="kicker">248 livres · 19 séries</span>
+            <h1>Collection</h1>
+            <div class="search"><svg><use href="#i-search"/></svg><input placeholder="Chercher dans ma collection" aria-label="Chercher dans ma collection"></div>
+            <div class="chips" role="group" aria-label="Statut">
+              <button class="chip" aria-pressed="true">Tous<b>248</b></button>
+              <button class="chip" aria-pressed="false">À lire<b>41</b></button>
+              <button class="chip" aria-pressed="false">En cours<b>2</b></button>
+              <button class="chip" aria-pressed="false">Lus<b>197</b></button>
+            </div>
+            <div class="toolbar"><span>Trier par</span><button class="ghost">Ajout récent<svg width="16" height="16"><use href="#i-down"/></svg></button></div>
+            <div class="grid3">
+              <a class="tile" href="#"><div class="cover" data-isbn="9782070612758" data-title="Le Petit Prince" data-author="Saint-Exupéry"></div><span class="t">Le Petit Prince</span><span class="a">Saint-Exupéry</span></a>
+              <a class="tile" href="#"><div class="cover" data-isbn="9782723488525" data-title="One Piece" data-author="Eiichirō Oda" data-vol="1"></div><span class="t">One Piece</span><span class="a">Eiichirō Oda</span></a>
+              <a class="tile" href="#"><div class="cover" data-isbn="9782253004226" data-title="Germinal" data-author="Émile Zola"></div><span class="t">Germinal</span><span class="a">Émile Zola</span></a>
+              <a class="tile" href="#"><div class="cover" data-title="Les Misérables" data-author="Victor Hugo"></div><span class="t">Les Misérables</span><span class="a">Victor Hugo</span></a>
+              <a class="tile" href="#"><div class="cover" data-isbn="9782070584628" data-title="Harry Potter à l'école des sorciers" data-author="J. K. Rowling" data-vol="1"></div><span class="t">Harry Potter à l'école des sorciers</span><span class="a">J. K. Rowling</span></a>
+              <a class="tile" href="#"><div class="cover" data-title="Blacksad" data-author="Díaz Canales · Guarnido" data-vol="1"></div><span class="t">Blacksad</span><span class="a">Díaz Canales</span></a>
+            </div>
+          </div>
+          <nav class="tabs" aria-label="Navigation">
+            <a class="tab" href="#"><svg><use href="#i-home"/></svg>Accueil</a>
+            <a class="tab" href="#"><svg><use href="#i-scan"/></svg>Scanner</a>
+            <a class="tab on" href="#"><svg><use href="#i-books"/></svg>Collection</a>
+            <a class="tab" href="#"><svg><use href="#i-more"/></svg>Plus</a>
+          </nav>
+        </div>
+        <p class="phone-cap">Collection</p>
+      </div>
+
+      <!-- Fiche -->
+      <div>
+        <div class="phone detail">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <button class="back"><svg width="22" height="22"><use href="#i-back"/></svg>Retour</button>
+            <button class="icon-btn" aria-label="Partager"><svg><use href="#i-share"/></svg></button>
+          </div>
+          <div class="app">
+            <div class="detail-top">
+              <div class="cover lift" data-isbn="9782266320481" data-title="Dune" data-author="Frank Herbert"></div>
+            </div>
+            <h1>Dune</h1>
+            <div class="by">Frank Herbert</div>
+            <div class="series-line"><span class="series">Cycle de Dune <span class="vol">tome 1</span></span></div>
+            <p class="summary">Sur Arrakis, planète des sables, la famille Atréides reçoit la charge de l'épice, la substance la plus précieuse de l'univers, et le piège qui l'accompagne.</p>
+            <button class="btn btn-link" style="min-height:36px;font-size:14px">Lire la suite</button>
+            <dl class="facts">
+              <div><dt>Éditeur</dt><dd>Pocket</dd></div>
+              <div><dt>Parution</dt><dd>2021</dd></div>
+              <div><dt>Pages</dt><dd>928</dd></div>
+              <div><dt>Langue</dt><dd>Français</dd></div>
+              <div><dt>ISBN</dt><dd>978-2-266-32048-1</dd></div>
+            </dl>
+          </div>
+          <div class="sticky-cta">
+            <button class="btn btn-primary btn-block"><svg><use href="#i-plus"/></svg>Ajouter à ma collection</button>
+          </div>
+        </div>
+        <p class="phone-cap">Fiche livre</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 — Couleurs -->
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>Couleurs</h2><p>Papier, encre, un seul rouge. Le rouge ne sert qu'à l'action principale et aux repères (signet, progression) : il garde sa force.</p></div>
+    <div class="board c4" id="swatches"></div>
+  </section>
+
+  <!-- 03 — Typographie -->
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>Typographie</h2><p>Instrument Serif pour les titres : une antique de livre, dessinée aujourd'hui. Inter pour tout le reste : nette et lisible en petit. Deux polices gratuites, hébergées avec le site.</p></div>
+    <div class="board"><div>
+      <div class="type-row"><span class="type-meta">Titre de page · Instrument Serif 40</span><span style="font:400 40px/1 var(--serif);letter-spacing:-.02em">Ma bibliothèque</span></div>
+      <div class="type-row"><span class="type-meta">Titre de livre · Instrument Serif 24</span><span style="font:400 24px/1.1 var(--serif)">Le Petit Prince</span></div>
+      <div class="type-row"><span class="type-meta">Repère · Inter 600 11, capitales espacées</span><span class="kicker" style="color:var(--ink-2)">En cours de lecture</span></div>
+      <div class="type-row"><span class="type-meta">Texte · Inter 400 15</span><span>Antoine de Saint-Exupéry, Gallimard, 1999, 96 pages.</span></div>
+      <div class="type-row"><span class="type-meta">Résumé · Instrument Serif 19, lettrine rouge</span><p class="summary" style="margin:6px 0 0">Un aviateur tombé en panne dans le désert du Sahara rencontre un petit garçon venu d'une autre planète.</p></div>
+      <div class="type-row"><span class="type-meta">Tome · Instrument Serif italique</span><span class="series" style="font-size:15px">One Piece <span class="vol">tome 100</span></span></div>
+    </div></div>
+  </section>
+
+  <!-- 04 — Composants -->
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>Composants</h2><p>Un seul bouton plein par écran. Tous les éléments touchables font au moins 44 px et réagissent au survol, à l'appui et au clavier (touche Tab).</p></div>
+    <div class="board">
+      <div>
+        <span class="kicker">Boutons</span>
+        <div class="states" style="margin-top:16px">
+          <span></span><span class="h">Normal</span><span class="h">Survol</span><span class="h">Désactivé</span><span class="h">Chargement</span>
+          <span class="h">Principal</span>
+          <button class="btn btn-primary">Ajouter</button>
+          <button class="btn btn-primary is-hover">Ajouter</button>
+          <button class="btn btn-primary" disabled>Ajouter</button>
+          <button class="btn btn-primary" aria-busy="true"><span class="spin"></span>Ajout…</button>
+          <span class="h">Secondaire</span>
+          <button class="btn btn-secondary">Ajouter à la main</button>
+          <button class="btn btn-secondary is-hover">Ajouter à la main</button>
+          <button class="btn btn-secondary" disabled>Ajouter à la main</button>
+          <button class="btn btn-secondary" aria-busy="true"><span class="spin"></span>Patientez…</button>
+          <span class="h">Lien</span>
+          <button class="btn btn-link">Tout voir</button>
+          <button class="btn btn-link is-hover">Tout voir</button>
+          <button class="btn btn-link" disabled>Tout voir</button>
+          <span></span>
+          <span class="h">Danger</span>
+          <button class="btn btn-danger"><svg><use href="#i-trash"/></svg>Retirer</button>
+          <button class="btn btn-danger is-hover"><svg><use href="#i-trash"/></svg>Retirer</button>
+          <button class="btn btn-danger" disabled><svg><use href="#i-trash"/></svg>Retirer</button>
+          <span></span>
+        </div>
+      </div>
+    </div>
+    <div class="board c2" style="margin-top:20px">
+      <div>
+        <label class="lbl" for="f1">Titre</label>
+        <input class="field" id="f1" placeholder="Titre, auteur ou ISBN">
+        <p class="help">Les espaces au début et à la fin sont retirés.</p>
+      </div>
+      <div>
+        <label class="lbl" for="f2">Titre</label>
+        <input class="field err" id="f2" aria-invalid="true" aria-describedby="f2e">
+        <p class="err-msg" id="f2e"><svg><use href="#i-alert"/></svg>Indiquez au moins le titre du livre.</p>
+      </div>
+      <div>
+        <span class="kicker">Statuts de lecture</span>
+        <div class="row-flex" style="margin-top:14px">
+          <span class="tag t-alire"><svg><use href="#i-bookmark"/></svg>À lire</span>
+          <span class="tag t-encours"><svg><use href="#i-open"/></svg>En cours</span>
+          <span class="tag t-lu"><svg><use href="#i-check"/></svg>Lu</span>
+          <span class="tag t-abandon">Abandonné</span>
+        </div>
+        <p class="help">Quatre statuts au lieu de cinq. Chacun se distingue aussi sans la couleur.</p>
+      </div>
+      <div>
+        <span class="kicker">Séries et tomes</span>
+        <div class="row-flex" style="margin-top:14px;gap:18px">
+          <span class="series">One Piece <span class="vol">tome 100</span></span>
+          <span class="series">Astérix <span class="vol">tome 1</span></span>
+        </div>
+        <p class="help">Le numéro en italique, comme dans les catalogues d'éditeur. Sur les couvertures : une pastille.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 — Couvertures -->
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>Couvertures</h2><p>Les vraies couvertures prennent un léger relief de dos relié. Quand l'image manque, Kodeks compose une couverture typographique, comme une collection de poche : couleur tirée du titre, toujours la même pour un livre.</p></div>
+    <div class="covers-demo">
+      <figure style="margin:0"><div class="cover lift" data-isbn="9782070612758" data-title="Le Petit Prince" data-author="Saint-Exupéry"></div><figcaption>Image réelle</figcaption></figure>
+      <figure style="margin:0"><div class="cover lift" data-isbn="9782723488525" data-title="One Piece" data-author="Eiichirō Oda" data-vol="1"></div><figcaption>Réelle + tome</figcaption></figure>
+      <figure style="margin:0"><div class="cover lift" data-title="Les Misérables" data-author="Victor Hugo"></div><figcaption>Composée</figcaption></figure>
+      <figure style="margin:0"><div class="cover lift" data-title="La Horde du Contrevent" data-author="Alain Damasio"></div><figcaption>Composée</figcaption></figure>
+      <figure style="margin:0"><div class="cover lift" data-title="Blacksad" data-author="Díaz Canales · Guarnido" data-vol="1"></div><figcaption>Composée + tome</figcaption></figure>
+      <figure style="margin:0"><div class="cover lift" data-title="L'Art de la guerre" data-author="Sun Tzu"></div><figcaption>Composée</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 06 — Logo -->
+  <section>
+    <div class="sec-head"><span class="sec-no">06</span><h2>Logo</h2><p>Un K d'imprimerie et le signet rouge. Lisible jusqu'à 16 px, il s'inverse tout seul en thème sombre. Le nom « Kodeks » l'accompagne partout où il y a la place, aussi sur mobile.</p></div>
+    <div class="board c4">
+      <div style="display:grid;place-items:center;min-height:180px"><svg class="mark" width="112" height="112"><use href="#logo"/></svg></div>
+      <div style="display:grid;place-items:center"><span class="brand" style="pointer-events:none"><svg class="mark" width="40" height="40"><use href="#logo"/></svg><span class="wordmark" style="font-size:34px">Kodeks</span></span></div>
+      <div style="display:flex;gap:18px;align-items:flex-end;justify-content:center"><svg class="mark" width="48" height="48"><use href="#logo"/></svg><svg class="mark" width="32" height="32"><use href="#logo"/></svg><svg class="mark" width="16" height="16"><use href="#logo"/></svg></div>
+      <div style="font-size:13px;color:var(--ink-2)">Remplace le pictogramme actuel (icône d'app, onglet, écran d'accueil du téléphone). Dans l'app, la lettre sera vectorisée pour ne pas dépendre de la police.</div>
+    </div>
+  </section>
+
+  <!-- 07 — Contrastes -->
+  <section>
+    <div class="sec-head"><span class="sec-no">07</span><h2>Lisibilité</h2><p>Contrastes calculés dans la page. Norme d'accessibilité AA : au moins 4,5 pour le texte.</p></div>
+    <div class="board"><div><table class="cx"><thead><tr><th>Paire</th><th>Clair</th><th>Sombre</th></tr></thead><tbody id="contrast"></tbody></table></div></div>
+  </section>
+
+  <footer class="colophon">
+    <span class="folio-label">Kodeks · maquette phase 0</span>
+    <span class="folio-label">Instrument Serif &amp; Inter · décembre 2026</span>
+  </footer>
+</div>
+
+<script>
+  const COVERS = /*@@COVERS@@*/{};
+  const COVER_SKINS = [
+    { bg: "#121110", fg: "#f3f0e8" },
+    { bg: "#c2331a", fg: "#fff7f0" },
+    { bg: "#1f3a33", fg: "#e9efe6" },
+    { bg: "#e6dfcf", fg: "#121110" },
+    { bg: "#1e2b45", fg: "#eef0f4" },
+    { bg: "#b8862d", fg: "#141008" },
+    { bg: "#5a2330", fg: "#f6e9ea" },
+  ];
+  function skinFor(title) {
+    let hash = 0;
+    for (const char of title) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+    return COVER_SKINS[hash % COVER_SKINS.length];
+  }
+  function esc(text) { return text.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function composed(el) {
+    const { title, author, vol } = el.dataset;
+    const skin = skinFor(title);
+    el.style.background = skin.bg;
+    el.innerHTML = `<div class="gen" style="color:${skin.fg}"><span class="ga">${esc(author)}</span><hr><span class="gt">${esc(title)}</span>${vol ? `<span class="gv">${esc(vol)}</span>` : ""}</div>`;
+  }
+  document.querySelectorAll(".cover").forEach(el => {
+    const { isbn, title, vol } = el.dataset;
+    if (!isbn) return composed(el);
+    const img = new Image();
+    img.alt = `Couverture de ${title}`;
+    img.loading = "lazy";
+    img.onerror = () => composed(el);
+    if (!COVERS[isbn]) return composed(el);
+    img.src = COVERS[isbn];
+    el.append(img);
+    if (vol) el.insertAdjacentHTML("beforeend", `<span class="badge" aria-label="Tome ${esc(vol)}">${esc(vol)}</span>`);
+  });
+
+  const SWATCHES = [
+    ["--paper", "Papier", "Fond des pages"],
+    ["--ink", "Encre", "Texte, boutons secondaires, onglet actif"],
+    ["--action", "Rouge de rubrique", "Action principale, signet, progression"],
+    ["--ink-2", "Encre légère", "Texte secondaire"],
+    ["--surface", "Feuille", "Cartes et panneaux"],
+    ["--rule", "Filet", "Lignes de séparation"],
+    ["--action-soft", "Rouge pâle", "Statut « En cours »"],
+    ["--danger", "Alerte", "Suppression, erreurs"],
+  ];
+  const PAIRS = [
+    ["Texte sur papier", "--ink", "--paper"],
+    ["Texte secondaire sur feuille", "--ink-2", "--surface"],
+    ["Texte discret sur feuille", "--ink-3", "--surface"],
+    ["Bouton principal", "--on-action", "--action"],
+    ["Rouge en texte sur papier", "--action-ink", "--paper"],
+    ["« En cours »", "--action-ink", "--action-soft"],
+    ["Alerte sur feuille", "--danger", "--surface"],
+  ];
+  const NAMES = [...new Set([...SWATCHES.map(s => s[0]), ...PAIRS.flatMap(p => [p[1], p[2]]), "--ink-3"])];
+  function readTheme(theme) {
+    const probe = document.createElement("div");
+    probe.dataset.theme = theme; probe.hidden = true; document.body.append(probe);
+    const style = getComputedStyle(probe); const values = {};
+    for (const name of NAMES) values[name] = style.getPropertyValue(name).trim();
+    probe.remove(); return values;
+  }
+  function luminance(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  }
+  function ratio(a, b) { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); }
+  function render() {
+    const current = readTheme(document.documentElement.dataset.theme);
+    document.getElementById("swatches").innerHTML = SWATCHES.map(([v, n, role]) =>
+      `<div class="swatch"><i style="background:var(${v})"></i><b>${n}</b><small>${role}</small><code>${current[v]}</code></div>`).join("");
+    const L = readTheme("light"), D = readTheme("dark");
+    const cell = r => `<td class="n ${r >= 4.5 ? "pass" : "fail"}">${r.toFixed(1).replace(".", ",")}</td>`;
+    document.getElementById("contrast").innerHTML = PAIRS.map(([n, f, b]) => `<tr><td>${n}</td>${cell(ratio(L[f], L[b]))}${cell(ratio(D[f], D[b]))}</tr>`).join("");
+  }
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === theme)));
+    render();
+  }
+  document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.set)));
+  document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
+    c.parentElement.querySelectorAll(".chip").forEach(o => o.setAttribute("aria-pressed", String(o === c)));
+  }));
+  render();
+</script>
+</body>
+</html>

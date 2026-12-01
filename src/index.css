@@ -471,3 +471,94 @@ html[data-theme="dark"] .recharts-default-tooltip {
 .animate-spin {
   animation: spin 1s linear infinite;
 }
+
+/* Couverture de livre : couverture composée quand l'image manque */
+.kodeks-cover {
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.kodeks-cover-composed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6cqw;
+  padding: 12cqw 11cqw 12cqw 16cqw;
+  text-align: left;
+  overflow: hidden;
+  /* Liseré discret : la couverture reste visible sur un fond de même teinte */
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 28%);
+}
+
+/* Bande du dos relié */
+.kodeks-cover-composed::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7cqw;
+  background: linear-gradient(90deg, rgb(0 0 0 / 28%), rgb(0 0 0 / 8%));
+}
+
+.kodeks-cover-author {
+  font-size: clamp(7px, 8cqw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kodeks-cover-rule {
+  width: 26cqw;
+  border-top: 1px solid currentColor;
+  opacity: 0.5;
+}
+
+.kodeks-cover-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(11px, 13cqw, 28px);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Recherche en cours : fin trait qui parcourt le bas de la couverture */
+.kodeks-cover-loading {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 18%);
+}
+
+.kodeks-cover-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: rgb(255 255 255 / 85%);
+  animation: kodeks-cover-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes kodeks-cover-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kodeks-cover-loading::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

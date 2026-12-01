@@ -29,6 +29,8 @@ npm test                # Vitest
 npm run test:rules      # règles Firestore, Java 21 requis
 npm run build
 npm run dev             # demander à l'utilisateur avant de lancer
+node docs/maquettes/build.mjs phase0-identite   # assembler une maquette autonome
+node docs/maquettes/serve.mjs                    # voir les maquettes : http://localhost:4319
 ```
 
 Node attendu : 22 (`engines`). La machine est en Node 26 : les tests passent

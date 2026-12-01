@@ -4,6 +4,254 @@
 
 ---
 
+## 2026-12-01 (nonies) - Couvertures de la collection (correctif urgent)
+
+Demande de l'utilisateur (capture mobile) : image « Couverture non
+disponible » laide et décentrée, collection qui s'affiche vide puis se remplit
+au hasard, sans savoir ce qui cherche et ce qui manque. À faire tout de suite,
+avant la refonte.
+
+- Cause : `CompactBookCard` et `CollectionBookCard` (`src/App.tsx`)
+  affichaient d'emblée `/img/default-cover.png` et ne cherchaient qu'Open
+  Library par ISBN (couvre mal les livres français), sans état de recherche.
+- `src/utils/coverResolver.ts` : image enregistrée, sinon Open Library
+  (`?default=false`), sinon moteur de catalogue (BnF, Google Books) ; au plus
+  3 recherches catalogue en parallèle (limite d'usage : 150 / 5 min
+  connecté) ; résultat mémorisé sur l'appareil (`kodeks_cover_cache_v1` :
+  trouvé 30 jours, absent 7 jours) ; appels regroupés par ISBN.
+- `src/components/BookCover.tsx` : couverture composée immédiate (titre,
+  auteur, couleur tirée du titre, bande de dos, centrée, liseré discret),
+  fin trait animé pendant la recherche (« Recherche de la couverture… » pour
+  les lecteurs d'écran), image en fondu quand elle est trouvée ; ne cherche
+  que les couvertures proches de l'écran ; image enregistrée cassée →
+  recherche. Styles `.kodeks-cover*` dans `src/index.css` (mouvement réduit
+  respecté).
+- Utilisée dans la grille de la collection (ordinateur et mobile) et la vue
+  détaillée. Pagination déjà en place : 20 livres par page.
+- Tests : `coverResolver.test.ts`, `BookCover.test.tsx` ; `npm test` 81/81,
+  typecheck OK, lint 0 erreur (1 avertissement ancien), build OK. Rendu
+  vérifié en vue mobile sur une page d'essai (supprimée) : couvertures
+  composées puis vraies images qui apparaissent.
+- Non vérifié : la collection réelle connectée (compte de l'utilisateur) ;
+  à tester sur son téléphone après publication. Non commité, non publié.
+
+---
+
+## 2026-12-01 - Étude de concurrence (réflexion, aucun code)
+
+- Nouveau : `docs/ETUDE_CONCURRENCE_2026-12.md` (recherche web, sources en liens).
+- Constat principal : la photo d'étagère **existe déjà** chez une dizaine
+  d'applis (LibraryThing Shelf Detector lancé le 13/11/2026, Better Bookshelf
+  via OpenAI, Hylle, TitleEntry, BookScout, ShelfWise…), presque toutes
+  anglophones, orientées roman, avec scan payant ou limité. Aucune ne parle de
+  BD, manga, séries ni tomes manquants.
+- Positionnement proposé : « photo d'étagère pour BD, mangas et livres
+  français, avec les tomes manquants », gratuit. Corrige la phrase « personne ne
+  fait ça » de `AUDIT_UX_PRODUIT_2026-12-01.md`.
+- Recommandations : mesurer coût et justesse sur 3 photos réelles avant toute
+  ouverture ; écran séries et tomes manquants relié à la photo, puis mode « je
+  l'ai déjà ? » ; ouverture en petit quota gratuit avec plafond global et quota
+  côté serveur.
+- Points ouverts : prix du modèle OpenAI non vérifié ; Gleeph en redressement
+  judiciaire selon Wikipédia (à vérifier) ; tarifs Mangacollec et TitleEntry non
+  confirmés. Aucun fichier de code touché, rien de commité.
+
+## 2026-12-01 - Réflexion : migration sur le VPS OVH (aucune modification)
+
+- Session de réflexion seulement : aucun code modifié, aucune action sur le
+  VPS, rien de commité. Document : `docs/REFLEXION_MIGRATION_VPS_2026-12.md`.
+- Scénarios comparés, Firebase Auth gardé dans les deux cas :
+  - A : front et fonctions `api/` dans un conteneur sur le VPS derrière Caddy
+    (`kodeks.gregdev.tech`), Firestore gardé ;
+  - B : en plus, données dans PostgreSQL sur le VPS, jeton Firebase vérifié
+    côté serveur (réutilise `src/server/firebaseIdToken.ts`).
+- Constats : aucun `onSnapshot` (pas de temps réel) ; ~55 appels Firestore,
+  surtout dans `App.tsx` ; le hors-ligne repose sur la persistance IndexedDB
+  de Firestore (à reconstruire en B) ; VPS à Singapour (latence vers
+  l'Europe) ; les données Firestore n'ont aujourd'hui **aucune sauvegarde
+  indépendante**.
+- Recommandation : A, avec Vercel gardé en parallèle 2 à 4 semaines, plus un
+  export régulier des données Firestore vers I: et C: ; B seulement si un
+  déclencheur apparaît (quotas Spark approchés, besoin SQL, ouverture
+  commerciale), et après la refonte visuelle.
+- Point ouvert : décision de l'utilisateur (A + export / A seul / B / export
+  seul). Plan pas à pas agent / utilisateur dans le document, section 6.
+- Orientation de l'utilisateur (pas encore une décision, section 7 du
+  document) : Firebase seulement pour la connexion, données sur un serveur à
+  nous (scénario B) ; choix du VPS en suspens (peut-être un nouveau, en
+  Europe de préférence) ; Vercel gardé en parallèle et bascule à la fin, comme
+  pour Projet 420. Kodeks reste un projet GregDev, séparé de Projet 420.
+
+## 2026-12-01 (decies) - Photo d'étagère : caméra plein écran, flash, pleine résolution
+
+Demande utilisateur après le premier test réel (clé OpenAI remplacée, analyse
+fonctionnelle) : la caméra intégrée semblait bridée, petite et sans flash.
+
+- `src/utils/shelfCamera.ts` (nouveau) : flux demandé en 4096 × 3072 idéal,
+  mise au point continue si proposée, vraie photo du capteur via ImageCapture
+  (`takePhoto` à la résolution maximale, Chrome Android) avec repli sur l'image
+  du flux après 8 s ou en cas d'échec ; flash (torche) détecté et piloté.
+- `ShelfImportModal.tsx` : caméra en plein écran (Revenir, compteur, flash en
+  haut ; déclencheur rond, vignette de la dernière photo et Terminer en bas ;
+  zones sûres iPhone respectées) ; consigne « une rangée · immobile · sans
+  reflet » ; mention du mode (pleine résolution ou aperçu avec sa taille) ;
+  photo floue ou sombre : écran « Reprendre / Garder quand même » ; Échap
+  revient à la fenêtre sans la fermer ; préférence du flash mémorisée
+  (`kodeks_shelf_torch_enabled`). Nouveau bouton « Appareil photo du
+  téléphone » (`capture="environment"`) : appareil natif, qualité maximale,
+  fonctionne aussi sur iPhone. Carte photo : taille de l'original et de l'envoi.
+- `src/utils/shelfImage.ts` : l'original reste en mémoire (`sourceUrl`, libéré
+  à la suppression ou à la fermeture) ; les gros plans de la deuxième passe y
+  sont découpés, jusqu'à 2000 px (avant : 1400 px depuis la version réduite à
+  3000 px). L'envoi principal reste limité à 3000 px (corps Vercel 4,5 Mo).
+- Tests : `src/utils/shelfCamera.test.ts`. 74 tests, typecheck et lint validés
+  (un avertissement de lint antérieur sur `videoRef` dans le nettoyage).
+- Non vérifié : rendu et comportement réels sur téléphone (flash, takePhoto,
+  qualité). Publié avec la correction des erreurs OpenAI (nonies) dans le
+  commit `4567123`, poussé sur `main` ; en ligne sur Vercel le 01/12/2026
+  (vérifié dans le code servi). Limites : Safari iPhone n'a ni
+  ImageCapture ni, souvent, la torche ; le bouton « Appareil photo du
+  téléphone » compense.
+
+## 2026-12-01 (nonies) - Photo d'étagère : erreur OpenAI expliquée
+
+- Symptôme sur téléphone : « La configuration OpenAI du serveur a été refusée »
+  (OpenAI répond 401). Cause trouvée : la clé OpenAI « Kodeks », enregistrée
+  dans `OPENAI_API_KEY` sur Vercel le 23/09, a **expiré le 23/10/2026**.
+- Action utilisateur : créer une nouvelle clé, remplacer `OPENAI_API_KEY`
+  (Production) sur Vercel, redéployer.
+- `api/admin/shelf-scan.ts` : `describeOpenAIFailure` distingue clé expirée,
+  clé invalide, permissions manquantes, crédit épuisé (`insufficient_quota`,
+  avant affiché à tort comme « momentanément atteint »), région refusée et
+  modèle indisponible. Journal Vercel : statut, code, type et modèle seulement,
+  jamais le message brut (il peut citer une partie de la clé). Clé lue avec
+  `trim()`.
+- `src/server/shelfScanApi.test.ts` : tests des cas ci-dessus.
+- Vérifications : 70 tests, typecheck et lint validés. Non commité, non publié.
+
+## 2026-12-01 (octies) - Phase 0 : maquette d'identité visuelle
+
+- `docs/maquettes/phase0-identite.html` (page autonome, bascule clair/sombre) :
+  fond papier, texte encre, couleur d'action unique « vert reliure »
+  (#1f5f56 clair, #6cc4b3 sombre), ambre réservé aux séries et tomes ;
+  titres Fraunces, texte Inter (à héberger avec le site via @fontsource) ;
+  logo actuel redessiné plus épais dans un carré vert, nom toujours visible ;
+  boutons principal / secondaire / lien / danger avec états ; champ avec
+  erreur ; 4 statuts avec icône ; couverture générée (couleur tirée du titre,
+  bande de dos) ; aperçu accueil et résultats sur téléphone ;
+- vérifié en vue mobile 375 px, clair et sombre : pas de débordement,
+  contrastes AA tous ≥ 4,5 (calculés dans la page) ;
+- en attente de validation de l'utilisateur ; aucun code de l'app modifié.
+- **v1 refusée** par l'utilisateur (« pas assez qualitatif », couleurs
+  « bof ») ; sa direction : très moderne et graphique, avec un ancrage dans la
+  tradition du livre. **v2** (remplace la v1, même fichier) :
+  - concept : noir d'imprimerie + un seul rouge « de rubrique » (#c2331a
+    clair, #ff6a47 sombre) pour l'action ; signet (ruban) en emblème et en
+    indicateur d'onglet actif ; filets, numéros de chapitre, lettrine sur les
+    résumés ;
+  - Instrument Serif (titres) + Inter (interface) ; logo : K d'imprimerie +
+    signet rouge, s'inverse en sombre ;
+  - trois écrans en situation (accueil connecté, collection en grille, fiche
+    livre), vraies couvertures avec relief de dos, couvertures composées
+    façon collection de poche ;
+  - page autonome : source `docs/maquettes/phase0-identite.src.html`, polices
+    (OFL) et couvertures de démo (Open Library) dans `docs/maquettes/assets/`,
+    assemblage par `node docs/maquettes/build.mjs phase0-identite` →
+    `phase0-identite.html` (326 Ko, s'ouvre hors ligne) ;
+  - vérifiée bureau 1280 px et mobile 375 px, clair et sombre, sans
+    débordement ; contrastes AA tous ≥ 5,5.
+- **Retour sur la v2** : direction approuvée (« je préfère »), mode sombre à
+  regarder par l'utilisateur. Deux consignes :
+  - **logo** : garder le pictogramme Kodeks actuel (trois livres sur
+    l'étagère), le poser dans un carré aux coins arrondis « pas trop », avec
+    le signet rouge ; tests d'abord, rien dans l'app avant validation ;
+    arrondis à utiliser avec mesure (bien dosés dans la v2) ;
+  - **polices** : éviter celles que toutes les IA utilisent (Instrument Serif,
+    Inter le sont).
+- `docs/maquettes/phase0-logo.src.html` → `phase0-logo.html` : pictogramme
+  redessiné en vecteur (comparé à `public/KodeksLogo.png`), trois arrondis
+  (A 14 %, B 21 %, C 28 %) de 128 à 16 px sur fond clair et sombre, mises en
+  situation (icône d'écran d'accueil, onglet, en-tête).
+- `docs/maquettes/phase0-polices.src.html` → `phase0-polices.html` : trois
+  associations (A Libre Caslon Display + Schibsted Grotesk ; B Gloock +
+  Hanken Grotesk ; C Literata + Albert Sans) et la v2 en référence ; polices
+  OFL dans `docs/maquettes/assets/fonts/`.
+- `docs/maquettes/build.mjs` gère aussi `@@IMG:chemin@@` ;
+  `docs/maquettes/serve.mjs` sert les maquettes sur http://localhost:4319
+  (configuration « kodeks-maquettes » ajoutée dans
+  `ProjetsDevPerso/.claude/launch.json`), car l'aperçu direct refuse les
+  fichiers de plus de ~500 Ko.
+- Vérifié : logo (bureau), polices (bureau et mobile, sans débordement,
+  toutes chargées). En attente des choix de l'utilisateur.
+- **Choix de l'utilisateur** : logo à l'arrondi moyen (21 %) avec un
+  pictogramme plus grand ; polices : Gloock pour les titres (ses chiffres ne
+  lui plaisent pas), Literata pour le texte et les chiffres, idéalement deux
+  polices seulement.
+  - logo : pictogramme passé de 62 % à 76 % du carré, signet décalé vers le
+    coin (`M77.5 0h8.5v20…`) pour ne pas toucher le livre penché ; page avant
+    / après ;
+  - polices : page réduite à D (Gloock + Literata partout) et E (Gloock +
+    Literata pour texte et chiffres + Albert Sans pour boutons et
+    étiquettes) ; à trancher.
+- **Validé** : logo pictogramme 76 %, arrondi moyen ; polices **E** (Gloock
+  titres, Literata texte et chiffres, Albert Sans interface).
+- Consigne : la refonte doit reprendre **toutes** les fonctions et boutons
+  actuels (dont la photo d'étagère admin, que l'utilisateur teste et trouve
+  « géniale »). Inventaire écrit : `docs/INVENTAIRE_FONCTIONS_2026-12.md`
+  (visiteur, compte, ajout, collection, admin, application ; colonne phase et
+  case « repris ») ; règle ajoutée dans `PLAN_REFONTE_2026-12.md`.
+- Deux sessions de réflexion lancées à sa demande (documents à venir dans
+  `docs/`) : concurrence et photo d'étagère (`ETUDE_CONCURRENCE_2026-12.md`),
+  migration sur le VPS en gardant Firebase Auth
+  (`REFLEXION_MIGRATION_VPS_2026-12.md`).
+
+---
+
+## 2026-12-01 (septies) - Plan de refonte
+
+- cap précisé par l'utilisateur : lecteurs en général **avec un petit axe BD
+  et mangas** ;
+- `docs/PLAN_REFONTE_2026-12.md` : critères de qualité (parcours,
+  interface, code, vérification) et 7 phases (0 fondations : identité,
+  composants, vraies pages, découpe d'App.tsx, tests de parcours ; 1 visiteur ;
+  2 navigation ; 3 collection ; 4 envies, prêts, « Je l'ai déjà ? » ; 5 BD et
+  mangas ; 6 finitions) ; maquette validée avant chaque phase ;
+- aucun code modifié.
+
+---
+
+## 2026-12-01 (sexies) - Audit parcours, design et idée produit
+
+- `docs/AUDIT_UX_PRODUIT_2026-12-01.md` : parcours visiteur joué en
+  production (mobile), parcours connecté lu dans le code, design, idée
+  produit et ordre conseillé ; aucune modification de code ;
+- principaux constats : accueil qui n'explique pas le produit, fiche livre
+  presque vide alors que le catalogue a les données, résultats d'une carte
+  par écran, tout en fenêtres sans vraies pages, collection sans tri ;
+- piste produit : viser les collectionneurs (BD, mangas) avec séries et tomes
+  manquants, photo d'étagère, mode « Je l'ai déjà ? » ; à trancher par
+  l'utilisateur.
+- **décision de l'utilisateur** : cible prioritaire = les lecteurs en
+  général ; ordre revu dans l'audit (section « Décision de l'utilisateur »).
+
+---
+
+## 2026-12-01 (quinquies) - Mise en ligne UNIMARC + photo en deux passes
+
+- commit `9c87350` poussé sur `main` à la demande de l'utilisateur ; Vercel :
+  « Deployment has completed » ;
+- production testée sans connexion : recherche « Naruto tome 1 » en 200,
+  10 livres, 8 couvertures, 6 séries, pages 10/10 (« Naruto. Tome 1
+  [Naruto 1] ») ; BnF et Open Library `ok`, Google Books toujours
+  `unavailable` (clé serveur à créer, reportée par l'utilisateur) ;
+- analyse photo sans connexion : 401 `AUTH_REQUIRED` (toujours réservée à
+  l'admin) ;
+- reste à faire par l'utilisateur : 3 vraies photos (romans, BD, mangas)
+  depuis son compte admin ; facultatif : tarifs OpenAI dans Vercel pour
+  afficher le coût en dollars.
+
+---
+
 ## 2026-12-01 (quater) - BnF complète (UNIMARC) et photo d'étagère en deux passes
 
 Plan validé par l'utilisateur dans la session de réflexion « Kodeks : réflexion

@@ -48,6 +48,7 @@ const UserManagement = lazy(() =>
 );
 const ShelfImportModal = lazy(() => import("./components/ShelfImportModal"));
 import BookCard from "./components/BookCard";
+import BookCover from "./components/BookCover";
 import Login from "./components/login";
 import PostScanConfirm from "./components/PostScanConfirm";
 import EditBookModal from "./components/EditBookModal";
@@ -180,31 +181,8 @@ function CompactBookCard({
   selectionMode?: boolean;
   userLibraries?: UserLibrary[];
 }) {
-  const [coverSrc, setCoverSrc] = useState("/img/default-cover.png");
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isLongPressRef = useRef(false);
-
-  useEffect(() => {
-    // Si image personnalisée, l'utiliser en priorité
-    if (book.customCoverUrl) {
-      setCoverSrc(book.customCoverUrl);
-      return;
-    }
-
-    const testImage = new Image();
-    const openLibraryUrl = `https://covers.openlibrary.org/b/isbn/${book.isbn}-M.jpg`;
-    const fallback = "/img/default-cover.png";
-
-    testImage.src = openLibraryUrl;
-    testImage.onload = () => {
-      if (testImage.width > 1 && testImage.height > 1) {
-        setCoverSrc(openLibraryUrl);
-      } else {
-        setCoverSrc(fallback);
-      }
-    };
-    testImage.onerror = () => setCoverSrc(fallback);
-  }, [book.isbn, book.customCoverUrl]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button === 2) return; // Ignorer clic droit natif
@@ -276,11 +254,14 @@ function CompactBookCard({
     >
       {/* Desktop/Tablet : Layout vertical */}
       <div className="hidden md:block">
-        <div className="aspect-[2/3] bg-slate-100 overflow-hidden relative">
-          <img
-            src={coverSrc}
-            alt={book.title}
-            className="w-full h-full object-cover transition duration-300 motion-safe:group-hover:scale-[1.025]"
+        <div className="relative">
+          <BookCover
+            title={book.title}
+            authors={book.authors}
+            isbn={book.isbn}
+            customCoverUrl={book.customCoverUrl}
+            className="w-full"
+            hoverZoom
           />
           {/* Checkbox de sélection */}
           {selectionMode && (
@@ -332,13 +313,14 @@ function CompactBookCard({
 
       {/* Mobile : Layout optimisé pleine largeur */}
       <div className="flex min-h-40 items-stretch gap-4 p-3 md:hidden">
-        <div className="w-24 flex-shrink-0 overflow-hidden rounded-xl bg-slate-100 shadow-sm">
-          <img
-            src={coverSrc}
-            alt={book.title}
-            className="h-full w-full object-cover transition duration-300 motion-safe:group-hover:scale-[1.025]"
-          />
-        </div>
+        <BookCover
+          title={book.title}
+          authors={book.authors}
+          isbn={book.isbn}
+          customCoverUrl={book.customCoverUrl}
+          className="w-24 flex-shrink-0 self-start rounded-lg shadow-sm"
+          hoverZoom
+        />
         <div className="flex min-w-0 flex-1 flex-col py-1">
           <h3 className="mb-1 line-clamp-2 text-base font-bold leading-snug text-slate-950">
             {book.title}
@@ -396,7 +378,6 @@ function CollectionBookCard({
   userLibraries?: UserLibrary[];
   onLibraryToggle?: (libraryId: string) => void;
 }) {
-  const [coverSrc, setCoverSrc] = useState("");
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
@@ -404,28 +385,6 @@ function CollectionBookCard({
   useEffect(() => {
     setShowFullDescription(false);
   }, [book.isbn]);
-
-  useEffect(() => {
-    // Si image personnalisée, l'utiliser en priorité
-    if (book.customCoverUrl) {
-      setCoverSrc(book.customCoverUrl);
-      return;
-    }
-
-    const testImage = new Image();
-    const openLibraryUrl = `https://covers.openlibrary.org/b/isbn/${book.isbn}-M.jpg`;
-    const fallback = "/img/default-cover.png";
-
-    testImage.src = openLibraryUrl;
-    testImage.onload = () => {
-      if (testImage.width > 1 && testImage.height > 1) {
-        setCoverSrc(openLibraryUrl);
-      } else {
-        setCoverSrc(fallback);
-      }
-    };
-    testImage.onerror = () => setCoverSrc(fallback);
-  }, [book.isbn, book.customCoverUrl]);
 
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -479,11 +438,13 @@ function CollectionBookCard({
           <InlineNotice message={coverError} />
         </div>
       )}
-      <div className="relative aspect-[3/4] max-h-[32rem] overflow-hidden bg-slate-100 md:aspect-auto md:min-h-full">
-        <img
-          src={coverSrc}
-          alt={book.title}
-          className="h-full w-full object-contain p-3 md:absolute md:inset-0"
+      <div className="relative flex items-center justify-center overflow-hidden bg-slate-100 px-4 py-6 md:min-h-full">
+        <BookCover
+          title={book.title}
+          authors={book.authors}
+          isbn={book.isbn}
+          customCoverUrl={book.customCoverUrl}
+          className="w-44 rounded-md shadow-lg sm:w-52 md:w-60"
         />
         {/* Badge de lecture en overlay - CLICKABLE */}
         <button

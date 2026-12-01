@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — essais de polices (phase 0)</title>
+<style>
+  @font-face { font-family: "Libre Caslon Display"; font-weight: 400; src: url(@@FONT:libre-caslon-display@@) format("woff2"); }
+  @font-face { font-family: "Libre Caslon Text"; font-style: italic; font-weight: 400; src: url(@@FONT:libre-caslon-text-italic@@) format("woff2"); }
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 700; src: url(@@FONT:schibsted-grotesk@@) format("woff2"); }
+  @font-face { font-family: "Gloock"; font-weight: 400; src: url(@@FONT:gloock@@) format("woff2"); }
+  @font-face { font-family: "Hanken Grotesk"; font-weight: 400 700; src: url(@@FONT:hanken-grotesk@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: normal; font-weight: 400 600; src: url(@@FONT:literata@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: italic; font-weight: 400; src: url(@@FONT:literata-italic@@) format("woff2"); }
+  @font-face { font-family: "Albert Sans"; font-weight: 400 700; src: url(@@FONT:albert-sans@@) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; src: url(@@FONT:instrument-serif@@) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; src: url(@@FONT:instrument-serif-italic@@) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url(@@FONT:inter-latin@@) format("woff2"); }
+
+  [data-theme="light"] { color-scheme: light; --paper: #f3f0e8; --surface: #fbfaf6; --ink: #121110; --ink-2: #4a4640; --ink-3: #69645b; --rule: #dcd6ca; --action: #c2331a; --action-ink: #a82b15; --on-action: #fff; }
+  [data-theme="dark"] { color-scheme: dark; --paper: #0f0f0e; --surface: #171715; --ink: #eeeae2; --ink-2: #bdb7ac; --ink-3: #959086; --rule: #2e2c28; --action: #ff6a47; --action-ink: #ff8669; --on-action: #1a0b06; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 "Albert Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 96px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ink); }
+  .masthead h1 { font: 400 28px/1 "Gloock", serif; margin: 0; }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; border-radius: 4px; }
+  .intro { color: var(--ink-2); max-width: 70ch; margin: 24px 0 28px; }
+  .grid { display: grid; gap: 20px; }
+  @media (min-width: 820px) { .grid { grid-template-columns: 1fr 1fr; } }
+
+  .spec { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 22px 22px 24px; font-family: var(--s); }
+  .spec.ref { opacity: .8; }
+  .label { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 10px; margin-bottom: 18px; }
+  .label b { font: italic 400 30px/1 var(--di); font-style: var(--di-style, italic); color: var(--action); }
+  .label span { font-size: 12px; color: var(--ink-3); text-align: right; }
+  .kicker { font: 600 11px/1 var(--s); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .h1 { font: 400 42px/1 var(--d); letter-spacing: var(--d-track, -.02em); margin: 8px 0 14px; }
+  .stats { display: flex; gap: 20px; padding: 10px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-bottom: 18px; }
+  .stats b { display: block; font: 500 26px/1 var(--n); font-variant-numeric: lining-nums; }
+  .stats span { font-size: 12px; color: var(--ink-2); }
+  .book { font: 400 34px/1.05 var(--d); letter-spacing: var(--d-track, -.02em); margin: 0; }
+  .by { color: var(--ink-2); margin-top: 2px; font-family: var(--t); }
+  .series { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+  .series i { font: italic 400 18px/1 var(--di); font-style: var(--di-style, italic); color: var(--action-ink); margin-left: 4px; }
+  .summary { font: 400 var(--r-size, 16px)/1.5 var(--r); margin: 14px 0; }
+  .summary::first-letter { font: 400 3em/.8 var(--d); float: left; padding: 4px 6px 0 0; color: var(--action); }
+  dl { margin: 0 0 18px; border-top: 1px solid var(--ink); }
+  dl div { display: grid; grid-template-columns: 96px 1fr; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  dt { font: 600 11px/1.9 var(--s); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  dd { margin: 0; font-family: var(--n); font-variant-numeric: tabular-nums; }
+  .btn { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: var(--action); color: var(--on-action); font: 600 15px var(--s); cursor: pointer; transition: filter .2s; }
+  .btn:hover { filter: brightness(.92); }
+  .glyphs { margin-top: 16px; font: 400 22px/1.3 var(--d); color: var(--ink-2); }
+  .glyphs small { display: block; font: 400 15px/1.5 var(--n); color: var(--ink-3); }
+  .why { margin: 14px 0 0; font-size: 13px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1>Essais de polices</h1>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true">Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+  <p class="intro">Ton choix : Gloock pour les titres, Literata pour le texte et les chiffres. Deux façons de faire le reste : tout en Literata (D), ou les boutons et étiquettes en Albert Sans (E). Gratuites, hébergées avec le site.</p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+  const PAIRS = [
+    { id: "D", name: "Deux polices", detail: "Gloock (titres) · Literata (tout le reste)",
+      why: "Gloock pour les titres seulement. Literata pour le texte, les chiffres, les boutons et les étiquettes : une seule police de texte, très lisible, avec de beaux chiffres.",
+      d: '"Gloock", serif', di: '"Literata", serif', s: '"Literata", serif', t: '"Literata", serif', n: '"Literata", serif', r: '"Literata", serif', rSize: "16px", track: "-.015em" },
+    { id: "E", name: "Deux + une pour l'interface", detail: "Gloock (titres) · Literata (texte, chiffres) · Albert Sans (boutons, étiquettes)",
+      why: "Comme D, mais les boutons, menus et petites étiquettes passent en Albert Sans : plus net en très petit, plus « application ». Le texte et les chiffres restent en Literata.",
+      d: '"Gloock", serif', di: '"Literata", serif', s: '"Albert Sans", sans-serif', t: '"Literata", serif', n: '"Literata", serif', r: '"Literata", serif', rSize: "16px", track: "-.015em" },
+  ];
+  document.getElementById("grid").innerHTML = PAIRS.map(p => `
+    <article class="spec${p.ref ? " ref" : ""}" style='--d:${p.d};--di:${p.di};--s:${p.s};--r:${p.r};--r-size:${p.rSize};--n:${p.n};--t:${p.t};--d-track:${p.track};${p.diStyle ? `--di-style:${p.diStyle};` : ""}'>
+      <div class="label"><b>${p.id}</b><span><strong style="color:var(--ink)">${p.name}</strong><br>${p.detail}</span></div>
+      <span class="kicker">Lundi 1er décembre</span>
+      <div class="h1">Ma bibliothèque</div>
+      <div class="stats"><div><b>248</b><span>livres</span></div><div><b>12</b><span>lus en 2026</span></div><div><b>3</b><span>prêtés</span></div></div>
+      <span class="kicker">En cours de lecture</span>
+      <p class="book" style="margin-top:8px">Dune</p>
+      <div class="by">Frank Herbert</div>
+      <div class="series">Cycle de Dune <i>tome 1</i></div>
+      <p class="summary">Sur Arrakis, planète des sables, la famille Atréides reçoit la charge de l'épice, la substance la plus précieuse de l'univers, et le piège qui l'accompagne.</p>
+      <dl><div><dt>Éditeur</dt><dd>Pocket</dd></div><div><dt>Pages</dt><dd>928</dd></div><div><dt>ISBN</dt><dd>978-2-266-32048-1</dd></div></dl>
+      <button class="btn">Ajouter à ma collection</button>
+      <div class="glyphs">Àéèêç Œœ « » — 0123456789<small>Àéèêç Œœ « » — 0123456789 · Astérix, L'Étranger, One Piece</small></div>
+      <p class="why">${p.why}</p>
+    </article>`).join("");
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === theme)));
+  }
+  document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.set)));
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — essais du logo (phase 0)</title>
+<style>
+  @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url(@@FONT:instrument-serif@@) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url(@@FONT:instrument-serif-italic@@) format("woff2"); }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(@@FONT:inter-latin@@) format("woff2"); }
+  :root { --serif: "Instrument Serif", serif; --sans: "Inter", system-ui, sans-serif; }
+  [data-theme="light"] { color-scheme: light; --paper: #f3f0e8; --surface: #fbfaf6; --ink: #121110; --ink-2: #4a4640; --ink-3: #69645b; --rule: #dcd6ca; --action: #c2331a; }
+  [data-theme="dark"] { color-scheme: dark; --paper: #0f0f0e; --surface: #171715; --ink: #eeeae2; --ink-2: #bdb7ac; --ink-3: #959086; --rule: #2e2c28; --action: #ff6a47; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px 96px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ink); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+  .wordmark { font: 400 26px/1 var(--serif); letter-spacing: -.01em; }
+  .kicker { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--sans); cursor: pointer; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; border-radius: 4px; }
+  section { padding-top: 56px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 4px 16px; padding-bottom: 18px; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
+  .sec-no { font: italic 400 40px/1 var(--serif); color: var(--action); grid-row: span 2; }
+  .sec-head h2 { font: 400 36px/1 var(--serif); margin: 0; }
+  .sec-head p { margin: 0; color: var(--ink-2); max-width: 64ch; }
+  .board { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+  .board > * { background: var(--surface); padding: 24px; }
+  @media (min-width: 760px) { .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); } }
+  .center { display: grid; justify-items: center; gap: 14px; text-align: center; }
+  .sizes { display: flex; gap: 16px; align-items: flex-end; justify-content: center; flex-wrap: wrap; }
+  .sizes figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+  .sizes figcaption, .cap { font-size: 12px; color: var(--ink-3); }
+  .variant h3 { font: 400 28px/1 var(--serif); margin: 0; }
+  .variant h3 em { color: var(--action); }
+  .bgs { display: flex; gap: 10px; justify-content: center; }
+  .bgs > div { padding: 14px; border-radius: 12px; display: grid; place-items: center; }
+  /* Mises en situation */
+  .homescreen { width: 280px; border-radius: 30px; padding: 28px 22px; background: linear-gradient(160deg, #6d7f8c, #2f3a44); display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 10px; }
+  .app-ico { display: grid; justify-items: center; gap: 5px; font: 500 10px var(--sans); color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 40%); }
+  .ghost-ico { width: 52px; height: 52px; border-radius: 12px; background: rgb(255 255 255 / 22%); }
+  .tab-bar { width: 100%; max-width: 420px; border-radius: 10px 10px 0 0; background: #dee1e6; padding: 8px 8px 0; }
+  .browser-tab { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; background: #fff; border-radius: 8px 8px 0 0; font: 400 12px var(--sans); color: #202124; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); width: 100%; max-width: 360px; }
+  .compare { display: flex; gap: 28px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .compare img { width: 128px; height: 128px; background: #fff; border-radius: 8px; border: 1px solid var(--rule); }
+  ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Pictogramme Kodeks actuel (KodeksLogo.png), redessiné en vecteur. Les détails prennent la couleur --cut (celle du fond). -->
+  <symbol id="picto" viewBox="0 0 440 440">
+    <rect x="58" y="92" width="72" height="266" rx="12" fill="currentColor"/>
+    <rect x="65" y="150" width="58" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="65" y="308" width="58" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="150" y="44" width="82" height="314" rx="12" fill="currentColor"/>
+    <rect x="158" y="86" width="66" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="158" y="112" width="66" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="166" y="278" width="50" height="28" rx="9" style="fill:var(--cut)"/>
+    <g transform="rotate(-14 325 215)">
+      <rect x="289" y="82" width="72" height="266" rx="12" fill="currentColor"/>
+      <rect x="297" y="116" width="56" height="10" rx="5" style="fill:var(--cut)"/>
+      <rect x="297" y="140" width="56" height="10" rx="5" style="fill:var(--cut)"/>
+      <rect x="302" y="294" width="46" height="28" rx="9" style="fill:var(--cut)"/>
+    </g>
+    <rect x="18" y="372" width="404" height="28" rx="14" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header class="masthead">
+    <a class="brand" href="#" aria-label="Kodeks, accueil" data-mark="B" data-size="32"></a>
+    <span class="kicker">Essais du logo</span>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true">Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>Notre pictogramme, gardé tel quel</h2><p>Le logo actuel redessiné en vecteur, trait pour trait : il reste net à toutes les tailles. À gauche l'original, à droite la version vectorielle.</p></div>
+    <div class="board"><div class="compare">
+      <figure style="margin:0" class="center"><img src="@@IMG:../../public/KodeksLogo.png@@" alt="Logo actuel"><figcaption class="cap">Original (PNG)</figcaption></figure>
+      <figure style="margin:0" class="center"><svg width="128" height="128" viewBox="0 0 440 440" style="color:#121110;--cut:#fff;background:#fff;border-radius:8px;border:1px solid var(--rule)"><use href="#picto"/></svg><figcaption class="cap">Vectoriel</figcaption></figure>
+    </div></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>Arrondi moyen, pictogramme agrandi</h2><p>Ton choix : l'arrondi moyen (21 %). Le pictogramme passe de 62 % à 76 % du carré pour mieux se lire en petit ; le signet se décale vers le coin pour ne pas toucher le livre penché.</p></div>
+    <div class="board c2" id="variants"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>En situation</h2><p>Avec la nouvelle version (pictogramme agrandi). Je te les montre pour juger, rien n'est mis dans l'app.</p></div>
+    <div class="board c3">
+      <div class="center">
+        <div class="homescreen">
+          <div class="app-ico"><span class="ghost-ico"></span>Photos</div>
+          <div class="app-ico"><span class="ghost-ico"></span>Météo</div>
+          <div class="app-ico" data-mark="B" data-size="52" data-fixed></div>
+          <div class="app-ico"><span class="ghost-ico"></span>Notes</div>
+        </div>
+        <span class="cap">Écran d'accueil du téléphone (icône d'app)</span>
+      </div>
+      <div class="center">
+        <div class="tab-bar"><span class="browser-tab"><span data-mark="B" data-size="16" data-fixed></span>Kodeks — Ma bibliothèque</span></div>
+        <span class="cap">Onglet du navigateur (16 px)</span>
+        <div class="bar" style="margin-top:18px"><span class="brand"><span data-mark="B" data-size="28"></span><span class="wordmark" style="font-size:23px">Kodeks</span></span><span class="kicker">Menu</span></div>
+        <span class="cap">En-tête de l'app (s'inverse en thème sombre)</span>
+      </div>
+      <div>
+        <ul>
+          <li>L'icône d'app et l'onglet gardent toujours le carré noir, quel que soit le thème.</li>
+          <li>Dans l'en-tête, le carré passe en clair sur le thème sombre, pour rester visible.</li>
+          <li>À 16 px, les fines bandes des livres disparaissent presque : on pourra prévoir une version simplifiée pour l'onglet si tu le souhaites.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const VARIANTS = {
+    avant: { label: "Avant", scale: 62, ribbon: "M71 0h10v25l-5-4.6-5 4.6z" },
+    B: { label: "Après", scale: 76, ribbon: "M77.5 0h8.5v20l-4.25-4L77.5 20z" },
+  };
+  const RADIUS = 21;
+  const FIXED = { bg: "#121110", fg: "#f3f0e8", ribbon: "#c2331a" };
+  function mark(variant, size, fixed) {
+    const colors = fixed ? FIXED : { bg: "var(--ink)", fg: "var(--paper)", ribbon: "var(--action)" };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="Logo Kodeks">
+      <rect width="100" height="100" rx="${RADIUS}" style="fill:${colors.bg}"/>
+      <svg x="${(100 - VARIANTS[variant].scale) / 2}" y="${50 - VARIANTS[variant].scale * 0.505}" width="${VARIANTS[variant].scale}" height="${VARIANTS[variant].scale}" viewBox="0 0 440 440" style="color:${colors.fg};--cut:${colors.bg}"><use href="#picto"/></svg>
+      <path d="${VARIANTS[variant].ribbon}" style="fill:${colors.ribbon}"/>
+    </svg>`;
+  }
+  document.getElementById("variants").innerHTML = Object.keys(VARIANTS).map(v => `
+    <div class="variant center">
+      <h3><em>${VARIANTS[v].label}</em> · pictogramme ${VARIANTS[v].scale} %</h3>
+      ${mark(v, 128, true)}
+      <div class="sizes">
+        <figure>${mark(v, 64, true)}<figcaption>64</figcaption></figure>
+        <figure>${mark(v, 32, true)}<figcaption>32</figcaption></figure>
+        <figure>${mark(v, 16, true)}<figcaption>16</figcaption></figure>
+      </div>
+      <div class="bgs">
+        <div style="background:#f3f0e8">${mark(v, 48, true)}</div>
+        <div style="background:#0f0f0e">${mark(v, 48, true)}</div>
+      </div>
+      <span class="cap">Rayon des coins : ${RADIUS} %</span>
+    </div>`).join("");
+  function renderMarks() {
+    document.querySelectorAll("[data-mark]").forEach(el => {
+      const html = mark(el.dataset.mark, Number(el.dataset.size), el.hasAttribute("data-fixed"));
+      if (el.classList.contains("app-ico")) el.innerHTML = html + "Kodeks";
+      else if (el.classList.contains("brand")) el.innerHTML = html + `<span class="wordmark">Kodeks</span>`;
+      else el.innerHTML = html;
+    });
+  }
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === theme)));
+  }
+  document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.set)));
+  renderMarks();
+</script>
+</body>
+</html>
