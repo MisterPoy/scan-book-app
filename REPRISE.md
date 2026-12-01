@@ -31,7 +31,15 @@ npm run build
 npm run dev             # demander à l'utilisateur avant de lancer
 node docs/maquettes/build.mjs phase0-identite   # assembler une maquette autonome
 node docs/maquettes/serve.mjs                    # voir les maquettes : http://localhost:4319
+npm run generate-icons  # régénère favicon et icônes PWA depuis le logo (Chromium de Playwright requis)
+# Aperçu local avec l'atelier des composants (/atelier), sans serveur de dev :
+$env:NODE_ENV="development"; npx vite build --mode development --outDir dist-atelier
+node docs/maquettes/serve.mjs dist-atelier 4320   # http://localhost:4320/atelier
 ```
+
+Refonte en cours sur la branche `refonte-2026-12` (non publiée) ; `main` reste
+la production. Plan : `docs/PLAN_REFONTE_2026-12.md` ; fonctions à ne pas
+perdre : `docs/INVENTAIRE_FONCTIONS_2026-12.md`.
 
 Node attendu : 22 (`engines`). La machine est en Node 26 : les tests passent
 grâce au stockage mémoire de `src/test/setup.ts`.

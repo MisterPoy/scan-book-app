@@ -4,6 +4,43 @@
 
 ---
 
+## 2026-12-01 (decies) - Refonte, phase 0 : fondations (branche `refonte-2026-12`)
+
+- Correctif des couvertures **publié** : commit `2683ffb` sur `main`, en
+  ligne sur Vercel (CSS vérifiée en production après ~140 s).
+- Maquette d'identité **v3** : polices E et logo validés intégrés.
+- Branche `refonte-2026-12` (locale, non poussée), commits :
+  - `d7c94dc` identité : jetons clair/sombre (`src/styles/design-tokens.css`,
+    classes `bg-paper`, `text-ink`, `bg-action`, `font-display/text/ui`…),
+    polices @fontsource (Gloock, Literata, Albert Sans), logo
+    (`src/components/brand/KodeksLogo.tsx`), favicon SVG, icônes PWA et
+    Apple, couleur de barre système papier/encre ;
+  - `02a2819` composants (`src/components/ui/`) : Button, IconButton,
+    TextField/TextAreaField, Dialog (panneau du bas sur mobile, Échap,
+    bouton Retour du téléphone via `useBackButtonClose`), Kicker, PageTitle,
+    EmptyState, StatusTag, SeriesLabel ; `utils/readingStatus.ts`
+    (« Non lu » lu comme « À lire »), `utils/forms.ts` ; React Router
+    (`src/AppRoutes.tsx`) avec pages légales et `/atelier` (dev seulement) ;
+    anciens styles globaux neutralisés pour les éléments `k-ui` ;
+  - `f4c237e` : l'ancien `scripts/generate-icons.js` (sharp, fond blanc)
+    écrasait les icônes à chaque build ; supprimé du build, remplacé par
+    `npm run generate-icons` (`scripts/generate-icons.mjs`, favicon.ico
+    compris).
+- Dépendances ajoutées (gratuites) : `@fontsource/gloock`,
+  `@fontsource-variable/literata`, `@fontsource-variable/albert-sans`,
+  `react-router`, `@playwright/test` (dev).
+- Vérifié : 87 tests, typecheck, lint (0 erreur), build ; atelier en vue
+  mobile sombre : boutons, champ en erreur, fenêtre, Retour du navigateur
+  qui ferme la fenêtre et garde la page.
+- Incident : en vérifiant, j'ai retiré à la main un élément géré par React
+  (bandeau de confidentialité) → écran d'erreur dans l'aperçu local ;
+  rechargé, aucun effet sur le code.
+- Reste en phase 0 : tests de parcours Playwright ; découpe d'`App.tsx`
+  faite écran par écran pendant les phases 1 à 3 (chaque écran refait sort
+  d'`App.tsx`), plutôt qu'une découpe à vide refaite ensuite.
+
+---
+
 ## 2026-12-01 (nonies) - Couvertures de la collection (correctif urgent)
 
 Demande de l'utilisateur (capture mobile) : image « Couverture non
