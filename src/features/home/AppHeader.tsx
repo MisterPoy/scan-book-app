@@ -7,7 +7,6 @@ import {
   CloudOffIcon,
   GearIcon,
   LibraryIcon,
-  LogoutIcon,
   ShieldIcon,
 } from "../../components/ui/icons";
 import { useTheme } from "../../theme/themeContext";
@@ -24,7 +23,6 @@ interface AppHeaderProps {
   onOpenCollection: () => void;
   onOpenLibraries: () => void;
   onOpenSettings: () => void;
-  onSignOut: () => void;
   onAdminShelf: () => void;
   onAdminAnnouncements: () => void;
   onAdminUsers: () => void;
@@ -133,7 +131,8 @@ export default function AppHeader(props: AppHeaderProps) {
             </span>
           )}
           {props.signedIn ? (
-            <>
+            // Sur téléphone, ces actions passent dans la barre d'onglets du bas.
+            <div className="hidden items-center gap-0.5 md:flex">
               <NavButton label="Ma collection" count={props.collectionCount} onClick={props.onOpenCollection}>
                 <BooksIcon />
               </NavButton>
@@ -158,10 +157,7 @@ export default function AppHeader(props: AppHeaderProps) {
               <NavButton label="Réglages" onClick={props.onOpenSettings}>
                 <GearIcon />
               </NavButton>
-              <IconButton label="Se déconnecter" onClick={props.onSignOut}>
-                <LogoutIcon />
-              </IconButton>
-            </>
+            </div>
           ) : (
             <>
               <ThemeButton />

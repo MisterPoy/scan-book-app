@@ -7,6 +7,9 @@ import Dialog from "../components/ui/Dialog";
 import { EmptyState, Kicker, Notice, PageTitle, SeriesLabel, StatusTag } from "../components/ui/Display";
 import { TextField } from "../components/ui/Field";
 import { useTheme } from "../theme/themeContext";
+import BottomTabs, { type TabKey } from "../features/home/BottomTabs";
+import MoreSheet from "../features/home/MoreSheet";
+import SettingsDialog from "../features/settings/SettingsDialog";
 
 /**
  * Atelier des composants (développement seulement, adresse /atelier) :
@@ -14,6 +17,10 @@ import { useTheme } from "../theme/themeContext";
  */
 export default function Atelier() {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<TabKey>("home");
+  const [more, setMore] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { resolvedTheme, setPreference } = useTheme();
@@ -29,7 +36,7 @@ export default function Atelier() {
         </Button>
       </header>
 
-      <main className="mx-auto grid max-w-3xl gap-12 px-4 py-8">
+      <main className="mx-auto grid max-w-3xl gap-12 px-4 pb-28 pt-8">
         <PageTitle kicker="Phase 0 · développement" title="Atelier" />
 
         <section className="grid gap-4">
@@ -115,6 +122,14 @@ export default function Atelier() {
           </div>
         </section>
 
+        <section className="grid gap-4">
+          <Kicker>Navigation d'un compte connecté</Kicker>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={() => setMore(true)}>Ouvrir « Plus »</Button>
+            <Button variant="secondary" onClick={() => setSettings(true)}>Ouvrir les réglages</Button>
+          </div>
+        </section>
+
         <section className="rounded-2xl border border-rule bg-surface">
           <EmptyState
             title="Votre collection est vide"
@@ -124,6 +139,12 @@ export default function Atelier() {
           </EmptyState>
         </section>
       </main>
+
+      <BottomTabs active={tab} collectionCount={93} onSelect={(next) => { setTab(next); if (next === "more") setMore(true); }} />
+      <MoreSheet open={more} onClose={() => { setMore(false); setTab("home"); }} isAdmin libraryCount={4} onLibraries={() => {}} onSettings={() => setSettings(true)} onAdminShelf={() => {}} onAdminAnnouncements={() => {}} onAdminUsers={() => {}} />
+      {settings && (
+        <SettingsDialog open onClose={() => setSettings(false)} displayName="Greg" email="lecteur@exemple.fr" onSignOut={() => new Promise((resolve) => setTimeout(resolve, 600))} deleteConfirmation={confirmation} onDeleteConfirmationChange={setConfirmation} deleting={false} onDeleteAccount={() => {}} />
+      )}
 
       <Dialog
         open={open}

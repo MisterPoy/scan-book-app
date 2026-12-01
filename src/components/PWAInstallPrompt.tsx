@@ -1,32 +1,25 @@
-import { usePWA } from '../hooks/usePWA';
-import { DownloadSimple } from 'phosphor-react';
+import { DownloadSimple } from "phosphor-react";
+import { usePWA } from "../hooks/usePWA";
 
 /**
- * Bouton d'installation manuel de la PWA.
- * Affiche un bouton flottant discret en bas à droite quand l'installation est possible.
- * Disparaît automatiquement une fois l'app installée ou le prompt refusé.
+ * Bouton discret d'installation de l'application, tant qu'elle n'est pas
+ * installée. Placé au-dessus de la barre d'onglets sur téléphone. L'option
+ * existe aussi dans les réglages.
  */
 export default function PWAInstallPrompt() {
   const { isInstallable, isInstalled, installPWA } = usePWA();
 
-  if (!isInstallable || isInstalled) {
-    return null;
-  }
-
-
-  const handleInstall = async () => {
-    await installPWA();
-  };
+  if (!isInstallable || isInstalled) return null;
 
   return (
     <button
-      onClick={handleInstall}
-      className="fixed bottom-5 right-5 z-50 flex items-center gap-2 bg-indigo-600 text-white font-medium px-4 py-3 rounded-xl shadow-lg hover:bg-indigo-700 active:scale-95 transition-all cursor-pointer"
+      type="button"
+      onClick={() => void installPWA()}
       title="Installer l'application sur votre appareil"
-      aria-label="Installer l'application"
+      className="k-ui fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex min-h-11 items-center gap-2 rounded-full border border-ink bg-surface px-4 font-ui text-sm font-semibold text-ink shadow-raised transition-colors hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:bottom-5"
     >
-      <DownloadSimple size={20} weight="bold" />
-      <span>Installer l'app</span>
+      <DownloadSimple size={18} weight="bold" aria-hidden="true" />
+      Installer l'app
     </button>
   );
 }

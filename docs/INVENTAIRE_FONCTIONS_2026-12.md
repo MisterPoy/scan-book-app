@@ -34,9 +34,9 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Connexion e-mail / mot de passe | Inscription avec nom d'utilisateur | 1 | ✔ |
 | Mot de passe oublié | Envoi du lien, « Retour à la connexion » | 1 | ✔ |
 | Liens légaux dans la connexion | Confidentialité, mentions légales | 1 | ✔ |
-| Déconnexion | Aujourd'hui dans l'en-tête ; passera dans Réglages avec confirmation | 2 | ☐ |
-| Supprimer mon compte | Confirmation en tapant « SUPPRIMER », suppression complète des données | 2 (Réglages) | ☐ |
-| Apparence | Automatique / Clair / Sombre | 2 (Réglages) | ☐ |
+| Déconnexion | Aujourd'hui dans l'en-tête ; passera dans Réglages avec confirmation | 2 | ✔ (dans Réglages, avec confirmation) |
+| Supprimer mon compte | Confirmation en tapant « SUPPRIMER », suppression complète des données | 2 (Réglages) | ✔ (Réglages → Données) |
+| Apparence | Automatique / Clair / Sombre | 2 (Réglages) | ✔ (Réglages, et bouton dans l'en-tête sur ordinateur) |
 
 ## 3. Ajout de livres
 
@@ -73,7 +73,7 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
-| Menu Admin | Importer une étagère, Annonces, Utilisateurs | 2 (onglet Plus) | ☐ |
+| Menu Admin | Importer une étagère, Annonces, Utilisateurs | 2 (onglet Plus) | ✔ (onglet « Plus » sur téléphone, menu de l'en-tête sur ordinateur) |
 | Annonces | Créer, modifier, supprimer ; type (info, avertissement, succès, erreur), affichage (bandeau, fenêtre, les deux), priorité, public (tous / admins) | 6 | ☐ |
 | Affichage des annonces | Bandeau et fenêtre « Compris » côté utilisateur | 6 | ☐ |
 | Gestion des utilisateurs | Statistiques, répartition Google / e-mail, recherche, filtres (méthode, activité), détails d'un compte, rafraîchir | 6 | ☐ |
@@ -83,7 +83,7 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
 | Hors ligne | Bandeau « Hors ligne », actions qui demandent le réseau bloquées avec message | 0 | ☐ |
-| Installation PWA | « Installer l'app » | 2 | ☐ |
+| Installation PWA | « Installer l'app » | 2 | ✔ (bouton discret + Réglages) |
 | Mise à jour du service worker | `sw.ts` | 0 | ☐ |
 | Consentement | Bandeau, « Refuser les statistiques » / « Accepter », « Gérer mes choix » ; statistiques seulement après accord | 1 (bandeau compact) | ✔ (bandeau compact) |
 | Pied de page | GregDev, mentions légales, confidentialité, version | 6 | ☐ |

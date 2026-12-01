@@ -65,6 +65,9 @@ import SearchBox from "./features/search/SearchBox";
 import SearchResults from "./features/search/SearchResults";
 import BookDetail from "./features/book/BookDetail";
 import AuthDialog, { type AuthContext } from "./features/auth/AuthDialog";
+import BottomTabs, { type TabKey } from "./features/home/BottomTabs";
+import MoreSheet from "./features/home/MoreSheet";
+import SettingsDialog from "./features/settings/SettingsDialog";
 import Button from "./components/ui/Button";
 import { EmptyState } from "./components/ui/Display";
 import { detectIsbn } from "./utils/searchQuery";
@@ -801,6 +804,7 @@ function App() {
   const [visibleResults, setVisibleResults] = useState(10);
   const [resultsSelectionMode, setResultsSelectionMode] = useState(false);
   const [authContext, setAuthContext] = useState<AuthContext | null>(null);
+  const [showMore, setShowMore] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authStateResolved, setAuthStateResolved] = useState(false);
@@ -865,8 +869,6 @@ function App() {
   const [showUserManagement, setShowUserManagement] = useState(false);
   const [showShelfImport, setShowShelfImport] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] =
-    useState(false);
   const [deleteAccountConfirmation, setDeleteAccountConfirmation] =
     useState("");
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -879,12 +881,6 @@ function App() {
   const manualAddModalRef = useFocusTrap<HTMLDivElement>(showManualAdd);
   const collectionModalRef = useFocusTrap<HTMLDivElement>(showCollectionModal);
   const bulkDeleteModalRef = useFocusTrap<HTMLDivElement>(showBulkDeleteModal);
-  const settingsModalRef = useFocusTrap<HTMLDivElement>(
-    showSettings,
-  );
-  const deleteAccountModalRef = useFocusTrap<HTMLDivElement>(
-    showDeleteAccountConfirm,
-  );
   const userManagementModalRef =
     useFocusTrap<HTMLDivElement>(showUserManagement);
 
@@ -921,12 +917,6 @@ function App() {
   const closeBulkDeleteModal = () => setShowBulkDeleteModal(false);
 
   const closeSettingsModal = () => setShowSettings(false);
-
-  const closeDeleteAccountModal = () => {
-    if (isDeletingAccount) return;
-    setShowDeleteAccountConfirm(false);
-    setDeleteAccountConfirmation("");
-  };
 
   const closeUserManagementModal = () => setShowUserManagement(false);
 
@@ -999,19 +989,9 @@ function App() {
     closeBulkDeleteModal,
   );
   useModalCloseRequest(
-    settingsModalRef,
-    showSettings,
-    closeSettingsModal,
-  );
-  useModalCloseRequest(
     userManagementModalRef,
     showUserManagement,
     closeUserManagementModal,
-  );
-  useModalCloseRequest(
-    deleteAccountModalRef,
-    showDeleteAccountConfirm,
-    closeDeleteAccountModal,
   );
 
   // États pour le mode multi-scan
@@ -2605,7 +2585,6 @@ function App() {
         text: "Votre compte a été supprimé avec succès",
         type: "success",
       });
-      setShowDeleteAccountConfirm(false);
       setDeleteAccountConfirmation("");
       setShowSettings(false);
     } catch (error) {
@@ -2701,7 +2680,6 @@ function App() {
         onOpenCollection={() => setShowCollectionModal(true)}
         onOpenLibraries={() => setShowLibraryManager(true)}
         onOpenSettings={() => setShowSettings(true)}
-        onSignOut={() => signOut(auth)}
         onAdminShelf={() => setShowShelfImport(true)}
         onAdminAnnouncements={() => setShowAnnouncementManager(true)}
         onAdminUsers={() => setShowUserManagement(true)}
@@ -2726,7 +2704,7 @@ function App() {
       )}
 
       {/* Contenu principal : accueil, recherche, fiche */}
-      <main id="contenu" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      <main id="contenu" className={`mx-auto max-w-6xl px-4 sm:px-6 ${user && !book ? "pb-28 md:pb-16" : "pb-16"}`}>
         {book ? (
           <BookDetail
             book={book}
@@ -2830,6 +2808,8 @@ function App() {
             onScan={() => setShowScanModeModal(true)}
             onManualAdd={openManualAdd}
             onExample={(query) => void handleTextSearch(query)}
+            collectionCount={collectionBooks.length}
+            onOpenCollection={() => setShowCollectionModal(true)}
             search={
               <SearchBox
                 onSearchText={(query) => void handleTextSearch(query)}
@@ -4127,120 +4107,57 @@ function App() {
         </div>
       )}
 
-      {/* Settings Modal */}
-      {showSettings && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
-          <div
-            ref={settingsModalRef}
-            className="relative bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="settings-modal-title"
-          >
-            <div className="flex items-center justify-between p-6 border-b">
-              <h2
-                id="settings-modal-title"
-                className="text-xl font-bold text-gray-900"
-              >
-                Paramètres
-              </h2>
-              <button
-                onClick={closeSettingsModal}
-                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900 transition-all cursor-pointer"
-                aria-label="Fermer la fenêtre des paramètres"
-                title="Fermer"
-              >
-                <X size={20} weight="bold" aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Gestion du compte */}
-            {user && (
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Warning size={20} weight="bold" className="text-red-600" />
-                  Gestion du compte
-                </h3>
-
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <h4 className="font-semibold text-red-900 mb-2">
-                    Supprimer mon compte
-                  </h4>
-                  <p className="text-sm text-red-700 mb-4">
-                    Cette action est irréversible. Toutes vos données (livres,
-                    bibliothèques, notes) seront définitivement supprimées.
-                  </p>
-                  <button
-                    onClick={() => setShowDeleteAccountConfirm(true)}
-                    className="w-full px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors flex items-center justify-center gap-2 font-medium cursor-pointer"
-                  >
-                    <Trash size={18} weight="bold" />
-                    Supprimer définitivement mon compte
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+      {/* Réglages : apparence, compte (déconnexion confirmée, suppression), application */}
+      {showSettings && user && (
+        <SettingsDialog
+          open
+          onClose={closeSettingsModal}
+          displayName={user.displayName}
+          email={user.email}
+          onSignOut={() => signOut(auth)}
+          deleteConfirmation={deleteAccountConfirmation}
+          onDeleteConfirmationChange={setDeleteAccountConfirmation}
+          deleting={isDeletingAccount}
+          onDeleteAccount={handleDeleteAccount}
+        />
       )}
 
-      {showDeleteAccountConfirm && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-          <div
-            ref={deleteAccountModalRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-account-title"
-            className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl"
-          >
-            <h2 id="delete-account-title" className="text-xl font-bold text-red-900">
-              Supprimer définitivement votre compte ?
-            </h2>
-            <p className="mt-3 text-sm text-gray-700">
-              Vos livres, bibliothèques, couvertures, consentements et données
-              de compte seront supprimés. Cette action
-              est irréversible.
-            </p>
-            <label
-              htmlFor="delete-account-confirmation"
-              className="mt-4 block text-sm font-medium text-gray-900"
-            >
-              Saisissez <strong>SUPPRIMER</strong> pour confirmer
-            </label>
-            <input
-              id="delete-account-confirmation"
-              value={deleteAccountConfirmation}
-              onChange={(event) =>
-                setDeleteAccountConfirmation(event.target.value)
-              }
-              autoComplete="off"
-              className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200"
-            />
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={closeDeleteAccountModal}
-                disabled={isDeletingAccount}
-                className="rounded-md border border-gray-300 px-4 py-2 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteAccount}
-                disabled={
-                  deleteAccountConfirmation !== "SUPPRIMER" ||
-                  isDeletingAccount
-                }
-                className="rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isDeletingAccount
-                  ? "Suppression en cours…"
-                  : "Supprimer définitivement"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Onglet « Plus » */}
+      {user && (
+        <MoreSheet
+          open={showMore}
+          onClose={() => setShowMore(false)}
+          isAdmin={isAdmin}
+          libraryCount={userLibraries.length}
+          onLibraries={() => setShowLibraryManager(true)}
+          onSettings={() => setShowSettings(true)}
+          onAdminShelf={() => setShowShelfImport(true)}
+          onAdminAnnouncements={() => setShowAnnouncementManager(true)}
+          onAdminUsers={() => setShowUserManagement(true)}
+        />
+      )}
+
+      {/* Barre d'onglets du bas (téléphone, compte connecté ; masquée sur une fiche) */}
+      {user && !book && (
+        <BottomTabs
+          active={
+            (showCollectionModal ? "collection" : showMore ? "more" : scanning || showScanModeModal ? "scan" : "home") as TabKey
+          }
+          collectionCount={collectionBooks.length}
+          onSelect={(tab) => {
+            if (tab === "home") {
+              setShowCollectionModal(false);
+              setShowMore(false);
+              goHome();
+            } else if (tab === "scan") {
+              setShowScanModeModal(true);
+            } else if (tab === "collection") {
+              setShowCollectionModal(true);
+            } else {
+              setShowMore(true);
+            }
+          }}
+        />
       )}
 
       <ConfirmDialog

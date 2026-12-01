@@ -1,13 +1,22 @@
+import { useState } from "react";
 import Button from "../../components/ui/Button";
 import { Kicker } from "../../components/ui/Display";
-import { ScanIcon } from "../../components/ui/icons";
+import { BooksIcon, ChevronRightIcon, ScanIcon } from "../../components/ui/icons";
+
+const WELCOME_KEY = "kodeks-bienvenue-vue";
+
+const WELCOME_STEPS = [
+  { title: "Ajoutez", text: "Scannez le code-barres au dos d'un livre, ou cherchez-le par son titre." },
+  { title: "Rangez", text: "Créez des bibliothèques (salon, mangas, à prêter…) et classez vos livres." },
+  { title: "Suivez", text: "À lire, en cours, lu : votre collection se trie et se filtre en un geste." },
+];
 
 const EXAMPLES = ["Le Petit Prince", "One Piece", "Dune"];
 
 const STEPS = [
   { title: "Trouver", text: "Les catalogues de la BnF, de Google Books et d'Open Library." },
   { title: "Ranger", text: "Vos bibliothèques, vos statuts de lecture, vos séries." },
-  { title: "Retrouver", text: "Tout votre fonds, même hors ligne, et en un coup d'œil." },
+  { title: "Retrouver", text: "Votre collection triée, filtrée et exportable." },
 ];
 
 interface HomeIntroProps {
@@ -19,10 +28,38 @@ interface HomeIntroProps {
   onExample: (query: string) => void;
   /** La barre de recherche, placée sous le titre. */
   search: React.ReactNode;
+  collectionCount: number;
+  onOpenCollection: () => void;
 }
 
 /** Accueil : ce que fait Kodeks, la recherche et les deux façons d'ajouter. */
-export default function HomeIntro({ signedIn, displayName, disabled, onScan, onManualAdd, onExample, search }: HomeIntroProps) {
+export default function HomeIntro({
+  signedIn,
+  displayName,
+  disabled,
+  onScan,
+  onManualAdd,
+  onExample,
+  search,
+  collectionCount,
+  onOpenCollection,
+}: HomeIntroProps) {
+  const [welcomeSeen, setWelcomeSeen] = useState(() => {
+    try {
+      return localStorage.getItem(WELCOME_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const dismissWelcome = () => {
+    setWelcomeSeen(true);
+    try {
+      localStorage.setItem(WELCOME_KEY, "1");
+    } catch {
+      // Sans stockage, le mot de bienvenue reviendra : sans gravité.
+    }
+  };
+
   return (
     <section className="mx-auto max-w-2xl pt-6 sm:pt-12" aria-labelledby="titre-accueil">
       <Kicker>{signedIn ? `Bonjour${displayName ? `, ${displayName}` : ""}` : "Bibliothèque personnelle · gratuite"}</Kicker>
@@ -61,6 +98,51 @@ export default function HomeIntro({ signedIn, displayName, disabled, onScan, onM
           ou ajouter un livre à la main
         </Button>
       </div>
+
+      {signedIn && collectionCount > 0 && (
+        <button
+          type="button"
+          onClick={onOpenCollection}
+          className="k-ui mt-10 grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-y border-ink py-4 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          <BooksIcon size={26} />
+          <span>
+            <span className="block font-display text-[21px] leading-tight text-ink">Ma collection</span>
+            <span className="font-ui text-[13px] text-ink-2">
+              {collectionCount} livre{collectionCount > 1 ? "s" : ""}
+            </span>
+          </span>
+          <ChevronRightIcon size={20} className="text-ink-3" />
+        </button>
+      )}
+
+      {signedIn && collectionCount === 0 && !welcomeSeen && (
+        <section className="mt-10 rounded-[14px] border border-rule bg-surface p-5" aria-labelledby="titre-bienvenue">
+          <Kicker>Bienvenue</Kicker>
+          <h2 id="titre-bienvenue" className="mt-2 font-display text-[1.7rem] leading-tight text-ink">
+            Votre bibliothèque est prête.
+          </h2>
+          <ol className="mt-4 border-t border-ink">
+            {WELCOME_STEPS.map((step, index) => (
+              <li key={step.title} className="grid grid-cols-[34px_1fr] gap-x-2 border-b border-rule py-3">
+                <span className="font-text text-[20px] italic leading-none text-accent">{String(index + 1).padStart(2, "0")}</span>
+                <span>
+                  <span className="block font-display text-[18px] leading-tight text-ink">{step.title}</span>
+                  <span className="mt-0.5 block font-text text-[14px] text-ink-2">{step.text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" icon={<ScanIcon />} onClick={onScan} disabled={disabled}>
+              Scanner mon premier livre
+            </Button>
+            <Button variant="ghost" onClick={dismissWelcome}>
+              Compris
+            </Button>
+          </div>
+        </section>
+      )}
 
       {!signedIn && (
         <ol className="mt-10 border-t border-ink sm:grid sm:grid-cols-3 sm:gap-6">

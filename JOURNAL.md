@@ -4,6 +4,30 @@
 
 ---
 
+## 2026-12-01 (quattuordecies) - Refonte, étape 2 : navigation d'un compte connecté
+
+- `features/home/BottomTabs.tsx` : onglets du bas sur téléphone (Accueil,
+  Scanner, Collection avec le nombre de livres, Plus), signet rouge sur
+  l'onglet actif ; masqués sur une fiche (le bouton d'action y est collé en
+  bas). Sur ordinateur, l'en-tête garde ses libellés.
+- `features/home/MoreSheet.tsx` : Bibliothèques, Réglages, Administration
+  (étagère, annonces, utilisateurs) pour l'admin, liens légaux.
+- `features/settings/SettingsDialog.tsx` : Apparence (automatique / clair /
+  sombre), Compte (nom, e-mail, **déconnexion confirmée**), Application
+  (installer), Données (choix de confidentialité, supprimer le compte avec
+  saisie « SUPPRIMER »). L'en-tête n'a plus de bouton de déconnexion.
+- Accueil connecté : mot de bienvenue en 3 étapes quand la collection est vide
+  (« Compris » le masque, `kodeks-bienvenue-vue`), sinon raccourci « Ma
+  collection · N livres ». Un seul bouton plein par écran conservé.
+- Bouton « Installer l'app » restylé et placé au-dessus des onglets.
+- Vérifié : types, lint, 93 tests, 8 parcours ; atelier en vue mobile
+  sombre (Plus → Réglages → Se déconnecter ? → Retour du téléphone).
+- Limite : pas d'émulateurs Firebase ici (Java absent) ; les écrans
+  connectés sont vérifiés dans l'atelier, à confirmer par l'utilisateur
+  avec son compte sur l'adresse de test.
+
+---
+
 ## 2026-12-01 (terdecies) - Refonte, étape 1 codée : parcours visiteur
 
 Validé par l'utilisateur (« code l'étape 1 … enchaîne tout ») avec les deux
