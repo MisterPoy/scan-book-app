@@ -52,6 +52,8 @@ const shelfSchema = {
           "visibleText",
           "title",
           "author",
+          "volume",
+          "publisher",
           "confidence",
           "status",
           "note",
@@ -61,6 +63,8 @@ const shelfSchema = {
           visibleText: { type: "string" },
           title: { anyOf: [{ type: "string" }, { type: "null" }] },
           author: { anyOf: [{ type: "string" }, { type: "null" }] },
+          volume: { anyOf: [{ type: "string" }, { type: "null" }] },
+          publisher: { anyOf: [{ type: "string" }, { type: "null" }] },
           confidence: { type: "string", enum: ["high", "medium", "low"] },
           status: {
             type: "string",
@@ -193,7 +197,8 @@ export default async function handler(request: ApiRequest, response: ApiResponse
         max_output_tokens: 5000,
         instructions:
           "Tu extrais avec prudence les livres visibles sur une photo d'étagère. " +
-          "N'invente jamais un titre, un auteur ou un ISBN. Retourne un élément par dos de livre visible, " +
+          "N'invente jamais un titre, un auteur, un éditeur ou un ISBN. Extrais séparément le numéro de tome, " +
+          "volume ou coffret et l'éditeur seulement lorsqu'ils sont visibles. Retourne un élément par dos de livre visible, " +
           "dans l'ordre de lecture de gauche à droite puis de haut en bas. Si le texte ne permet pas " +
           "d'identifier le livre, conserve le texte lisible, utilise null pour les champs inconnus et " +
           "classe l'élément uncertain ou unreadable. Ne déduis pas une édition précise.",

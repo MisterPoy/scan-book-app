@@ -4,6 +4,114 @@
 
 ---
 
+## 2026-12-01 (bis) - Couvertures de secours, classement, scans limités
+
+### Modifications
+
+- `src/server/catalogProviders.ts` : `addFallbackCovers` cherche, pour les
+  livres sans image, une couverture par ISBN chez Open Library
+  (`?default=false`) puis à la BnF si elle n'a pas déjà été interrogée ;
+  seules les images vérifiées sont gardées ; 12 essais au plus par requête
+  (Open Library limite ces couvertures à 100 / 5 min par IP) ; délai de 3 s
+  par vérification d'image ; en mode texte, les résultats sont classés avant
+  cette étape pour que les couvertures profitent aux premiers résultats ;
+- `src/utils/searchRanking.ts` : chaque mot de la recherche compte (titre et
+  auteur), pénalité pour un titre chargé de mots absents, édition française
+  +15 et langue étrangère −5, couverture +15 (au lieu de +5) ; les recherches
+  par ISBN gardent l'ancien calcul ;
+- `api/catalog/search.ts` : le mode `shelf` (photo d'étagère, en test) est
+  réservé à l'administrateur (claim `admin`), comme `/api/admin/shelf-scan` ;
+- scans et limite d'usage : `fetchBookMetadata` relance l'erreur
+  `RATE_LIMITED` au lieu de renvoyer « introuvable » ; messages dédiés dans le
+  scan groupé (`ISBNScanner.tsx`), le chargement groupé et l'ajout groupé
+  (`bookApi.ts`), le scan unique et la recherche ISBN (`App.tsx`, bandeau
+  d'avertissement 6 s) ; l'enrichissement avant ajout ignore la limite et
+  ajoute le livre avec les informations connues.
+
+### Mesures réelles (sans clé Google, 10 premiers résultats, 8 recherches)
+
+| | Couvertures |
+|---|---:|
+| Production actuelle (Google côté navigateur) | 71/80 |
+| Moteur avant cette étape | 56/80 |
+| Moteur après cette étape | 71/80 |
+
+Pertinence : « Harry Potter école des sorciers » donne désormais le bon titre
+en tête (avant : un coffret) ; L'Étranger Folio (9782070360024) a une
+couverture. Latence d'une recherche texte : 0,7 à 4,5 s au premier appel,
+instantanée ensuite (cache 30 min).
+
+### Vérifications
+
+- `vitest run src` : 49/49 ; typecheck OK ; lint 0 erreur.
+
+### Points ouverts
+
+- « Dune Herbert » met encore « La Maison des mères : Dune » avant « Dune » ;
+  la clé Google côté serveur devrait améliorer ce cas ;
+- rien n'est commité ni publié.
+
+---
+
+## 2026-12-01 - Reprise du projet, audit, recherche ouverte aux visiteurs
+
+Reprise par Claude (projet rattaché au Cerveau, identité GregDev).
+
+### Audit
+
+- audit complet en lecture seule : `docs/AUDIT_2026-12-01.md` (sécurité, PWA,
+  mobile en production, maintenabilité, sauvegarde) ;
+- test réel du moteur de catalogue non commité : gain net sur les ISBN
+  français récents (couvertures BnF), mais recherche texte moins riche que la
+  production tant que `GOOGLE_BOOKS_API_KEY` n'est pas configurée côté
+  serveur (56/80 couvertures contre 71/80) ; une couverture de secours par
+  ISBN remonterait à 67/80 (mesures dans l'audit).
+
+### Décision
+
+La recherche reste ouverte aux visiteurs non connectés (comme en production),
+avec une limite d'usage. Choix de l'utilisateur le 01/12/2026.
+
+### Modifications
+
+- `src/server/rateLimit.ts` (nouveau) : limiteur à fenêtre glissante et cache
+  mémoire à durée de vie, gratuits, par instance de fonction Vercel ;
+- `api/catalog/search.ts` : jeton facultatif (un jeton présent doit être
+  valide) ; limites : visiteur 30 requêtes / 5 min par IP, ensemble des
+  visiteurs 300 / 5 min par instance, compte connecté 150 / 5 min ; réponse
+  429 `RATE_LIMITED` avec `Retry-After` ; mode `shelf` réservé aux comptes
+  connectés ; cache 30 min des réponses identiques ; erreur 502 propre si le
+  moteur échoue ;
+- `src/services/catalogApi.ts` : envoie le jeton seulement si l'utilisateur
+  est connecté ; ajout de `catalogErrorMessage` ;
+- `src/App.tsx` : la recherche texte affiche le vrai message en cas de limite
+  atteinte (au lieu de « vérifiez votre connexion ») ;
+- `src/test/setup.ts` : stockage mémoire quand `localStorage` est inutilisable
+  (Node ≥ 25), ce qui répare les 3 tests du thème ;
+- tests : `src/server/rateLimit.test.ts` (nouveau),
+  `src/server/catalogSearchApi.test.ts` (réécrit : visiteur accepté, étagère
+  refusée sans compte, jeton invalide refusé, limite par IP, cache, panne).
+
+### Vérifications
+
+- `vitest run src` : 44/44 ; `npm run typecheck` : OK ; `npm run lint` :
+  0 erreur (1 avertissement préexistant dans `ShelfImportModal.tsx`) ;
+- fonction réelle appelée en local sans connexion : texte 200 (1,6 s puis
+  0 ms depuis le cache), ISBN 200, étagère 401, 33e requête 429 avec
+  `Retry-After`.
+
+### Points ouverts
+
+- rien n'est commité ni publié ; le chantier catalogue entier reste local ;
+- ajouter `GOOGLE_BOOKS_API_KEY` et `CATALOG_CONTACT_EMAIL` dans Vercel
+  (l'utilisateur saisit les valeurs) ;
+- les scans ISBN affichent encore « livre introuvable » si la limite est
+  atteinte (cas rare : 30 scans en 5 min sans compte) ;
+- étape suivante proposée : couverture de secours par ISBN et classement
+  (français, couverture, titre exact), voir l'audit.
+
+---
+
 ## 2026-10-04 - Benchmark des catalogues bibliographiques
 
 ### Objectif
@@ -37,6 +145,25 @@ recherches ISBN, texte et photo d'étagère de Kodeks.
 Créer un point d'accès catalogue côté serveur, ajouter la BnF comme source et
 faire passer les recherches ISBN, texte et photo d'étagère par les mêmes règles
 de fusion et de classement, sans écraser les corrections utilisateur.
+
+### Mise en œuvre consécutive
+
+- ajout de la fonction authentifiée `api/catalog/search.ts` et du moteur serveur
+  `src/server/catalogProviders.ts` ;
+- interrogation parallèle de la BnF, de Google Books lorsqu'une clé serveur est
+  configurée, et d'Open Library avec identification de Kodeks ;
+- fusion par ISBN, validation des couvertures BnF, repli entre plusieurs URL et
+  conservation de la provenance/date de récupération ;
+- raccordement des recherches ISBN, texte, scan groupé et photo d'étagère au
+  même moteur ;
+- persistance de la couverture obtenue lors d'un ajout groupé, qui manquait dans
+  l'ancien flux ;
+- extraction prudente du tome/volume et de l'éditeur visibles sur les dos, puis
+  prise en compte du numéro de tome dans le classement des candidats ;
+- ajout de tests sur le parsing BnF, la fusion, l'authentification de l'API et le
+  classement des tomes.
+- mise à jour de la confidentialité, des mentions légales et de l'architecture
+  pour décrire les trois fournisseurs et l'attribution des couvertures BnF.
 
 ---
 

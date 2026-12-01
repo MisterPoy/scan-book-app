@@ -9,6 +9,8 @@ export interface ShelfDetectedBook {
   visibleText: string;
   title: string | null;
   author: string | null;
+  volume?: string | null;
+  publisher?: string | null;
   confidence: ShelfDetectionConfidence;
   status: ShelfDetectionStatus;
   note: string;
@@ -37,7 +39,7 @@ export interface ShelfCatalogCandidate {
   pageCount?: number;
   thumbnail?: string;
   categories?: string[];
-  source: "Google Books" | "Open Library";
+  source: string;
   score: number;
 }
 

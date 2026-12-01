@@ -95,7 +95,11 @@ import { bulkAddBooks, fetchBookMetadata } from "./utils/bookApi";
 import type { BulkAddResponse } from "./types/bulkAdd";
 import { renderLibraryIcon } from "./utils/iconRenderer";
 import { deduplicateAndRankBooks } from "./utils/searchRanking";
-import { fetchGoogleBooks } from "./utils/googleBooks";
+import {
+  catalogErrorMessage,
+  isCatalogRateLimited,
+  searchCatalog,
+} from "./services/catalogApi";
 import InlineNotice from "./components/InlineNotice";
 import ConfirmDialog from "./components/ConfirmDialog";
 import { deleteCurrentUserAccount } from "./services/accountDeletion";
@@ -133,6 +137,9 @@ interface CollectionBook {
   categories?: string[]; // Catégories Google Books
   personalNote?: string; // Note personnelle de l'utilisateur
   notes?: string; // Ancien champ utilisé par l'ajout par lot
+  metadataSources?: string[];
+  coverSource?: string;
+  coverRetrievedAt?: string;
 }
 
 const getIsOnline = () =>
@@ -537,6 +544,12 @@ function CollectionBookCard({
         <p className="mb-4 text-sm text-gray-600 sm:text-base">
           {book.authors?.join(", ") || "Auteur inconnu"}
         </p>
+        {book.coverSource === "BnF" && (
+          <p className="mb-4 text-xs text-gray-500">
+            Couverture : Bibliothèque nationale de France
+            {book.coverRetrievedAt ? ` · récupérée le ${book.coverRetrievedAt}` : ""}
+          </p>
+        )}
 
         {displayedDetails.description && (
           <section className="kodeks-summary mb-4 rounded-2xl p-4">
@@ -780,11 +793,15 @@ interface GoogleBook {
   imageLinks?: {
     thumbnail?: string;
   };
+  coverUrls?: string[];
   customCoverUrl?: string;
   genre?: string;
   tags?: string[];
   categories?: string[];
   source?: string;
+  metadataSources?: string[];
+  coverSource?: string;
+  coverRetrievedAt?: string;
   language?: string;
   readingStatus?: ReadingStatus;
   bookType?: BookType;
@@ -796,7 +813,14 @@ const canEnrichFromIsbn = (isbn?: string) =>
 async function enrichBookBeforeAdd(book: GoogleBook): Promise<GoogleBook> {
   if (!canEnrichFromIsbn(book.isbn)) return book;
 
-  const metadata = await fetchBookMetadata(book.isbn as string);
+  let metadata: Awaited<ReturnType<typeof fetchBookMetadata>> = null;
+  try {
+    metadata = await fetchBookMetadata(book.isbn as string);
+  } catch {
+    // Enrichissement facultatif : si la limite d'usage est atteinte, on
+    // ajoute le livre avec les informations déjà connues.
+    return book;
+  }
   if (!metadata) return book;
 
   return {
@@ -971,6 +995,11 @@ function App() {
     setTimeout(() => setAddMessage(null), 3000);
   };
 
+  const showCatalogLimitMessage = (text: string) => {
+    setAddMessage({ text, type: "warning" });
+    setTimeout(() => setAddMessage(null), 6000);
+  };
+
   const requireOnline = (action: string) => {
     if (isOnline()) return true;
     showOfflineMessage(action);
@@ -1129,6 +1158,9 @@ function App() {
     pageCount?: number;
     categories?: string[];
     coverUrl?: string;
+    metadataSources?: string[];
+    coverSource?: string;
+    coverRetrievedAt?: string;
   } | null>(null);
 
   // Cache des ISBN existants pour anti-doublon
@@ -1173,6 +1205,9 @@ function App() {
           pageCount: metadata.pageCount,
           categories: metadata.categories,
           coverUrl: metadata.thumbnail,
+          metadataSources: metadata.sources,
+          coverSource: metadata.coverSource,
+          coverRetrievedAt: metadata.coverRetrievedAt,
         });
         setShowPostScanConfirm(true);
       } else {
@@ -1185,6 +1220,7 @@ function App() {
       }
     } catch (err) {
       console.error("Erreur lors de la recherche :", err);
+      if (isCatalogRateLimited(err)) showCatalogLimitMessage(err.message);
       setScannedBookData({
         isbn: code,
         title: "Titre inconnu",
@@ -1209,11 +1245,15 @@ function App() {
               imageLinks: metadata.thumbnail
                 ? { thumbnail: metadata.thumbnail }
                 : undefined,
+              metadataSources: metadata.sources,
+              coverSource: metadata.coverSource,
+              coverRetrievedAt: metadata.coverRetrievedAt,
             }
           : null,
       );
     } catch (err) {
-      console.error("Erreur lors de la recherche Google Books :", err);
+      console.error("Erreur lors de la recherche ISBN :", err);
+      if (isCatalogRateLimited(err)) showCatalogLimitMessage(err.message);
       setBook(null);
     }
   };
@@ -1230,103 +1270,34 @@ function App() {
     setIsSearching(true);
     setSearchError(null);
     setCurrentPage(1); // Reset à la première page
-    let allBooks: GoogleBook[] = [];
-
     try {
-      // 1. Recherche Google Books
-      const googleRes = await fetchGoogleBooks(query, 40);
-      const googleData = await googleRes.json();
-      const googleBooks: GoogleBook[] =
-        googleData.items?.map(
-          (item: {
-            id: string;
-            volumeInfo: GoogleBook & {
-              industryIdentifiers?: Array<{ type: string; identifier: string }>;
-            };
-          }) => {
-            const book = { ...item.volumeInfo };
-            // Forcer HTTPS pour éviter Mixed Content warnings
-            if (book.imageLinks?.thumbnail) {
-              book.imageLinks.thumbnail = book.imageLinks.thumbnail.replace(/^http:\/\//i, 'https://');
-            }
-            return {
-              ...book,
-              isbn:
-                item.volumeInfo?.industryIdentifiers?.find(
-                  (id) => id.type === "ISBN_13" || id.type === "ISBN_10",
-                )?.identifier || `google_${item.id}`,
-              source: "Google Books",
-            };
-          },
-        ) || [];
-
-      allBooks = [...googleBooks];
-
-      // 2. Si pas assez de résultats, essayer OpenLibrary
-      if (allBooks.length < 5) {
-        try {
-          const openLibRes = await fetch(
-            `https://openlibrary.org/search.json?q=${encodeURIComponent(
-              query,
-            )}&limit=40`,
-          );
-          const openLibData = await openLibRes.json();
-          interface OpenLibDoc {
-            title: string;
-            author_name?: string[];
-            first_publish_year?: number;
-            publisher?: string[];
-            isbn?: string[];
-            cover_i?: number;
-            key: string;
-            language?: string[];
-          }
-          const openLibBooks: GoogleBook[] =
-            openLibData.docs
-              ?.map((doc: OpenLibDoc) => ({
-                title: doc.title,
-                authors: doc.author_name || [],
-                publishedDate: doc.first_publish_year?.toString(),
-                publisher: doc.publisher?.[0],
-                isbn:
-                  doc.isbn?.[0] ||
-                  `openlib_${doc.key.replace(/\//g, "_")}`,
-                imageLinks: doc.cover_i
-                  ? {
-                      thumbnail: `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`,
-                    }
-                  : undefined,
-                source: "Open Library",
-                language: doc.language?.[0],
-              }))
-              .filter((book: GoogleBook) => book.title) || [];
-
-          // Éviter les doublons basés sur le titre et l'auteur
-          const uniqueOpenLibBooks = openLibBooks.filter(
-            (olBook) =>
-              !allBooks.some(
-                (gBook) =>
-                  gBook.title?.toLowerCase() === olBook.title?.toLowerCase() &&
-                  gBook.authors?.[0]?.toLowerCase() ===
-                    olBook.authors?.[0]?.toLowerCase(),
-              ),
-          );
-
-          allBooks = [...allBooks, ...uniqueOpenLibBooks];
-        } catch (openLibErr) {
-          console.error("Erreur OpenLibrary:", openLibErr);
-        }
-      }
-
+      const catalog = await searchCatalog({ mode: "text", query, limit: 20 });
+      const allBooks: GoogleBook[] = catalog.books.map((catalogBook) => ({
+        isbn: catalogBook.isbn,
+        title: catalogBook.title,
+        authors: catalogBook.authors,
+        publisher: catalogBook.publisher,
+        publishedDate: catalogBook.publishedDate,
+        description: catalogBook.description,
+        pageCount: catalogBook.pageCount,
+        categories: catalogBook.categories,
+        language: catalogBook.language,
+        imageLinks: catalogBook.thumbnail
+          ? { thumbnail: catalogBook.thumbnail }
+          : undefined,
+        coverUrls: catalogBook.coverUrls,
+        source: catalogBook.sources.join(" + "),
+        metadataSources: catalogBook.sources,
+        coverSource: catalogBook.coverSource,
+        coverRetrievedAt: catalogBook.coverRetrievedAt,
+      }));
       setSearchResults(deduplicateAndRankBooks(allBooks, query));
       setShowSearchResults(true); // Afficher la section des résultats
     } catch (err) {
       console.error("Erreur lors de la recherche par texte :", err);
       setSearchResults([]);
       setShowSearchResults(true);
-      setSearchError(
-        "La recherche en ligne n'a pas abouti. Vérifiez votre connexion puis réessayez.",
-      );
+      setSearchError(catalogErrorMessage(err));
     } finally {
       setIsSearching(false);
     }
@@ -1812,6 +1783,8 @@ function App() {
         // Supprimer le champ au lieu de le mettre à undefined
         delete docData.customCoverUrl;
       }
+      delete docData.coverSource;
+      delete docData.coverRetrievedAt;
 
       await setDoc(ref, docData);
 
@@ -1824,6 +1797,8 @@ function App() {
         } else {
           delete updatedBook.customCoverUrl;
         }
+        delete updatedBook.coverSource;
+        delete updatedBook.coverRetrievedAt;
         setSelectedBook(updatedBook);
       }
     } catch (err) {

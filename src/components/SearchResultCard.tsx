@@ -12,6 +12,9 @@ interface GoogleBook {
   imageLinks?: {
     thumbnail?: string;
   };
+  coverUrls?: string[];
+  coverSource?: string;
+  coverRetrievedAt?: string;
   categories?: string[];
   language?: string;
 }
@@ -39,31 +42,43 @@ export default function SearchResultCard({
   const [imageStatus, setImageStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
 
   useEffect(() => {
-    const thumbnailUrl = book.imageLinks?.thumbnail;
-    if (!thumbnailUrl) {
+    const candidates = [
+      ...(book.coverUrls || []),
+      ...(book.imageLinks?.thumbnail ? [book.imageLinks.thumbnail] : []),
+    ].filter((url, index, values) => values.indexOf(url) === index);
+    if (candidates.length === 0) {
       setCoverSrc("");
       setImageStatus('error');
       return;
     }
+    let cancelled = false;
+    setImageStatus('loading');
 
-    // Vérifier si l'image a déjà échoué
-    if (hasFailedBefore(thumbnailUrl)) {
-      setCoverSrc("/img/default-cover.png");
-      setImageStatus('loaded');
-      return;
-    }
-
-    // Utiliser la queue pour charger l'image
-    imageQueue.loadImage(thumbnailUrl, isbn)
-      .then((result) => {
-        setCoverSrc(result.url);
-        setImageStatus('loaded');
-      })
-      .catch(() => {
+    const loadFirstAvailable = async () => {
+      for (const candidate of candidates) {
+        if (hasFailedBefore(candidate)) continue;
+        try {
+          const result = await imageQueue.loadImage(candidate, isbn);
+          if (!cancelled) {
+            setCoverSrc(result.url);
+            setImageStatus('loaded');
+          }
+          return;
+        } catch {
+          // Essayer la source suivante.
+        }
+      }
+      if (!cancelled) {
         setCoverSrc("/img/default-cover.png");
         setImageStatus('error');
-      });
-  }, [book.imageLinks?.thumbnail, isbn]);
+      }
+    };
+
+    void loadFirstAvailable();
+    return () => {
+      cancelled = true;
+    };
+  }, [book.coverUrls, book.imageLinks?.thumbnail, isbn]);
 
   const handleCardClick = () => {
     onCardClick(book);
@@ -146,6 +161,12 @@ export default function SearchResultCard({
           <p className="text-xs text-gray-500">
             {book.publishedDate.substring(0, 4)}
             {book.language && ` · ${book.language.toUpperCase()}`}
+          </p>
+        )}
+        {book.coverSource === "BnF" && (
+          <p className="mt-1 text-[11px] text-gray-500">
+            Couverture BnF
+            {book.coverRetrievedAt ? ` · ${book.coverRetrievedAt}` : ""}
           </p>
         )}
         {isInCollection && (

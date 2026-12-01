@@ -182,8 +182,11 @@ async function benchmarkGoogle(book) {
   const url = new URL(GOOGLE_BOOKS_ENDPOINT);
   url.searchParams.set("q", `isbn:${book.isbn}`);
   url.searchParams.set("maxResults", "10");
-  if (process.env.VITE_GOOGLE_BOOKS_API_KEY?.trim()) {
-    url.searchParams.set("key", process.env.VITE_GOOGLE_BOOKS_API_KEY.trim());
+  const apiKey = (
+    process.env.GOOGLE_BOOKS_API_KEY || process.env.VITE_GOOGLE_BOOKS_API_KEY
+  )?.trim();
+  if (apiKey) {
+    url.searchParams.set("key", apiKey);
   }
   const startedAt = performance.now();
   try {

@@ -20,6 +20,20 @@ const normalize = (value: string | undefined): string =>
 const cleanIdentifier = (value: string | undefined): string =>
   (value ?? "").replace(/[^0-9X]/gi, "").toUpperCase();
 
+/** Mots trop courants pour départager deux titres. */
+const STOP_WORDS = new Set([
+  "a", "au", "aux", "d", "de", "des", "du", "en", "et", "l", "la", "le", "les",
+  "un", "une", "the", "of", "and",
+]);
+
+const meaningfulTokens = (value: string): string[] =>
+  value.split(" ").filter((token) => token && !STOP_WORDS.has(token));
+
+/**
+ * Score de pertinence d'un résultat. Chaque mot de la recherche compte
+ * (« Dune Herbert » : titre + auteur), puis l'édition française, la présence
+ * d'une couverture et la richesse de la notice départagent les éditions.
+ */
 export const scoreSearchResult = (
   book: SearchableBook,
   query: string,
@@ -37,8 +51,34 @@ export const scoreSearchResult = (
   else if (normalizedTitle.startsWith(normalizedQuery)) score += 65;
   else if (normalizedTitle.includes(normalizedQuery)) score += 45;
   if (normalizedAuthors.includes(normalizedQuery)) score += 30;
-  if (book.language?.toLowerCase().startsWith(preferredLanguage)) score += 12;
-  if (book.imageLinks?.thumbnail) score += 5;
+
+  const isIdentifierQuery = queryIdentifier.length >= 10 && /^[0-9X\s-]+$/i.test(query.trim());
+  const queryTokens = isIdentifierQuery ? [] : meaningfulTokens(normalizedQuery);
+  if (queryTokens.length > 0) {
+    const titleTokens = new Set(normalizedTitle.split(" "));
+    const authorTokens = new Set(normalizedAuthors.split(" "));
+    const inTitle = queryTokens.filter((token) => titleTokens.has(token)).length;
+    const inAuthor = queryTokens.filter(
+      (token) => !titleTokens.has(token) && authorTokens.has(token),
+    ).length;
+    const covered = inTitle + inAuthor;
+
+    score += 40 * (covered / queryTokens.length);
+    score += 20 * (inTitle / queryTokens.length);
+    if (covered === 0) score -= 25;
+
+    // Un titre chargé de mots absents de la recherche (« Dune ; suivi de… »,
+    // coffrets, études) passe après le titre simple.
+    const extraWords = meaningfulTokens(normalizedTitle).filter(
+      (token) => !queryTokens.includes(token),
+    ).length;
+    score -= Math.min(10, extraWords);
+  }
+
+  const language = book.language?.toLowerCase();
+  if (language?.startsWith(preferredLanguage)) score += 15;
+  else if (language) score -= 5;
+  if (book.imageLinks?.thumbnail) score += 15;
   if (book.description) score += 3;
   if (book.publisher) score += 2;
 

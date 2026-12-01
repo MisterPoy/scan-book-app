@@ -16,6 +16,7 @@ import {
   Flashlight
 } from "phosphor-react";
 import { fetchBookMetadata, getOpenLibraryCoverUrl } from "../utils/bookApi";
+import { RATE_LIMITED_SHORT_MESSAGE, isCatalogRateLimited } from "../services/catalogApi";
 import type { ScannedBook } from "../types/bulkAdd";
 import { cleanISBN } from '../utils/searchHelpers';
 import { getCameraErrorMessage } from '../utils/camera';
@@ -241,7 +242,25 @@ export default function ISBNScanner({ mode = 'single', onDetected, onBulkScanCom
     showScanFeedback('success', 'Livre ajouté à la sélection !');
 
     // Charger les métadonnées
-    const metadata = await fetchBookMetadata(isbn);
+    let metadata: Awaited<ReturnType<typeof fetchBookMetadata>>;
+    try {
+      metadata = await fetchBookMetadata(isbn);
+    } catch (error) {
+      const limited = isCatalogRateLimited(error);
+      showScanFeedback('error', limited ? 'Limite de recherches atteinte' : 'Recherche indisponible');
+      setScannedBooks(prev =>
+        prev.map(book =>
+          book.isbn === isbn
+            ? {
+                ...book,
+                isLoading: false,
+                error: limited ? RATE_LIMITED_SHORT_MESSAGE : 'Erreur de chargement',
+              }
+            : book
+        )
+      );
+      return;
+    }
 
     if (!metadata) {
       // Livre non trouvé

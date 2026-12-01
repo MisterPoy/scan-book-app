@@ -439,6 +439,8 @@ export default function ShelfImportModal({
       const candidates = await searchShelfCatalogCandidates(
         title,
         row.queryAuthor.trim() || null,
+        row.detection.volume || null,
+        row.detection.publisher || null,
       );
       const candidate = candidates[0];
       const duplicateReason = candidate
@@ -777,6 +779,13 @@ export default function ShelfImportModal({
                               <p className="mt-0.5 text-sm text-gray-600">
                                 Lu sur le dos : « {row.detection.visibleText || "texte illisible"} »
                               </p>
+                              {(row.detection.volume || row.detection.publisher) && (
+                                <p className="mt-0.5 text-xs text-gray-500">
+                                  {row.detection.volume ? `Tome/volume : ${row.detection.volume}` : ""}
+                                  {row.detection.volume && row.detection.publisher ? " · " : ""}
+                                  {row.detection.publisher ? `Éditeur : ${row.detection.publisher}` : ""}
+                                </p>
+                              )}
                             </div>
                             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${presentation.className}`}>
                               {presentation.label}

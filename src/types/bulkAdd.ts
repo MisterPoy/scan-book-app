@@ -41,4 +41,7 @@ export interface BookMetadata {
   pageCount?: number;
   thumbnail?: string;
   categories?: string[];
+  sources?: string[];
+  coverSource?: string;
+  coverRetrievedAt?: string;
 }

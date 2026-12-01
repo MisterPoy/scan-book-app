@@ -11,16 +11,15 @@
 - **Type** : Application React + TypeScript + Vite + PWA
 - **Base de données** : Firebase Firestore
 - **Authentification** : Firebase Auth
-- **Stockage** : Firebase Storage (pour images)
+- **Stockage** : aucun (forfait Spark ; couvertures compressées dans Firestore)
+- **Serveur** : fonctions Vercel `api/catalog/search.ts` et `api/admin/shelf-scan.ts`
 - **Styling** : TailwindCSS
 
-### Backlog de Référence
-- **Document** : `PromptBacklogModif.pdf` contient toutes les tâches prioritaires
-- **Phases** :
-  1. **Critique** (T1-T4) : PWA, sécurité, images
-  2. **UX/Perf** (T5-T10) : cache, lazy loading, accessibilité
-  3. **Identité** (T11) : remplacement émojis → Phosphor Icons
-  4. **Documentation** (T12) : README complet
+### Reprise et priorités
+- **Reprise** : `REPRISE.md` (adresses, commandes, variables, déploiement)
+- **Priorités** : dernier audit `docs/AUDIT_2026-12-01.md`, section « Ordre conseillé »
+- Projet GregDev rattaché au Cerveau (`I:\MrPoyDocs\ProjetsDevPerso\Cerveau`) :
+  ajouter aussi une ligne dans `Cerveau/journal.md` après chaque intervention
 
 ### Commandes Importantes
 - Build : `npm run build`

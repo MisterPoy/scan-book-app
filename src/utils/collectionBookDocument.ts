@@ -21,6 +21,9 @@ export interface CollectionBookSource {
   genre?: string;
   tags?: string[];
   categories?: string[];
+  metadataSources?: string[];
+  coverSource?: string;
+  coverRetrievedAt?: string;
   personalNote?: string;
   notes?: string;
 }
@@ -63,6 +66,9 @@ export function createCollectionBookDocument(
     genre: source.genre,
     tags: source.tags,
     categories: source.categories,
+    metadataSources: source.metadataSources,
+    coverSource: source.coverSource,
+    coverRetrievedAt: source.coverRetrievedAt,
     personalNote: source.personalNote,
     notes: source.notes,
     libraries: options.libraries,

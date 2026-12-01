@@ -23,6 +23,35 @@ describe('search ranking', () => {
     expect(score).toBeGreaterThanOrEqual(120);
   });
 
+  it('compte chaque mot de la recherche, titre et auteur', () => {
+    const results = deduplicateAndRankBooks(
+      [
+        { title: 'Children of Dune', authors: ['Frank Herbert'], language: 'en', imageLinks: { thumbnail: 'x' } },
+        { title: 'Dune', authors: ['Frank Herbert'], language: 'fre', imageLinks: { thumbnail: 'y' } },
+        { title: 'Dune ; [suivi de] Le messie de Dune', authors: ['Frank Herbert'], language: 'fre' },
+      ],
+      'Dune Herbert',
+    );
+
+    expect(results.map((book) => book.title)).toEqual([
+      'Dune',
+      'Dune ; [suivi de] Le messie de Dune',
+      'Children of Dune',
+    ]);
+  });
+
+  it("place l'œuvre avant un volume partiel du même auteur", () => {
+    const results = deduplicateAndRankBooks(
+      [
+        { title: 'Marius', authors: ['Victor Hugo'], language: 'fre', imageLinks: { thumbnail: 'x' } },
+        { title: 'Les Misérables', authors: ['Victor Hugo'], language: 'fre', imageLinks: { thumbnail: 'y' } },
+      ],
+      'Les Misérables Hugo',
+    );
+
+    expect(results[0]?.title).toBe('Les Misérables');
+  });
+
   it('keeps only the richest duplicate edition', () => {
     const results = deduplicateAndRankBooks(
       [

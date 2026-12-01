@@ -89,8 +89,9 @@ sécurité principale.
 - la suppression de compte efface les collections connues, le profil, les
   consentements, les anciens historiques puis le compte Auth ;
 - Vercel Analytics n'est chargé qu'après consentement ;
-- Google Books et OpenLibrary reçoivent les informations techniques normales
-  des requêtes effectuées par le navigateur.
+- les recherches bibliographiques passent par une fonction Vercel authentifiée ;
+  BnF, Google Books et Open Library reçoivent les critères nécessaires, mais
+  jamais le jeton Firebase ni l'identité de l'utilisateur ;
 - les photos d'étagère sont recompressées sans métadonnées dans le navigateur,
   transmises ponctuellement à OpenAI via Vercel et ne sont pas enregistrées
   dans Firestore.

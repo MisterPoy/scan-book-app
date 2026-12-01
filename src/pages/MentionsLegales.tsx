@@ -83,7 +83,8 @@ export default function MentionsLegales() {
             <div className="pl-8 space-y-2">
               <p>Kodeks est fourni "tel quel" sans garantie d'aucune sorte.</p>
               <p>L'éditeur ne peut être tenu responsable des dommages directs ou indirects résultant de l'utilisation de cette application.</p>
-              <p>Les informations sur les livres proviennent de l'API Google Books et peuvent contenir des erreurs ou être incomplètes.</p>
+              <p>Les informations sur les livres peuvent provenir de la Bibliothèque nationale de France, de Google Books et d'Open Library. Elles peuvent contenir des erreurs ou être incomplètes.</p>
+              <p>Les vignettes signalées « Couverture BnF » proviennent de la Bibliothèque nationale de France ; leur date de récupération est affichée avec la source.</p>
             </div>
           </section>
 

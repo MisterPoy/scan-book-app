@@ -1,66 +1,37 @@
 import type { BookMetadata, ScannedBook } from '../types/bulkAdd';
 import type { Firestore } from 'firebase/firestore';
-import { fetchGoogleBooks } from './googleBooks';
-
-/**
- * Force une URL d'image à utiliser HTTPS au lieu de HTTP
- * Évite les erreurs Mixed Content dans les applications HTTPS
- */
-function forceHttps(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  return url.replace(/^http:\/\//i, 'https://');
-}
+import {
+  RATE_LIMITED_SHORT_MESSAGE,
+  isCatalogRateLimited,
+  searchCatalog,
+} from '../services/catalogApi';
 
 /**
  * Récupère les métadonnées d'un livre via son ISBN
- * Utilise Google Books API en priorité, puis OpenLibrary en fallback
+ * Utilise le moteur de catalogue commun (BnF, Google Books et Open Library).
  */
 export async function fetchBookMetadata(isbn: string): Promise<BookMetadata | null> {
   try {
-    // 1. Essayer Google Books en premier
-    const googleRes = await fetchGoogleBooks(`isbn:${isbn}`);
-    const googleData = await googleRes.json();
-
-    if (googleData.items && googleData.items.length > 0) {
-      const volumeInfo = googleData.items[0].volumeInfo;
-      return {
-        title: volumeInfo.title || 'Titre inconnu',
-        authors: volumeInfo.authors || [],
-        publisher: volumeInfo.publisher,
-        publishedDate: volumeInfo.publishedDate,
-        description: volumeInfo.description,
-        pageCount: volumeInfo.pageCount,
-        thumbnail: forceHttps(volumeInfo.imageLinks?.thumbnail),
-        categories: volumeInfo.categories,
-      };
-    }
-
-    // 2. Fallback OpenLibrary
-    const openLibRes = await fetch(
-      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`
-    );
-    const openLibData = await openLibRes.json();
-    const bookData = openLibData[`ISBN:${isbn}`];
-
-    if (bookData) {
-      return {
-        title: bookData.title || 'Titre inconnu',
-        authors: bookData.authors?.map((a: { name: string }) => a.name) || [],
-        publisher: bookData.publishers?.[0]?.name,
-        publishedDate: bookData.publish_date,
-        description: bookData.notes || bookData.subtitle,
-        pageCount: bookData.number_of_pages,
-        thumbnail: forceHttps(bookData.cover?.medium || bookData.cover?.small),
-        categories: bookData.subjects
-          ?.map((subject: { name?: string } | string) =>
-            typeof subject === "string" ? subject : subject.name,
-          )
-          .filter((subject: string | undefined): subject is string => Boolean(subject)),
-      };
-    }
-
-    return null;
+    const result = await searchCatalog({ mode: "isbn", isbn });
+    const book = result.books.find((candidate) => candidate.isbn === isbn) || result.books[0];
+    if (!book) return null;
+    return {
+      title: book.title,
+      authors: book.authors,
+      publisher: book.publisher,
+      publishedDate: book.publishedDate,
+      description: book.description,
+      pageCount: book.pageCount,
+      thumbnail: book.thumbnail,
+      categories: book.categories,
+      sources: book.sources,
+      coverSource: book.coverSource,
+      coverRetrievedAt: book.coverRetrievedAt,
+    };
   } catch (error) {
+    // La limite d'usage doit être expliquée à l'utilisateur, pas confondue
+    // avec un livre introuvable : l'appelant affiche le message adapté.
+    if (isCatalogRateLimited(error)) throw error;
     console.error(`Erreur fetch métadonnées ISBN ${isbn}:`, error);
     return null;
   }
@@ -95,11 +66,11 @@ export async function fetchMultipleBooks(isbns: string[]): Promise<ScannedBook[]
           error: 'Livre introuvable',
         };
       }
-    } catch {
+    } catch (error) {
       return {
         isbn,
         isLoading: false,
-        error: 'Erreur de chargement',
+        error: isCatalogRateLimited(error) ? RATE_LIMITED_SHORT_MESSAGE : 'Erreur de chargement',
       };
     }
   });
@@ -175,6 +146,10 @@ export async function bulkAddBooks(
       if (metadata.categories && metadata.categories.length > 0) {
         bookData.categories = metadata.categories;
       }
+      if (metadata.thumbnail) bookData.customCoverUrl = metadata.thumbnail;
+      if (metadata.sources?.length) bookData.metadataSources = metadata.sources;
+      if (metadata.coverSource) bookData.coverSource = metadata.coverSource;
+      if (metadata.coverRetrievedAt) bookData.coverRetrievedAt = metadata.coverRetrievedAt;
       if (personalNotes?.[isbn]) bookData.notes = personalNotes[isbn];
       if (selectedLibraries && selectedLibraries.length > 0) bookData.libraries = selectedLibraries;
 
@@ -194,7 +169,10 @@ export async function bulkAddBooks(
       }
     } catch (error) {
       console.error(`Erreur lors du traitement de l'ISBN ${isbn}:`, error);
-      errors.push({ isbn, error: 'Erreur de traitement' });
+      errors.push({
+        isbn,
+        error: isCatalogRateLimited(error) ? RATE_LIMITED_SHORT_MESSAGE : 'Erreur de traitement',
+      });
     }
   }
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { ShelfDetectedBook } from "../types/shelfImport";
-import { buildGoogleBooksUrl } from "./googleBooks";
 import {
   deduplicateShelfDetections,
   getShelfDuplicateReason,
@@ -9,14 +8,23 @@ import {
 } from "./shelfCatalog";
 
 describe("shelfCatalog", () => {
-  it("associe la clé configurée aux recherches Google Books", () => {
-    const url = new URL(
-      buildGoogleBooksUrl("intitle:Dune inauthor:Frank Herbert", 10, "AIza-test-key"),
+  it("privilégie le bon tome lorsqu'un numéro est visible", () => {
+    const correct = scoreShelfCandidate(
+      "Phantom busters",
+      null,
+      { title: "Phantom busters. 5", authors: [], publisher: "Ki-oon" },
+      "5",
+      "Ki-oon",
+    );
+    const wrong = scoreShelfCandidate(
+      "Phantom busters",
+      null,
+      { title: "Phantom busters. 4", authors: [], publisher: "Ki-oon" },
+      "5",
+      "Ki-oon",
     );
 
-    expect(url.searchParams.get("q")).toBe("intitle:Dune inauthor:Frank Herbert");
-    expect(url.searchParams.get("maxResults")).toBe("10");
-    expect(url.searchParams.get("key")).toBe("AIza-test-key");
+    expect(correct).toBeGreaterThan(wrong);
   });
 
   it("normalise les accents et la ponctuation pour comparer les livres", () => {

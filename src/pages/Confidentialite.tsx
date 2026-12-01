@@ -98,7 +98,7 @@ export default function Confidentialite() {
               <p><strong>Base de données :</strong> Firebase Firestore (Google Cloud Platform)</p>
               <p><strong>Authentification :</strong> Firebase Authentication</p>
               <p><strong>Frontend et statistiques optionnelles :</strong> Vercel</p>
-              <p><strong>Métadonnées de livres :</strong> Google Books et OpenLibrary</p>
+              <p><strong>Métadonnées de livres :</strong> Bibliothèque nationale de France, Google Books et Open Library, via une fonction serveur Vercel authentifiée</p>
               <p><strong>Analyse d'étagère réservée à l'administrateur :</strong> OpenAI, via une fonction serveur Vercel</p>
 
               <div className="mt-4 space-y-2">
@@ -171,7 +171,7 @@ export default function Confidentialite() {
               <p className="font-semibold">Nous ne partageons JAMAIS vos données personnelles avec des tiers à des fins commerciales.</p>
               <p className="mt-2">Les seules données partagées sont :</p>
               <ul className="list-disc list-inside space-y-1">
-                <li>Requêtes directes depuis votre navigateur vers Google Books et OpenLibrary pour rechercher les métadonnées et couvertures ; ces services reçoivent donc les informations techniques habituelles d’une requête web, notamment l’adresse IP.</li>
+                <li>Les critères de recherche bibliographique sont transmis par Vercel à la BnF, Google Books et Open Library sans votre jeton Firebase ni votre identité. Le chargement d'une couverture depuis le service retenu reste une requête web directe et lui transmet donc les informations techniques habituelles, notamment l'adresse IP.</li>
                 <li>Lorsque l'administrateur lance volontairement un import d'étagère, les photos sélectionnées sont recompressées sans métadonnées puis transmises à OpenAI par une fonction Vercel protégée. Elles servent uniquement à extraire une liste de livres, ne sont pas enregistrées dans Firestore et les réponses API ne sont pas conservées par Kodeks.</li>
                 <li>Base de données et authentification via Firebase, ainsi que l’hébergement frontend via Vercel.</li>
               </ul>

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { fetchGoogleBooks } from '../utils/googleBooks';
+import { fetchBookMetadata } from '../utils/bookApi';
 
 interface UseImageRecoveryOptions {
   isbn?: string;
@@ -68,11 +68,11 @@ export function useImageRecovery({
 
       // Tentative 3 : Re-fetch Google Books API (nouveau fetch)
       if (retryAttempts === 2) {
-        const newGoogleUrl = await fetchGoogleBookscover(isbn);
-        if (newGoogleUrl) {
-          const canLoad = await testImageLoad(newGoogleUrl);
+        const recoveredUrl = await fetchCatalogCover(isbn);
+        if (recoveredUrl) {
+          const canLoad = await testImageLoad(recoveredUrl);
           if (canLoad) {
-            setCurrentSrc(newGoogleUrl);
+            setCurrentSrc(recoveredUrl);
             setIsLoading(false);
             return;
           }
@@ -123,25 +123,14 @@ function testImageLoad(url: string): Promise<boolean> {
 }
 
 /**
- * Tente de récupérer une nouvelle URL de couverture depuis Google Books API
+ * Tente de récupérer une nouvelle URL via le moteur de catalogue commun.
  */
-async function fetchGoogleBookscover(isbn: string): Promise<string | null> {
+async function fetchCatalogCover(isbn: string): Promise<string | null> {
   try {
-    const response = await fetchGoogleBooks(`isbn:${isbn}`);
-
-    if (!response.ok) return null;
-
-    const data = await response.json();
-
-    if (data.items && data.items.length > 0) {
-      const thumbnail = data.items[0].volumeInfo?.imageLinks?.thumbnail;
-      // Forcer HTTPS pour éviter Mixed Content warnings
-      return thumbnail ? thumbnail.replace(/^http:\/\//i, 'https://') : null;
-    }
-
-    return null;
+    const metadata = await fetchBookMetadata(isbn);
+    return metadata?.thumbnail || null;
   } catch {
-    console.debug('[fetchGoogleBookscover] Échec fetch pour ISBN:', isbn);
+    console.debug('[fetchCatalogCover] Échec fetch pour ISBN:', isbn);
     return null;
   }
 }

@@ -4,31 +4,7 @@ import type {
   ShelfDetectedBook,
   ShelfReviewBook,
 } from "../types/shelfImport";
-import { fetchGoogleBooks } from "./googleBooks";
-
-interface GoogleVolumeInfo {
-  title?: string;
-  authors?: string[];
-  publisher?: string;
-  publishedDate?: string;
-  description?: string;
-  pageCount?: number;
-  categories?: string[];
-  imageLinks?: { thumbnail?: string };
-  industryIdentifiers?: Array<{ type: string; identifier: string }>;
-}
-
-interface OpenLibraryDocument {
-  key: string;
-  title?: string;
-  author_name?: string[];
-  publisher?: string[];
-  first_publish_year?: number;
-  isbn?: string[];
-  cover_i?: number;
-  number_of_pages_median?: number;
-  subject?: string[];
-}
+import { searchCatalog } from "../services/catalogApi";
 
 function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => globalThis.setTimeout(resolve, milliseconds));
@@ -58,7 +34,9 @@ function tokenSimilarity(left: string, right: string): number {
 export function scoreShelfCandidate(
   detectedTitle: string,
   detectedAuthor: string | null,
-  candidate: Pick<ShelfCatalogCandidate, "title" | "authors">,
+  candidate: Pick<ShelfCatalogCandidate, "title" | "authors" | "publisher">,
+  detectedVolume: string | null = null,
+  detectedPublisher: string | null = null,
 ): number {
   const normalizedDetectedTitle = normalizeShelfText(detectedTitle);
   const normalizedCandidateTitle = normalizeShelfText(candidate.title);
@@ -76,110 +54,54 @@ export function scoreShelfCandidate(
     ? Math.max(...candidate.authors.map((author) => tokenSimilarity(detectedAuthor, author)), 0)
     : 0.65;
 
-  return Math.round((titleScore * 0.76 + authorScore * 0.24) * 100) / 100;
-}
+  const normalizedVolume = normalizeShelfText(detectedVolume);
+  const volumeTokens: string[] = normalizedVolume.match(/\b(?:\d+|[ivxlcdm]+)\b/g) || [];
+  const candidateTitle = normalizeShelfText(candidate.title);
+  const candidateNumbers: string[] = candidateTitle.match(/\b(?:\d+|[ivxlcdm]+)\b/g) || [];
+  const volumeScore = volumeTokens.length === 0
+    ? 1
+    : volumeTokens.some((token) => candidateNumbers.includes(token))
+      ? 1
+      : candidateNumbers.length > 0
+        ? 0
+        : 0.4;
+  const publisherScore = detectedPublisher
+    ? tokenSimilarity(detectedPublisher, candidate.publisher || "")
+    : 1;
 
-function selectIsbn(identifiers: Array<{ type: string; identifier: string }> = []): string | null {
-  return (
-    identifiers.find((identifier) => identifier.type === "ISBN_13")?.identifier ||
-    identifiers.find((identifier) => identifier.type === "ISBN_10")?.identifier ||
-    null
-  );
-}
-
-function forceHttps(url: string | undefined): string | undefined {
-  return url?.replace(/^http:\/\//i, "https://");
-}
-
-async function searchGoogleBooks(
-  title: string,
-  author: string | null,
-): Promise<ShelfCatalogCandidate[]> {
-  const query = [`intitle:${title}`, author ? `inauthor:${author}` : ""]
-    .filter(Boolean)
-    .join(" ");
-  const response = await fetchGoogleBooks(query, 10);
-  if (!response.ok) throw new Error("Google Books indisponible");
-  const data = (await response.json()) as {
-    items?: Array<{ id: string; volumeInfo?: GoogleVolumeInfo }>;
-  };
-
-  return (data.items || []).flatMap((item) => {
-    const info = item.volumeInfo;
-    const isbn = selectIsbn(info?.industryIdentifiers);
-    if (!info?.title || !isbn) return [];
-    const candidate: ShelfCatalogCandidate = {
-      isbn,
-      title: info.title,
-      authors: info.authors || [],
-      publisher: info.publisher,
-      publishedDate: info.publishedDate,
-      description: info.description,
-      pageCount: info.pageCount,
-      thumbnail: forceHttps(info.imageLinks?.thumbnail),
-      categories: info.categories,
-      source: "Google Books",
-      score: 0,
-    };
-    return [candidate];
-  });
-}
-
-async function searchOpenLibrary(
-  title: string,
-  author: string | null,
-): Promise<ShelfCatalogCandidate[]> {
-  const params = new URLSearchParams({ title, limit: "10" });
-  if (author) params.set("author", author);
-  const response = await fetch(`https://openlibrary.org/search.json?${params.toString()}`);
-  if (!response.ok) throw new Error("OpenLibrary indisponible");
-  const data = (await response.json()) as { docs?: OpenLibraryDocument[] };
-
-  return (data.docs || []).flatMap((document) => {
-    const isbn = document.isbn?.find((value) => value.length === 13) || document.isbn?.[0];
-    if (!document.title || !isbn) return [];
-    return [
-      {
-        isbn,
-        title: document.title,
-        authors: document.author_name || [],
-        publisher: document.publisher?.[0],
-        publishedDate: document.first_publish_year?.toString(),
-        pageCount: document.number_of_pages_median,
-        thumbnail: document.cover_i
-          ? `https://covers.openlibrary.org/b/id/${document.cover_i}-M.jpg`
-          : undefined,
-        categories: document.subject?.slice(0, 12),
-        source: "Open Library" as const,
-        score: 0,
-      },
-    ];
-  });
+  return Math.round(
+    (titleScore * 0.62 + authorScore * 0.2 + volumeScore * 0.14 + publisherScore * 0.04) * 100,
+  ) / 100;
 }
 
 export async function searchShelfCatalogCandidates(
   title: string,
   author: string | null,
+  volume: string | null = null,
+  publisher: string | null = null,
 ): Promise<ShelfCatalogCandidate[]> {
-  const searches = await Promise.allSettled([
-    searchGoogleBooks(title, author),
-    searchOpenLibrary(title, author),
-  ]);
-  const merged = new Map<string, ShelfCatalogCandidate>();
-
-  searches.forEach((result) => {
-    if (result.status !== "fulfilled") return;
-    result.value.forEach((candidate) => {
-      const scored = {
-        ...candidate,
-        score: scoreShelfCandidate(title, author, candidate),
-      };
-      const previous = merged.get(candidate.isbn);
-      if (!previous || scored.score > previous.score) merged.set(candidate.isbn, scored);
-    });
+  const result = await searchCatalog({
+    mode: "shelf",
+    title,
+    author,
+    volume,
+    publisher,
+    limit: 10,
   });
-
-  return [...merged.values()]
+  return result.books
+    .map((book): ShelfCatalogCandidate => ({
+      isbn: book.isbn,
+      title: book.title,
+      authors: book.authors,
+      publisher: book.publisher,
+      publishedDate: book.publishedDate,
+      description: book.description,
+      pageCount: book.pageCount,
+      thumbnail: book.thumbnail,
+      categories: book.categories,
+      source: book.sources.join(" + "),
+      score: scoreShelfCandidate(title, author, book, volume, publisher),
+    }))
     .filter((candidate) => candidate.score >= 0.35)
     .sort((left, right) => right.score - left.score)
     .slice(0, 5);
@@ -277,7 +199,12 @@ export async function buildShelfReviewBooks(
       };
     }
 
-    const candidates = await searchShelfCatalogCandidates(detection.title, detection.author);
+    const candidates = await searchShelfCatalogCandidates(
+      detection.title,
+      detection.author,
+      detection.volume || null,
+      detection.publisher || null,
+    );
     const selectedCandidate = candidates[0];
     if (!selectedCandidate) {
       return {
