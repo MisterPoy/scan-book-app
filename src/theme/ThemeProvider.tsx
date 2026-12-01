@@ -46,7 +46,7 @@ function applyTheme(theme: ResolvedTheme) {
   const themeColor = document.querySelector<HTMLMetaElement>(
     'meta[name="theme-color"]',
   );
-  themeColor?.setAttribute("content", theme === "dark" ? "#0B1120" : "#3B82F6");
+  themeColor?.setAttribute("content", theme === "dark" ? "#0f0f0e" : "#f3f0e8");
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

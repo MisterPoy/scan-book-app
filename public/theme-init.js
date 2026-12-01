@@ -9,7 +9,7 @@
     document.documentElement.style.colorScheme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
-      theme === "dark" ? "#0B1120" : "#3B82F6",
+      theme === "dark" ? "#0f0f0e" : "#f3f0e8",
     );
   } catch {
     document.documentElement.dataset.theme = "light";

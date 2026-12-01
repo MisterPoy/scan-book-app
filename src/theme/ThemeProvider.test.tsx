@@ -73,7 +73,7 @@ describe("ThemeProvider", () => {
     expect(window.localStorage.getItem(themeStorageKey)).toBe("dark");
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
       "content",
-      "#0B1120",
+      "#0f0f0e",
     );
   });
 

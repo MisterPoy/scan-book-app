@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kodeks — identité visuelle (phase 0, version 2)</title>
+<title>Kodeks — identité visuelle (phase 0, version 3)</title>
 <!-- Page autonome : polices (licence OFL) et couvertures de démonstration (Open Library) intégrées.
      Sources dans assets/. Dans l'app, les polices seront servies par le site (@fontsource). -->
 <style>
-  @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url(@@FONT:instrument-serif@@) format("woff2"); }
-  @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url(@@FONT:instrument-serif-italic@@) format("woff2"); }
-  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(@@FONT:inter-latin@@) format("woff2"); }
+  @font-face { font-family: "Gloock"; font-weight: 400; font-display: swap; src: url(@@FONT:gloock@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(@@FONT:literata@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: italic; font-weight: 400; font-display: swap; src: url(@@FONT:literata-italic@@) format("woff2"); }
+  @font-face { font-family: "Albert Sans"; font-weight: 400 700; font-display: swap; src: url(@@FONT:albert-sans@@) format("woff2"); }
   :root {
-    --serif: "Instrument Serif", "Times New Roman", serif;
-    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Gloock", Georgia, serif;          /* titres */
+    --text: "Literata", Georgia, serif;         /* texte, chiffres, italiques */
+    --sans: "Albert Sans", system-ui, sans-serif; /* boutons, étiquettes */
     --r-s: 6px; --r-m: 10px; --r-l: 14px;
     --ease: cubic-bezier(.2, .7, .2, 1);
   }
@@ -56,7 +58,8 @@
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.6 var(--text); -webkit-font-smoothing: antialiased; }
+  .btn, .chip, .ghost, .seg button, .back, .tag, .field, .search input, .facts dt, .stats span, .progress small, .tab, label.lbl, .help, .err-msg, figcaption, table.cx, .tile .a, .phone-cap { font-family: var(--sans); }
   button, input { font: inherit; color: inherit; }
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; border-radius: 4px; }
@@ -85,7 +88,7 @@
   section { padding-top: 64px; }
   .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 0 16px; padding-bottom: 20px; margin-bottom: 28px; border-bottom: 1px solid var(--rule); }
   @media (min-width: 900px) { .sec-head { grid-template-columns: 96px 1fr 1fr; align-items: end; } }
-  .sec-no { font: italic 400 44px/1 var(--serif); color: var(--action); }
+  .sec-no { font: italic 400 44px/1 var(--text); color: var(--action); }
   .sec-head h2 { font: 400 40px/1 var(--serif); letter-spacing: -.02em; margin: 0; align-self: end; }
   .sec-head p { grid-column: 1 / -1; margin: 12px 0 0; color: var(--ink-2); max-width: 60ch; }
   @media (min-width: 900px) { .sec-head p { grid-column: auto; margin: 0; } }
@@ -111,7 +114,7 @@
   .kicker { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
   .stats { display: flex; gap: 18px; margin: 14px 0 22px; padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
   .stats div { display: grid; gap: 2px; }
-  .stats b { font: 400 28px/1 var(--serif); }
+  .stats b { font: 500 26px/1 var(--text); font-variant-numeric: lining-nums; }
   .stats span { font-size: 12px; color: var(--ink-2); }
   .block-title { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px; }
   .block-title h3 { font: 600 15px/1.2 var(--sans); margin: 0; }
@@ -166,9 +169,9 @@
   .facts { margin: 20px 0 0; border-top: 1px solid var(--ink); }
   .facts div { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
   .facts dt { color: var(--ink-3); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; align-self: center; }
-  .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
-  .summary { font: 400 19px/1.45 var(--serif); color: var(--ink); margin: 20px 0 6px; }
-  .summary::first-letter { font-size: 3.1em; float: left; line-height: .82; padding: 4px 6px 0 0; color: var(--action); }
+  .facts dd { margin: 0; font-variant-numeric: tabular-nums lining-nums; }
+  .summary { font: 400 16px/1.6 var(--text); color: var(--ink); margin: 20px 0 6px; }
+  .summary::first-letter { font-family: var(--serif); font-size: 3.4em; float: left; line-height: .82; padding: 4px 6px 0 0; color: var(--action); }
   .sticky-cta { display: grid; gap: 4px; padding: 12px 18px 18px; border-top: 1px solid var(--rule); background: var(--surface); }
 
   /* ——— Boutons ——— */
@@ -199,7 +202,7 @@
   .t-encours { background: var(--action-soft); color: var(--action-ink); }
   .t-lu { background: var(--ink); color: var(--paper); }
   .t-abandon { color: var(--ink-3); background: color-mix(in srgb, var(--ink) 6%, transparent); text-decoration: line-through; text-decoration-thickness: 1px; }
-  .vol { font: italic 400 16px/1 var(--serif); }
+  .vol { font: italic 400 16px/1 var(--text); }
   .series { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--ink-2); }
   .series .vol { color: var(--action-ink); font-size: 18px; }
 
@@ -209,12 +212,12 @@
   .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(90deg, rgb(0 0 0 / 22%) 0, rgb(255 255 255 / 18%) 2.5%, rgb(0 0 0 / 0) 7%, rgb(0 0 0 / 0) 94%, rgb(0 0 0 / 10%) 100%); }
-  .cover .badge { position: absolute; right: 5px; bottom: 5px; z-index: 1; height: 20px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--paper); color: var(--ink); font: italic 400 14px/20px var(--serif); text-align: center; box-shadow: var(--shadow-s); }
+  .cover .badge { position: absolute; right: 5px; bottom: 5px; z-index: 1; height: 20px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--paper); color: var(--ink); font: italic 400 14px/20px var(--text); text-align: center; box-shadow: var(--shadow-s); }
   .gen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14% 11% 11% 15%; }
   .gen .ga { font: 600 clamp(6px, 1.9cqw + 4px, 10px)/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
   .gen hr { border: 0; border-top: 1px solid currentColor; opacity: .5; margin: 8% 0; width: 30%; }
   .gen .gt { font: 400 clamp(13px, 6cqw + 6px, 30px)/.98 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
-  .gen .gv { margin-top: auto; font: italic 400 clamp(18px, 12cqw, 54px)/.9 var(--serif); }
+  .gen .gv { margin-top: auto; font: italic 400 clamp(18px, 12cqw, 54px)/.9 var(--text); }
   .cover { container-type: inline-size; }
 
   /* ——— Planche des fondations ——— */
@@ -276,11 +279,28 @@
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 6.5c3-1.5 6-1.5 9 0V19c-3-1.5-6-1.5-9 0zM21 6.5c-3-1.5-6-1.5-9 0V19c3-1.5 6-1.5 9 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <!-- Logo : un K d'imprimerie et un signet (ruban marque-page) rouge -->
-  <symbol id="logo" viewBox="0 0 40 40">
-    <rect width="40" height="40" rx="9" style="fill:var(--ink)"/>
-    <text x="6" y="31" style="fill:var(--paper);font:400 29px 'Instrument Serif',serif">K</text>
-    <path d="M28.5 0h6v14.5l-3-3l-3 3z" style="fill:var(--action)"/>
+  <!-- Pictogramme Kodeks (trois livres sur l'étagère), détails couleur --cut -->
+  <symbol id="picto" viewBox="0 0 440 440">
+    <rect x="58" y="92" width="72" height="266" rx="12" fill="currentColor"/>
+    <rect x="65" y="150" width="58" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="65" y="308" width="58" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="150" y="44" width="82" height="314" rx="12" fill="currentColor"/>
+    <rect x="158" y="86" width="66" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="158" y="112" width="66" height="10" rx="5" style="fill:var(--cut)"/>
+    <rect x="166" y="278" width="50" height="28" rx="9" style="fill:var(--cut)"/>
+    <g transform="rotate(-14 325 215)">
+      <rect x="289" y="82" width="72" height="266" rx="12" fill="currentColor"/>
+      <rect x="297" y="116" width="56" height="10" rx="5" style="fill:var(--cut)"/>
+      <rect x="297" y="140" width="56" height="10" rx="5" style="fill:var(--cut)"/>
+      <rect x="302" y="294" width="46" height="28" rx="9" style="fill:var(--cut)"/>
+    </g>
+    <rect x="18" y="372" width="404" height="28" rx="14" fill="currentColor"/>
+  </symbol>
+  <!-- Logo validé : pictogramme à 76 %, carré arrondi 21 %, signet rouge -->
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="21" style="fill:var(--ink)"/>
+    <svg x="12" y="11.6" width="76" height="76" viewBox="0 0 440 440" style="color:var(--paper);--cut:var(--ink)"><use href="#picto"/></svg>
+    <path d="M77.5 0h8.5v20l-4.25-4L77.5 20z" style="fill:var(--action)"/>
   </symbol>
 </svg>
 
@@ -290,7 +310,7 @@
       <svg class="mark" width="32" height="32"><use href="#logo"/></svg>
       <span class="wordmark">Kodeks</span>
     </a>
-    <span class="folio-label">Identité visuelle · v2</span>
+    <span class="folio-label">Identité visuelle · v3</span>
     <div class="seg" role="group" aria-label="Thème">
       <button type="button" data-set="light" aria-pressed="true"><svg width="16" height="16"><use href="#i-sun"/></svg>Clair</button>
       <button type="button" data-set="dark" aria-pressed="false"><svg width="16" height="16"><use href="#i-moon"/></svg>Sombre</button>
@@ -436,14 +456,14 @@
 
   <!-- 03 — Typographie -->
   <section>
-    <div class="sec-head"><span class="sec-no">03</span><h2>Typographie</h2><p>Instrument Serif pour les titres : une antique de livre, dessinée aujourd'hui. Inter pour tout le reste : nette et lisible en petit. Deux polices gratuites, hébergées avec le site.</p></div>
+    <div class="sec-head"><span class="sec-no">03</span><h2>Typographie</h2><p>Gloock pour les titres, très contrastée, façon magazine littéraire. Literata pour le texte et les chiffres : dessinée pour lire des livres sur écran. Albert Sans pour les boutons et les étiquettes. Trois polices gratuites, hébergées avec le site.</p></div>
     <div class="board"><div>
-      <div class="type-row"><span class="type-meta">Titre de page · Instrument Serif 40</span><span style="font:400 40px/1 var(--serif);letter-spacing:-.02em">Ma bibliothèque</span></div>
-      <div class="type-row"><span class="type-meta">Titre de livre · Instrument Serif 24</span><span style="font:400 24px/1.1 var(--serif)">Le Petit Prince</span></div>
-      <div class="type-row"><span class="type-meta">Repère · Inter 600 11, capitales espacées</span><span class="kicker" style="color:var(--ink-2)">En cours de lecture</span></div>
-      <div class="type-row"><span class="type-meta">Texte · Inter 400 15</span><span>Antoine de Saint-Exupéry, Gallimard, 1999, 96 pages.</span></div>
-      <div class="type-row"><span class="type-meta">Résumé · Instrument Serif 19, lettrine rouge</span><p class="summary" style="margin:6px 0 0">Un aviateur tombé en panne dans le désert du Sahara rencontre un petit garçon venu d'une autre planète.</p></div>
-      <div class="type-row"><span class="type-meta">Tome · Instrument Serif italique</span><span class="series" style="font-size:15px">One Piece <span class="vol">tome 100</span></span></div>
+      <div class="type-row"><span class="type-meta">Titre de page · Gloock 40</span><span style="font:400 40px/1 var(--serif);letter-spacing:-.02em">Ma bibliothèque</span></div>
+      <div class="type-row"><span class="type-meta">Titre de livre · Gloock 24</span><span style="font:400 24px/1.1 var(--serif)">Le Petit Prince</span></div>
+      <div class="type-row"><span class="type-meta">Repère · Albert Sans 600 11, capitales espacées</span><span class="kicker" style="color:var(--ink-2)">En cours de lecture</span></div>
+      <div class="type-row"><span class="type-meta">Texte · Literata 400 15</span><span>Antoine de Saint-Exupéry, Gallimard, 1999, 96 pages.</span></div>
+      <div class="type-row"><span class="type-meta">Résumé · Literata 16, lettrine Gloock rouge</span><p class="summary" style="margin:6px 0 0">Un aviateur tombé en panne dans le désert du Sahara rencontre un petit garçon venu d'une autre planète.</p></div>
+      <div class="type-row"><span class="type-meta">Tome · Literata italique</span><span class="series" style="font-size:15px">One Piece <span class="vol">tome 100</span></span></div>
     </div></div>
   </section>
 
@@ -525,12 +545,12 @@
 
   <!-- 06 — Logo -->
   <section>
-    <div class="sec-head"><span class="sec-no">06</span><h2>Logo</h2><p>Un K d'imprimerie et le signet rouge. Lisible jusqu'à 16 px, il s'inverse tout seul en thème sombre. Le nom « Kodeks » l'accompagne partout où il y a la place, aussi sur mobile.</p></div>
+    <div class="sec-head"><span class="sec-no">06</span><h2>Logo</h2><p>Notre pictogramme (trois livres sur l'étagère) dans un carré à arrondi moyen, avec le signet rouge. Il s'inverse tout seul en thème sombre. Le nom « Kodeks » l'accompagne partout où il y a la place, aussi sur mobile.</p></div>
     <div class="board c4">
       <div style="display:grid;place-items:center;min-height:180px"><svg class="mark" width="112" height="112"><use href="#logo"/></svg></div>
       <div style="display:grid;place-items:center"><span class="brand" style="pointer-events:none"><svg class="mark" width="40" height="40"><use href="#logo"/></svg><span class="wordmark" style="font-size:34px">Kodeks</span></span></div>
       <div style="display:flex;gap:18px;align-items:flex-end;justify-content:center"><svg class="mark" width="48" height="48"><use href="#logo"/></svg><svg class="mark" width="32" height="32"><use href="#logo"/></svg><svg class="mark" width="16" height="16"><use href="#logo"/></svg></div>
-      <div style="font-size:13px;color:var(--ink-2)">Remplace le pictogramme actuel (icône d'app, onglet, écran d'accueil du téléphone). Dans l'app, la lettre sera vectorisée pour ne pas dépendre de la police.</div>
+      <div style="font-size:13px;color:var(--ink-2)">Version validée le 01/12/2026. Servira d'icône d'app, d'onglet et d'en-tête.</div>
     </div>
   </section>
 
@@ -542,7 +562,7 @@
 
   <footer class="colophon">
     <span class="folio-label">Kodeks · maquette phase 0</span>
-    <span class="folio-label">Instrument Serif &amp; Inter · décembre 2026</span>
+    <span class="folio-label">Gloock, Literata &amp; Albert Sans · décembre 2026</span>
   </footer>
 </div>
 

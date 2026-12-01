@@ -1,0 +1,68 @@
+/*
+ * Identité Kodeks (validée le 01/12/2026, maquette docs/maquettes/phase0-identite.html).
+ * Moderne et graphique, ancrée dans le livre : papier, encre, un seul rouge
+ * « de rubrique » pour l'action, signet, filets.
+ *
+ * Les valeurs changent avec le thème (html[data-theme]) ; Tailwind les expose
+ * sous forme de classes : bg-paper, text-ink, border-rule, bg-action,
+ * font-display, font-text, font-ui, shadow-raised…
+ */
+
+:root {
+  --k-paper: #f3f0e8;
+  --k-surface: #fbfaf6;
+  --k-raised: #ffffff;
+  --k-ink: #121110;
+  --k-ink-2: #4a4640;
+  --k-ink-3: #69645b;
+  --k-rule: #dcd6ca;
+  --k-action: #c2331a;
+  --k-action-hover: #a82b15;
+  --k-on-action: #ffffff;
+  --k-action-soft: #f7e1d8;
+  --k-action-ink: #a82b15;
+  --k-danger: #9e1f1a;
+  --k-shadow-raised: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
+  --k-shadow-cover: 0 1px 1px rgb(18 17 16 / 12%), 0 8px 18px -6px rgb(18 17 16 / 35%);
+}
+
+html[data-theme="dark"] {
+  --k-paper: #0f0f0e;
+  --k-surface: #171715;
+  --k-raised: #1f1e1c;
+  --k-ink: #eeeae2;
+  --k-ink-2: #bdb7ac;
+  --k-ink-3: #959086;
+  --k-rule: #2e2c28;
+  --k-action: #ff6a47;
+  --k-action-hover: #ff8669;
+  --k-on-action: #1a0b06;
+  --k-action-soft: #3a1a12;
+  --k-action-ink: #ff8669;
+  --k-danger: #ff8a80;
+  --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
+  --k-shadow-cover: 0 1px 1px rgb(0 0 0 / 50%), 0 10px 22px -6px rgb(0 0 0 / 70%);
+}
+
+@theme inline {
+  --color-paper: var(--k-paper);
+  --color-surface: var(--k-surface);
+  --color-raised: var(--k-raised);
+  --color-ink: var(--k-ink);
+  --color-ink-2: var(--k-ink-2);
+  --color-ink-3: var(--k-ink-3);
+  --color-rule: var(--k-rule);
+  --color-action: var(--k-action);
+  --color-action-hover: var(--k-action-hover);
+  --color-on-action: var(--k-on-action);
+  --color-action-soft: var(--k-action-soft);
+  --color-action-ink: var(--k-action-ink);
+  --color-danger: var(--k-danger);
+
+  --font-display: "Gloock", Georgia, serif;
+  --font-text: "Literata Variable", Georgia, serif;
+  --font-ui: "Albert Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --shadow-raised: var(--k-shadow-raised);
+  --shadow-cover: var(--k-shadow-cover);
+}
