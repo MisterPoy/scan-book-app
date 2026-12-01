@@ -18,7 +18,7 @@ import {
 } from "../../utils/collectionView";
 import { simplifyStatus } from "../../utils/readingStatus";
 import FiltersSheet from "./FiltersSheet";
-import { compactVolumes } from "../../utils/shelfChecks";
+import { compactVolumes, isLoanOverdue } from "../../utils/shelfChecks";
 import type { OwnedBookData } from "./OwnedBook";
 
 const PAGE_SIZE = 40;
@@ -206,6 +206,7 @@ export default function CollectionPage(props: CollectionPageProps) {
   // Revenir au début de la liste quand les critères changent.
   useEffect(() => setVisible(PAGE_SIZE), [filters, query, libraryView, sort, onlyLent]);
   const lentCount = books.filter((book) => book.loan).length;
+  const overdueCount = books.filter((book) => isLoanOverdue(book.loan)).length;
 
   const inLibrary = useMemo(
     () => (libraryView ? books.filter((book) => book.libraries?.includes(libraryView)) : books),
@@ -369,6 +370,7 @@ export default function CollectionPage(props: CollectionPageProps) {
           <ChipButton selected={onlyLent} onClick={() => setOnlyLent((value) => !value)}>
             Prêtés
             <span className="tabular-nums opacity-60">{lentCount}</span>
+            {overdueCount > 0 && <span aria-label={`${overdueCount} prêt${overdueCount > 1 ? "s" : ""} de plus de 30 jours`} className="size-2 rounded-full bg-accent" />}
           </ChipButton>
         )}
       </div>
@@ -526,7 +528,7 @@ export default function CollectionPage(props: CollectionPageProps) {
                     />
                     {checkMark && <span className="absolute left-1.5 top-1.5">{checkMark}</span>}
                     {book.loan && (
-                      <span className={"absolute bottom-1.5 left-1.5 rounded-full bg-paper px-1.5 font-ui text-[10.5px] font-semibold leading-5 text-ink shadow-sm"}>
+                      <span className={`absolute bottom-1.5 left-1.5 rounded-full px-1.5 font-ui text-[10.5px] font-semibold leading-5 shadow-sm ${isLoanOverdue(book.loan) ? "bg-accent text-white" : "bg-paper text-ink"}`}>
                         Prêté
                       </span>
                     )}
