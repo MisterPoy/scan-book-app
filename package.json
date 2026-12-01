@@ -8,15 +8,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run generate-icons && npm run clean && tsc -b && vite build",
-    "build:analyze": "npm run generate-icons && npm run clean && tsc -b && vite build --mode analyze",
+    "build": "npm run clean && tsc -b && vite build",
+    "build:analyze": "npm run clean && tsc -b && vite build --mode analyze",
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run src",
     "test:rules": "node scripts/run-rule-tests.js",
     "test:ci": "npm run test && npm run test:rules",
-    "generate-icons": "node scripts/generate-icons.js",
+    "generate-icons": "node scripts/generate-icons.mjs",
     "clean": "node scripts/clean-dist.js"
   },
   "dependencies": {

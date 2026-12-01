@@ -2,7 +2,7 @@
 // Usage : node scripts/generate-icons.mjs   (Chromium de Playwright requis :
 // npx playwright install chromium)
 import { chromium } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 
 const INK = "#121110";
 const PAPER = "#f3f0e8";
@@ -71,5 +71,28 @@ for (const size of [192, 512]) {
 }
 await render(appleSvg, 180, "public/apple-touch-icon.png", false);
 await render(logoSvg, 512, "public/KodeksLogo.png");
+// favicon.ico (demandé par défaut par les navigateurs) : images PNG 16, 32 et 48 px dans un conteneur ICO.
+const icoImages = [];
+for (const size of [16, 32, 48]) {
+  await render(logoSvg, size, `scripts/.ico-${size}.png`);
+  icoImages.push({ size, data: readFileSync(`scripts/.ico-${size}.png`) });
+  unlinkSync(`scripts/.ico-${size}.png`);
+}
+const header = Buffer.alloc(6 + 16 * icoImages.length);
+header.writeUInt16LE(0, 0);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(icoImages.length, 4);
+let offset = header.length;
+icoImages.forEach(({ size, data }, index) => {
+  const entry = 6 + 16 * index;
+  header.writeUInt8(size, entry);
+  header.writeUInt8(size, entry + 1);
+  header.writeUInt16LE(1, entry + 4);
+  header.writeUInt16LE(32, entry + 6);
+  header.writeUInt32LE(data.length, entry + 8);
+  header.writeUInt32LE(offset, entry + 12);
+  offset += data.length;
+});
+writeFileSync("public/favicon.ico", Buffer.concat([header, ...icoImages.map((image) => image.data)]));
 await browser.close();
 console.log("Icônes générées dans public/ et public/icons/");
