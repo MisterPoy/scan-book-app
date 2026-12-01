@@ -28,7 +28,7 @@ function FieldFrame({ label, hint, error, required, children }: FieldFrameProps)
       <label htmlFor={inputId} className="font-ui text-sm font-semibold text-ink">
         {label}
         {required && (
-          <span className="text-action-ink" aria-hidden="true">
+          <span className="text-danger" aria-hidden="true">
             {" "}*
           </span>
         )}

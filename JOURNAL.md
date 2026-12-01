@@ -4,6 +4,28 @@
 
 ---
 
+## 2026-12-01 (duodecies) - Couleurs : l'encre pour agir, le rouge pour l'identité
+
+- Retour de l'utilisateur sur la maquette de l'étape 1 : rouge d'action peu
+  convaincant en sombre (éclairci, atténué) et surtout confondu avec les
+  alertes (sélection rouge + message rouge = impression d'erreur).
+- Proposé puis validé sur un écran d'essai (clair et sombre côte à côte,
+  supprimé après validation) : action à l'encre (noir sur papier, papier sur
+  noir) ; rouge de rubrique (#c2331a / #ff6a47) réservé à l'identité ;
+  sélection à l'encre sur fond à peine grisé ; information neutre (icône
+  « i ») ; erreur seule en rouge (#b3261e / #ff8a80), toujours avec icône.
+- App : `design-tokens.css` (`--k-action` = encre, nouveaux `--k-accent`,
+  `--k-accent-ink`, `--k-select`, `--k-info` ; plus de `action-soft` /
+  `action-ink`), boutons (soulignement des liens et focus), statut « En
+  cours » neutre, tome en accent, astérisque obligatoire en rouge d'erreur,
+  signet du logo en accent ; nouveau composant `Notice` (info / erreur).
+- Maquettes `phase0-identite` et `phase1-visiteur` mises à jour (planche des
+  couleurs et rôles, contrastes, sélection, message neutre).
+- Vérifié : tests des composants (10), typecheck, lint ; atelier en vue
+  mobile sombre (bouton principal papier sur noir).
+
+---
+
 ## 2026-12-01 (undecies) - Refonte, étape 1 : maquette du parcours visiteur
 
 - Branche `refonte-2026-12` envoyée sur GitHub (sauvegarde ; Vercel crée un
@@ -168,7 +190,11 @@ fonctionnelle) : la caméra intégrée semblait bridée, petite et sans flash.
 - Non vérifié : rendu et comportement réels sur téléphone (flash, takePhoto,
   qualité). Publié avec la correction des erreurs OpenAI (nonies) dans le
   commit `4567123`, poussé sur `main` ; en ligne sur Vercel le 01/12/2026
-  (vérifié dans le code servi). Limites : Safari iPhone n'a ni
+  (vérifié dans le code servi). Testé par l'utilisateur sur téléphone :
+  fonctionne. Idées notées pour plus tard, non décidées : analyse jugée
+  longue (recherche catalogue livre par livre, à paralléliser) et étapes peu
+  explicites ; livres hors de la rangée visée (piles couchées, tablette du
+  dessous) détectés aussi ; validation d'une série en un geste. Limites : Safari iPhone n'a ni
   ImageCapture ni, souvent, la torche ; le bouton « Appareil photo du
   téléphone » compense.
 

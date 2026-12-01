@@ -28,8 +28,10 @@ dans le livre » (maquette `maquettes/phase0-identite.html`) ; logo = le
 pictogramme Kodeks actuel à 76 % dans un carré noir à arrondi moyen (21 %)
 avec le signet rouge (`maquettes/phase0-logo.html`) ; polices E : Gloock
 (titres), Literata (texte et chiffres), Albert Sans (boutons, étiquettes)
-(`maquettes/phase0-polices.html`). Reste à revoir la maquette complète avec
-ces choix, et le thème sombre.
+(`maquettes/phase0-polices.html`). **Couleurs (01/12/2026)** : l'encre sert
+à agir (boutons pleins, sélection) ; le rouge de rubrique est réservé à
+l'identité (signet, onglet actif, lettrine, tome, progression) ; les
+informations sont neutres ; seules les erreurs sont rouges, avec une icône.
 
 **Parcours**
 - L'utilisateur sait toujours où il est, ce qui se passe et comment revenir.

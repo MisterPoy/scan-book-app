@@ -54,7 +54,7 @@ const STATUS: Record<SimpleStatus, { label: string; className: string; icon: Rea
   },
   en_cours: {
     label: "En cours",
-    className: "border-transparent bg-action-soft text-action-ink",
+    className: "border-ink/40 bg-select text-ink",
     icon: (
       <path
         d="M3 6.5c3-1.5 6-1.5 9 0V19c-3-1.5-6-1.5-9 0zM21 6.5c-3-1.5-6-1.5-9 0V19c3-1.5 6-1.5 9 0z"
@@ -99,8 +99,35 @@ export function SeriesLabel({ series, volume }: { series?: string; volume?: stri
     <span className="inline-flex items-baseline gap-1.5 font-ui text-[13px] text-ink-2">
       {series}
       {volume !== undefined && volume !== "" && (
-        <span className="font-text text-[17px] italic text-action-ink">tome {volume}</span>
+        <span className="font-text text-[17px] italic text-accent-ink">tome {volume}</span>
       )}
     </span>
+  );
+}
+
+/**
+ * Message en ligne. « info » est neutre (limite atteinte, conseil) : ce n'est
+ * pas une faute de l'utilisateur. « error » est le seul cas où le rouge dit
+ * « attention », toujours avec son icône.
+ */
+export function Notice({ tone = "info", children }: { tone?: "info" | "error"; children: ReactNode }) {
+  const error = tone === "error";
+  return (
+    <div
+      role={error ? "alert" : "status"}
+      className={`flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 font-ui text-[13px] leading-snug ${
+        error ? "border-danger/40 bg-danger/[0.07] text-danger" : "border-rule bg-info text-ink-2"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className={`mt-px size-[18px] shrink-0 ${error ? "" : "text-ink"}`} aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.75" />
+        {error ? (
+          <path d="M12 7.5v5.5M12 16.5v.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        ) : (
+          <path d="M12 11v6M12 7.5v.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        )}
+      </svg>
+      <span>{children}</span>
+    </div>
   );
 }

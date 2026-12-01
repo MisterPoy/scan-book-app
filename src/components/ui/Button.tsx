@@ -66,7 +66,7 @@ export function IconButton({ label, className = "", children, type = "button", .
       className={
         "k-ui inline-grid size-11 shrink-0 place-items-center rounded-[10px] text-ink transition-colors duration-200 " +
         "hover:bg-ink/[0.07] active:bg-ink/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 " +
-        "focus-visible:outline-action disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[22px] " +
+        "focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[22px] " +
         className
       }
       {...rest}

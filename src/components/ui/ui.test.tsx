@@ -77,3 +77,17 @@ describe("statuts de lecture", () => {
     expect(screen.getByText("À lire")).toBeTruthy();
   });
 });
+
+describe("Notice", () => {
+  it("annonce une information sans alerte et une erreur comme alerte", async () => {
+    const { Notice } = await import("./Display");
+    render(
+      <>
+        <Notice>Limite atteinte</Notice>
+        <Notice tone="error">Échec</Notice>
+      </>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Limite atteinte");
+    expect(screen.getByRole("alert")).toHaveTextContent("Échec");
+  });
+});

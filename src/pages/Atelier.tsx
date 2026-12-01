@@ -4,7 +4,7 @@ import BookCover from "../components/BookCover";
 import { KodeksBrand } from "../components/brand/KodeksLogo";
 import Button, { IconButton } from "../components/ui/Button";
 import Dialog from "../components/ui/Dialog";
-import { EmptyState, Kicker, PageTitle, SeriesLabel, StatusTag } from "../components/ui/Display";
+import { EmptyState, Kicker, Notice, PageTitle, SeriesLabel, StatusTag } from "../components/ui/Display";
 import { TextField } from "../components/ui/Field";
 import { useTheme } from "../theme/themeContext";
 
@@ -76,6 +76,12 @@ export default function Atelier() {
               </Button>
             </div>
           </form>
+        </section>
+
+        <section className="grid gap-4">
+          <Kicker>Messages</Kicker>
+          <Notice>Limite de recherches atteinte : réessayez dans quelques minutes. Votre recherche est gardée.</Notice>
+          <Notice tone="error">La recherche en ligne n'a pas abouti. Vérifiez votre connexion puis réessayez.</Notice>
         </section>
 
         <section className="grid gap-4">

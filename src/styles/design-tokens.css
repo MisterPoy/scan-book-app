@@ -1,7 +1,10 @@
 /*
  * Identité Kodeks (validée le 01/12/2026, maquette docs/maquettes/phase0-identite.html).
- * Moderne et graphique, ancrée dans le livre : papier, encre, un seul rouge
- * « de rubrique » pour l'action, signet, filets.
+ * Moderne et graphique, ancrée dans le livre : papier et encre. L'encre sert
+ * à agir (boutons pleins) ; le rouge « de rubrique » est réservé à l'identité
+ * (signet, onglet actif, lettrine, numéro de tome, progression) et ne dit
+ * jamais « attention ». Les erreurs ont leur propre rouge (danger), toujours
+ * avec une icône. Décision du 01/12/2026.
  *
  * Les valeurs changent avec le thème (html[data-theme]) ; Tailwind les expose
  * sous forme de classes : bg-paper, text-ink, border-rule, bg-action,
@@ -16,12 +19,14 @@
   --k-ink-2: #4a4640;
   --k-ink-3: #69645b;
   --k-rule: #dcd6ca;
-  --k-action: #c2331a;
-  --k-action-hover: #a82b15;
-  --k-on-action: #ffffff;
-  --k-action-soft: #f7e1d8;
-  --k-action-ink: #a82b15;
-  --k-danger: #9e1f1a;
+  --k-action: #121110;
+  --k-action-hover: #2e2b27;
+  --k-on-action: #f3f0e8;
+  --k-accent: #c2331a;
+  --k-accent-ink: #a82b15;
+  --k-select: rgb(18 17 16 / 6%);
+  --k-info: #ece8df;
+  --k-danger: #b3261e;
   --k-shadow-raised: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
   --k-shadow-cover: 0 1px 1px rgb(18 17 16 / 12%), 0 8px 18px -6px rgb(18 17 16 / 35%);
 }
@@ -34,11 +39,13 @@ html[data-theme="dark"] {
   --k-ink-2: #bdb7ac;
   --k-ink-3: #959086;
   --k-rule: #2e2c28;
-  --k-action: #ff6a47;
-  --k-action-hover: #ff8669;
-  --k-on-action: #1a0b06;
-  --k-action-soft: #3a1a12;
-  --k-action-ink: #ff8669;
+  --k-action: #eeeae2;
+  --k-action-hover: #ffffff;
+  --k-on-action: #121110;
+  --k-accent: #ff6a47;
+  --k-accent-ink: #ff8669;
+  --k-select: rgb(238 234 226 / 8%);
+  --k-info: #25231f;
   --k-danger: #ff8a80;
   --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
   --k-shadow-cover: 0 1px 1px rgb(0 0 0 / 50%), 0 10px 22px -6px rgb(0 0 0 / 70%);
@@ -55,8 +62,10 @@ html[data-theme="dark"] {
   --color-action: var(--k-action);
   --color-action-hover: var(--k-action-hover);
   --color-on-action: var(--k-on-action);
-  --color-action-soft: var(--k-action-soft);
-  --color-action-ink: var(--k-action-ink);
+  --color-accent: var(--k-accent);
+  --color-accent-ink: var(--k-accent-ink);
+  --color-select: var(--k-select);
+  --color-info: var(--k-info);
   --color-danger: var(--k-danger);
 
   --font-display: "Gloock", Georgia, serif;

@@ -15,7 +15,7 @@ interface KodeksLogoProps {
 }
 
 const FIXED = { square: "#121110", books: "#f3f0e8", ribbon: "#c2331a" };
-const ADAPTIVE = { square: "var(--k-ink)", books: "var(--k-paper)", ribbon: "var(--k-action)" };
+const ADAPTIVE = { square: "var(--k-ink)", books: "var(--k-paper)", ribbon: "var(--k-accent)" };
 
 export function KodeksPictogram({ books, cut }: { books: string; cut: string }) {
   return (
