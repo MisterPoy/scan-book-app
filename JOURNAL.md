@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-01 (septendecies) - Refonte, étape 5 : séries et tomes manquants
+
+- `utils/collectionView.ts` : `groupSeries` (série comparée sans accents ni
+  casse, tomes triés, trous entre 1 et le plus haut tome, plafond 300) + test.
+- Collection : bascule d'affichage Grille / Liste / **Séries** ; vue séries :
+  couvertures en éventail, « 3 tomes · 1, 2, 5 », « Manquent 3, 4 » en
+  italique rouge, liens « Chercher le tome 3 » (lance la recherche catalogue
+  « One Piece 3 »), toucher une série affiche ses tomes ; tri « Série et
+  tome » déjà présent ; numéro de tome sur les couvertures.
+- Limite : série et tome n'existent que pour les livres ajoutés depuis la
+  refonte (catalogue BnF) ou modifiés ; message explicatif si aucune série.
+- Vérifié : types, lint, tests ; à l'écran (atelier, mobile sombre).
+
+---
+
 ## 2026-12-01 (sedecies) - Refonte, étape 4 : envies, prêts, « Je l'ai déjà ? »
 
 Choix validés par l'utilisateur : liste d'envies **privée, partageable par un

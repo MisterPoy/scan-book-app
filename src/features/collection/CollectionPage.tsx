@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import BookCover from "../../components/BookCover";
 import type { ReadingStatus } from "../../components/BookMetadata";
-import Button, { IconButton } from "../../components/ui/Button";
+import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { EmptyState, Kicker, SeriesLabel, StatusTag } from "../../components/ui/Display";
-import { CheckIcon, CloseIcon, LibraryIcon, ScanIcon, SearchIcon } from "../../components/ui/icons";
+import { CheckIcon, ChevronRightIcon, CloseIcon, LibraryIcon, ScanIcon, SearchIcon } from "../../components/ui/icons";
 import { filterBooks } from "../../hooks/useBookFilters";
 import { activeFilterCount, EMPTY_FILTERS, type FilterState } from "../../types/filters";
 import type { UserLibrary } from "../../types/library";
 import {
+  groupSeries,
   matchesCollectionQuery,
   readingStats,
   SORT_LABELS,
@@ -17,13 +18,13 @@ import {
 } from "../../utils/collectionView";
 import { simplifyStatus } from "../../utils/readingStatus";
 import FiltersSheet from "./FiltersSheet";
-import { isLoanOverdue } from "../../utils/shelfChecks";
+import { compactVolumes, isLoanOverdue } from "../../utils/shelfChecks";
 import type { OwnedBookData } from "./OwnedBook";
 
 const PAGE_SIZE = 40;
 const PREFS_KEY = "kodeks-collection-affichage";
 
-type ViewMode = "grid" | "list";
+type ViewMode = "grid" | "list" | "series";
 
 interface CollectionPageProps {
   books: OwnedBookData[];
@@ -45,7 +46,8 @@ interface CollectionPageProps {
   onExportCsv: (libraryId?: string) => void;
   onExportPdf: (libraryId?: string) => void;
   onScan: () => void;
-  onSearchCatalog: () => void;
+  /** Chercher dans les catalogues (avec un texte : un tome manquant, par exemple). */
+  onSearchCatalog: (query?: string) => void;
   onManageLibraries: () => void;
 }
 
@@ -87,6 +89,100 @@ function ChipButton({ selected, onClick, children }: { selected: boolean; onClic
     >
       {children}
     </button>
+  );
+}
+
+const VIEW_OPTIONS: Array<{ mode: ViewMode; label: string; icon: ReactNode }> = [
+  {
+    mode: "grid",
+    label: "Grille",
+    icon: <path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />,
+  },
+  { mode: "list", label: "Liste", icon: <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" /> },
+  { mode: "series", label: "Séries", icon: <path d="M5 4h3v16H5zM10 4h3v16h-3zM15 4h3v16h-3z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" /> },
+];
+
+/** Séries de la collection : tomes possédés et tomes manquants. */
+function SeriesView({
+  books,
+  onOpenSeries,
+  onSearchVolume,
+}: {
+  books: OwnedBookData[];
+  onOpenSeries: (series: string) => void;
+  onSearchVolume: (series: string, volume: number) => void;
+}) {
+  const groups = groupSeries(books);
+  const loose = books.filter((book) => !book.series).length;
+  if (!groups.length) {
+    return (
+      <EmptyState title="Aucune série repérée">
+        Les séries et numéros de tome viennent des catalogues (surtout la BnF) : ils apparaissent pour les livres ajoutés
+        depuis la refonte, ou après une modification de la fiche.
+      </EmptyState>
+    );
+  }
+  return (
+    <div className="mt-1">
+      <ul>
+        {groups.map((group) => (
+          <li key={group.series} className="border-b border-rule py-3">
+            <button
+              type="button"
+              onClick={() => onOpenSeries(group.series)}
+              className="k-ui grid w-full grid-cols-[76px_1fr_18px] items-center gap-3 rounded-[8px] text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-ink"
+            >
+              <span className="relative block h-[76px]">
+                {group.books.slice(0, 3).map((book, index) => (
+                  <span key={book.isbn} className="absolute top-0" style={{ left: index * 14, zIndex: 3 - index }}>
+                    <BookCover
+                      title={book.title}
+                      authors={book.authors}
+                      isbn={book.isbn}
+                      customCoverUrl={book.customCoverUrl}
+                      className="w-[48px] rounded-[2px_4px_4px_2px] shadow-cover"
+                    />
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-[19px] leading-tight text-ink">{group.series}</span>
+                <span className="mt-0.5 block font-ui text-[13px] text-ink-2">
+                  {group.books.length} tome{group.books.length > 1 ? "s" : ""}
+                  {group.volumes.length ? ` · ${compactVolumes(group.volumes)}` : ""}
+                </span>
+                {group.missing.length > 0 && (
+                  <span className="mt-1 block font-text text-[14px] italic text-accent-ink">
+                    Manque{group.missing.length > 1 ? "nt" : ""} {compactVolumes(group.missing)}
+                  </span>
+                )}
+              </span>
+              <ChevronRightIcon size={18} className="text-ink-3" />
+            </button>
+            {group.missing.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-x-1 pl-[88px]">
+                {group.missing.slice(0, 3).map((volume) => (
+                  <Button
+                    key={volume}
+                    variant="link"
+                    size="sm"
+                    className="!min-h-9 text-[13px]"
+                    onClick={() => onSearchVolume(group.series, volume)}
+                  >
+                    Chercher le tome {volume}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {loose > 0 && (
+        <p className="mt-4 font-ui text-[13px] text-ink-3">
+          {loose} livre{loose > 1 ? "s" : ""} hors série.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -174,7 +270,7 @@ export default function CollectionPage(props: CollectionPageProps) {
               <Button icon={<ScanIcon />} onClick={props.onScan}>
                 Scanner mon premier livre
               </Button>
-              <Button variant="link" onClick={props.onSearchCatalog}>
+              <Button variant="link" onClick={() => props.onSearchCatalog()}>
                 ou chercher un titre
               </Button>
             </div>
@@ -323,20 +419,25 @@ export default function CollectionPage(props: CollectionPageProps) {
                   <path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </label>
-              <IconButton
-                label={view === "grid" ? "Afficher en liste" : "Afficher en grille"}
-                onClick={() => setPrefs((prefs) => ({ ...prefs, view: prefs.view === "grid" ? "list" : "grid" }))}
-              >
-                {view === "grid" ? (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </IconButton>
+              <div role="group" aria-label="Affichage" className="flex rounded-[10px] border border-rule p-0.5">
+                {VIEW_OPTIONS.map((option) => (
+                  <button
+                    key={option.mode}
+                    type="button"
+                    aria-pressed={view === option.mode}
+                    aria-label={`Affichage : ${option.label}`}
+                    title={option.label}
+                    onClick={() => setPrefs((prefs) => ({ ...prefs, view: option.mode }))}
+                    className={`k-ui grid size-10 place-items-center rounded-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-ink ${
+                      view === option.mode ? "bg-ink text-paper" : "text-ink-2 hover:bg-ink/[0.07] hover:text-ink"
+                    }`}
+                  >
+                    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+                      {option.icon}
+                    </svg>
+                  </button>
+                ))}
+              </div>
               <Button variant="ghost" size="sm" onClick={() => props.onSelectionModeChange(true)}>
                 Sélectionner
               </Button>
@@ -345,7 +446,16 @@ export default function CollectionPage(props: CollectionPageProps) {
         </div>
       </div>
 
-      {shown.length === 0 ? (
+      {view === "series" && shown.length > 0 ? (
+        <SeriesView
+          books={shown}
+          onOpenSeries={(series) => {
+            props.onQueryChange(series);
+            setPrefs((prefs) => ({ ...prefs, view: "grid" }));
+          }}
+          onSearchVolume={(series, volume) => props.onSearchCatalog(`${series} ${volume}`)}
+        />
+      ) : shown.length === 0 ? (
         <EmptyState
           title="Aucun livre ne correspond"
           action={

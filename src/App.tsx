@@ -2343,7 +2343,10 @@ function App() {
               onExportCsv={(libraryId) => exportCollectionToCSV(libraryId)}
               onExportPdf={(libraryId) => exportCollectionToPDF(libraryId)}
               onScan={() => setShowScanModeModal(true)}
-              onSearchCatalog={goHome}
+              onSearchCatalog={(text) => {
+                goHome();
+                if (text) void handleTextSearch(text);
+              }}
               onManageLibraries={() => setShowLibraryManager(true)}
             />
           )

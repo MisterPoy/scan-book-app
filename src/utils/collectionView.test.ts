@@ -47,3 +47,22 @@ describe("recherche dans la collection", () => {
     expect(matchesCollectionQuery(books[0], "dune")).toBe(false);
   });
 });
+
+describe("séries et tomes manquants", () => {
+  it("regroupe une série et trouve les trous", async () => {
+    const { groupSeries } = await import("./collectionView");
+    const shelf = [
+      { isbn: "1", title: "OP", series: "One Piece", volume: "1" },
+      { isbn: "2", title: "OP", series: "one piece", volume: "2" },
+      { isbn: "4", title: "OP", series: "One Piece", volume: "4" },
+      { isbn: "6", title: "OP", series: "One Piece", volume: "6" },
+      { isbn: "d", title: "Dune", series: "Cycle de Dune", volume: "1" },
+      { isbn: "x", title: "Sans série" },
+    ];
+    const groups = groupSeries(shelf);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toMatchObject({ series: "One Piece", volumes: [1, 2, 4, 6], missing: [3, 5] });
+    expect(groups[0].books.map((book) => book.isbn)).toEqual(["1", "2", "4", "6"]);
+    expect(groups[1]).toMatchObject({ series: "Cycle de Dune", missing: [] });
+  });
+});

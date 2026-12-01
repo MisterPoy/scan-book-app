@@ -104,3 +104,38 @@ export function matchesCollectionQuery(book: ShelfBook, query: string): boolean 
 function normalize(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
+
+export interface SeriesGroup<T extends ShelfBook> {
+  series: string;
+  books: T[];
+  /** Numéros de tomes possédés, triés. */
+  volumes: number[];
+  /** Tomes manquants entre le premier (1) et le plus haut possédé. */
+  missing: number[];
+}
+
+/**
+ * Regroupe les livres d'une même série (nom comparé sans accents ni casse) et
+ * repère les trous : avec les tomes 1, 2, 4 et 6, il manque 3 et 5.
+ */
+export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
+  const groups = new Map<string, SeriesGroup<T>>();
+  for (const book of books) {
+    if (!book.series) continue;
+    const key = normalize(book.series);
+    const group = groups.get(key) ?? { series: book.series, books: [], volumes: [], missing: [] };
+    group.books.push(book);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map((group) => {
+      const volumes = [...new Set(group.books.map((book) => Number(book.volume?.match(/\d+/)?.[0])).filter((n) => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
+      const highest = volumes[volumes.length - 1] ?? 0;
+      const owned = new Set(volumes);
+      const missing: number[] = [];
+      // Au-delà de 300 tomes on ne liste plus les trous (série atypique ou numéro mal lu).
+      if (highest <= 300) for (let number = 1; number < highest; number += 1) if (!owned.has(number)) missing.push(number);
+      return { ...group, books: sortBooks(group.books, "series"), volumes, missing };
+    })
+    .sort((a, b) => b.books.length - a.books.length || collator.compare(a.series, b.series));
+}

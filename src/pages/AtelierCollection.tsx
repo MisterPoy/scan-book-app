@@ -17,6 +17,7 @@ const SAMPLE: OwnedBookData[] = [
   { isbn: "9782266320481", title: "Dune", authors: ["Frank Herbert"], series: "Cycle de Dune", volume: "1", addedAt: "2026-09-01T10:00:00Z", isRead: false, readingStatus: "a_lire", description: "Sur Arrakis, planète des sables, la famille Atréides reçoit la charge de l'épice, la substance la plus précieuse de l'univers, et le piège qui l'accompagne." },
   { isbn: "9782070360024", title: "L'Étranger", authors: ["Albert Camus"], addedAt: "2025-05-01T10:00:00Z", isRead: true, readingStatus: "lu", libraries: ["salon"] },
   { isbn: "manual_1", title: "Carnet de lectures", authors: ["Moi"], addedAt: "2026-01-05T10:00:00Z", isRead: false, readingStatus: "abandonne", isManualEntry: true },
+  { isbn: "9782723488527", title: "One Piece", authors: ["Eiichirō Oda"], series: "One Piece", volume: "5", addedAt: "2026-10-03T10:00:00Z", isRead: false, readingStatus: "a_lire", libraries: ["mangas"] },
   { isbn: "9782253004226", title: "Germinal", authors: ["Émile Zola"], addedAt: "2024-03-01T10:00:00Z", isRead: false, readingStatus: "a_lire", bookType: "numerique" },
 ];
 
