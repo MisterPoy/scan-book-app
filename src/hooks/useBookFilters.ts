@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import type { FilterState } from '../components/FiltersPanel';
+import type { FilterState } from '../types/filters';
+import { simplifyStatus } from '../utils/readingStatus';
 
-interface CollectionBook {
+export interface CollectionBook {
   isbn: string;
   title: string;
   authors: string[];
@@ -21,13 +22,15 @@ interface CollectionBook {
   isFavorite?: boolean;
 }
 
-export function useBookFilters(books: CollectionBook[], filters: FilterState) {
-  const filteredBooks = useMemo(() => {
+/** Livres qui correspondent aux filtres (fonction pure, utilisable hors du hook). */
+export function filterBooks<T extends CollectionBook>(books: T[], filters: FilterState): T[] {
     return books.filter(book => {
       // Filtre statut de lecture (avec fallback sur isRead pour rétrocompatibilité)
       if (filters.readingStatus.length > 0) {
-        const bookStatus = book.readingStatus || (book.isRead ? 'lu' : 'non_lu');
-        if (!filters.readingStatus.includes(bookStatus)) {
+        // Statuts simplifiés : « Non lu » est lu comme « À lire », des deux côtés.
+        const bookStatus = simplifyStatus(book.readingStatus, book.isRead);
+        const wanted = filters.readingStatus.map((status) => simplifyStatus(status as CollectionBook['readingStatus']));
+        if (!wanted.includes(bookStatus)) {
           return false;
         }
       }
@@ -97,7 +100,10 @@ export function useBookFilters(books: CollectionBook[], filters: FilterState) {
 
       return true;
     });
-  }, [books, filters]);
+}
+
+export function useBookFilters(books: CollectionBook[], filters: FilterState) {
+  const filteredBooks = useMemo(() => filterBooks(books, filters), [books, filters]);
 
   const availableGenres = useMemo(() => {
     const genres = new Set<string>();

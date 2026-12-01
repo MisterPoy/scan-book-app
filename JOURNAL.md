@@ -4,6 +4,35 @@
 
 ---
 
+## 2026-12-01 (quindecies) - Refonte, étape 3 : collection (code, vérification visuelle à faire)
+
+- La collection devient une vraie page : `/collection` et `/collection/:isbn`
+  (Retour du téléphone compris) ; l'ancienne fenêtre est retirée d'`App.tsx`
+  (4 735 → ~2 970 lignes).
+- `features/collection/CollectionPage.tsx` : bilan (lus, en cours, à lire,
+  lus et ajoutés dans l'année), recherche (accents ignorés, série comprise),
+  bibliothèques et statuts en pastilles, tri mémorisé (ajout récent, titre,
+  auteur, série et tome, année), grille de couvertures ou liste, « Voir
+  plus » par 40, sélection (bouton ou appui long) avec « Ranger… » et
+  « Retirer », export CSV / PDF par bibliothèque, collection vide guidée.
+- `FiltersSheet.tsx` : filtres en panneau (statut simplifié, format,
+  bibliothèques, genres, coups de cœur, année, pages), « Voir N livres ».
+- `OwnedBook.tsx` : fiche d'un livre possédé (statut, format, coup de cœur,
+  bibliothèques, couverture changée ou d'origine, note, résumé, modifier,
+  retirer).
+- Données : série, tome, collection, langue gardées à l'ajout ; `readAt`
+  posé au passage à « Lu » ; `isFavorite` enfin réglable (le filtre
+  « favoris » existait sans moyen de marquer un livre).
+- `utils/collectionView.ts` (+ tests), `types/filters.ts`,
+  `filterBooks` pur ; supprimés : `FiltersPanel`, `ModalScrollToTop`,
+  `LibraryBadge`, anciennes cartes de collection.
+- Vérifié : types, lint (0 erreur), tests unitaires. **Pas encore vérifié à
+  l'écran** (limite d'usage atteinte) : vue mobile de la page, fiche, filtres,
+  sélection ; tests de parcours à ajouter. Inventaire de l'étape 3 à cocher
+  après cette vérification.
+
+---
+
 ## 2026-12-01 (quattuordecies) - Refonte, étape 2 : navigation d'un compte connecté
 
 - `features/home/BottomTabs.tsx` : onglets du bas sur téléphone (Accueil,

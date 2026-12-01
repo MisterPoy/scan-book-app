@@ -9,23 +9,12 @@ import {
   type RefObject,
 } from "react";
 import {
-  Check,
   X,
-  Book,
   Books,
-  Camera,
-  Clock,
   PencilSimple,
-  ArrowClockwise,
-  CaretDown,
   Trash,
   Warning,
-  FolderOpen,
   Tag,
-  MagnifyingGlass,
-  ArrowsClockwise,
-  DownloadSimple,
-  FilePdf,
 } from "phosphor-react";
 
 const ISBNScanner = lazy(() => import("./components/ISBNScanner"));
@@ -38,21 +27,18 @@ const UserManagement = lazy(() =>
   })),
 );
 const ShelfImportModal = lazy(() => import("./components/ShelfImportModal"));
-import BookCover from "./components/BookCover";
 import PostScanConfirm from "./components/PostScanConfirm";
 import EditBookModal from "./components/EditBookModal";
-import FiltersPanel, { type FilterState } from "./components/FiltersPanel";
+import type { FilterState } from "./types/filters";
 import LibraryManager from "./components/LibraryManager";
 import LibrarySelector from "./components/LibrarySelector";
 import AnnouncementDisplay from "./components/AnnouncementDisplay";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
-import ModalScrollToTop from "./components/ModalScrollToTop";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
 import ScanModeSelector from "./components/ScanModeSelector";
-import LibraryBadge from "./components/LibraryBadge";
 import GenreSelector from "./components/GenreSelector";
 import { useBookFilters } from "./hooks/useBookFilters";
 import { useFocusTrap } from "./hooks/useFocusTrap";
@@ -68,6 +54,8 @@ import AuthDialog, { type AuthContext } from "./features/auth/AuthDialog";
 import BottomTabs, { type TabKey } from "./features/home/BottomTabs";
 import MoreSheet from "./features/home/MoreSheet";
 import SettingsDialog from "./features/settings/SettingsDialog";
+import CollectionPage from "./features/collection/CollectionPage";
+import OwnedBook from "./features/collection/OwnedBook";
 import Button from "./components/ui/Button";
 import { EmptyState } from "./components/ui/Display";
 import { detectIsbn } from "./utils/searchQuery";
@@ -94,21 +82,17 @@ import {
 } from "./services/userProfiles";
 import { bulkAddBooks, fetchBookMetadata } from "./utils/bookApi";
 import type { BulkAddResponse } from "./types/bulkAdd";
-import { renderLibraryIcon } from "./utils/iconRenderer";
 import { deduplicateAndRankBooks } from "./utils/searchRanking";
 import {
   catalogErrorMessage,
   isCatalogRateLimited,
   searchCatalog,
 } from "./services/catalogApi";
-import InlineNotice from "./components/InlineNotice";
 import ConfirmDialog from "./components/ConfirmDialog";
 import { deleteCurrentUserAccount } from "./services/accountDeletion";
 import { createCollectionBookDocument } from "./utils/collectionBookDocument";
 import {
-  BookTypeBadge,
   BookTypeField,
-  ReadingStatusBadge,
   ReadingStatusField,
   type BookType,
   type ReadingStatus,
@@ -141,6 +125,13 @@ interface CollectionBook {
   metadataSources?: string[];
   coverSource?: string;
   coverRetrievedAt?: string;
+  series?: string;
+  volume?: string;
+  collection?: string;
+  language?: string;
+  isFavorite?: boolean;
+  /** Date de passage au statut « Lu » (bilan de lecture). */
+  readAt?: string;
 }
 
 const getIsOnline = () =>
@@ -163,584 +154,6 @@ function useModalCloseRequest<T extends HTMLElement>(
       modal.removeEventListener("modal-close-request", handleCloseRequest);
     };
   }, [ref, isActive, onClose]);
-}
-
-// Composant vue compacte pour la grille
-function CompactBookCard({
-  book,
-  onClick,
-  onLongPress,
-  isSelected,
-  selectionMode,
-  userLibraries,
-}: {
-  book: CollectionBook;
-  onClick: () => void;
-  onLongPress?: () => void;
-  isSelected?: boolean;
-  selectionMode?: boolean;
-  userLibraries?: UserLibrary[];
-}) {
-  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isLongPressRef = useRef(false);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.button === 2) return; // Ignorer clic droit natif
-    isLongPressRef.current = false;
-    longPressTimerRef.current = setTimeout(() => {
-      isLongPressRef.current = true;
-      if (onLongPress) {
-        onLongPress();
-        if (navigator.vibrate) navigator.vibrate(50);
-      }
-    }, 500);
-  };
-
-  const handlePointerUp = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
-    // Empêcher onClick si c'était un long press
-    if (isLongPressRef.current) {
-      isLongPressRef.current = false;
-      e.preventDefault();
-      return;
-    }
-    onClick();
-  };
-
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (onLongPress) {
-      onLongPress();
-      if (navigator.vibrate) navigator.vibrate(50);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onClick();
-    }
-  };
-
-  const readingStatus =
-    book.readingStatus || (book.isRead ? "lu" : "non_lu");
-  const bookType = book.bookType || "physique";
-
-  return (
-    <div
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-      onContextMenu={handleContextMenu}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selectionMode ? !!isSelected : undefined}
-      aria-label={
-        selectionMode ? `Sélectionner ${book.title}` : `Ouvrir ${book.title}`
-      }
-      className={`group overflow-hidden rounded-2xl border bg-white shadow-sm outline-none transition duration-200 motion-safe:hover:-translate-y-1 hover:shadow-xl focus-visible:ring-4 focus-visible:ring-blue-200 cursor-pointer ${
-        isSelected
-          ? "border-blue-500 ring-2 ring-blue-200"
-          : "border-slate-200 hover:border-blue-300"
-      }`}
-    >
-      {/* Desktop/Tablet : Layout vertical */}
-      <div className="hidden md:block">
-        <div className="relative">
-          <BookCover
-            title={book.title}
-            authors={book.authors}
-            isbn={book.isbn}
-            customCoverUrl={book.customCoverUrl}
-            className="w-full"
-            hoverZoom
-          />
-          {/* Checkbox de sélection */}
-          {selectionMode && (
-            <div className="absolute top-2 left-2 z-10">
-              <input
-                type="checkbox"
-                checked={isSelected}
-                onChange={() => onClick()} // Géré par onClick de la carte
-                className="w-5 h-5 cursor-pointer accent-blue-600"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`Sélectionner ${book.title}`}
-              />
-            </div>
-          )}
-          {/* Badge de lecture en overlay (lecture seule) */}
-          <div className="absolute right-2 top-2">
-            <ReadingStatusBadge status={readingStatus} compact />
-          </div>
-        </div>
-        <div className="p-3">
-          <h3 className="font-semibold text-gray-900 text-sm mb-1.5 line-clamp-2 leading-snug">
-            {book.title}
-          </h3>
-          <p className="text-xs text-gray-600 line-clamp-1 mb-3">
-            {book.authors?.join(", ") || "Auteur inconnu"}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            <BookTypeBadge type={bookType} />
-          </div>
-
-          {/* Bibliothèques (affichage simple) */}
-          {book.libraries && book.libraries.length > 0 && userLibraries && (
-            <div className="flex flex-wrap gap-1 mt-1">
-              {book.libraries.map((libId) => {
-                const library = userLibraries.find((lib) => lib.id === libId);
-                return library ? (
-                  <LibraryBadge
-                    key={libId}
-                    name={library.name}
-                    color={library.color}
-                    icon={library.icon}
-                  />
-                ) : null;
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile : Layout optimisé pleine largeur */}
-      <div className="flex min-h-40 items-stretch gap-4 p-3 md:hidden">
-        <BookCover
-          title={book.title}
-          authors={book.authors}
-          isbn={book.isbn}
-          customCoverUrl={book.customCoverUrl}
-          className="w-24 flex-shrink-0 self-start rounded-lg shadow-sm"
-          hoverZoom
-        />
-        <div className="flex min-w-0 flex-1 flex-col py-1">
-          <h3 className="mb-1 line-clamp-2 text-base font-bold leading-snug text-slate-950">
-            {book.title}
-          </h3>
-          <p className="mb-3 line-clamp-2 text-sm text-slate-600">
-            {book.authors?.join(", ") || "Auteur inconnu"}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            <ReadingStatusBadge status={readingStatus} />
-            <BookTypeBadge type={bookType} />
-          </div>
-
-          {/* Bibliothèques mobile (affichage simple) */}
-          {book.libraries && book.libraries.length > 0 && userLibraries && (
-            <div className="mt-auto flex flex-wrap gap-1 pt-3">
-              {book.libraries.map((libId) => {
-                const library = userLibraries.find((lib) => lib.id === libId);
-                return library ? (
-                  <LibraryBadge
-                    key={libId}
-                    name={library.name}
-                    color={library.color}
-                    icon={library.icon}
-                    compact
-                  />
-                ) : null;
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Composant vue détaillée (version actuelle)
-function CollectionBookCard({
-  book,
-  onRemove,
-  onToggleRead,
-  onUpdateCover,
-  onEdit,
-  onStatusChange,
-  onTypeChange,
-  userLibraries,
-  onLibraryToggle,
-}: {
-  book: CollectionBook;
-  onRemove: () => void;
-  onToggleRead: () => void;
-  onUpdateCover?: (newCoverUrl: string | null) => void;
-  onEdit?: () => void;
-  onStatusChange?: (status: string) => void;
-  onTypeChange?: (type: string) => void;
-  userLibraries?: UserLibrary[];
-  onLibraryToggle?: (libraryId: string) => void;
-}) {
-  const [showFullDescription, setShowFullDescription] = useState(false);
-  const [uploadingCover, setUploadingCover] = useState(false);
-  const [coverError, setCoverError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setShowFullDescription(false);
-  }, [book.isbn]);
-
-  const handleFileUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file || !onUpdateCover) return;
-
-    // Validation du fichier
-    if (!file.type.startsWith("image/")) {
-      setCoverError("Sélectionnez un fichier image.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      // 5MB max
-      setCoverError("Le fichier doit faire moins de 5 Mo.");
-      return;
-    }
-
-    setCoverError(null);
-    setUploadingCover(true);
-    try {
-      // Redimensionner et convertir en base64 (gratuit!)
-      const base64Image = await resizeImage(file, 400, 0.8);
-      onUpdateCover(base64Image);
-    } catch (error) {
-      console.error("Erreur traitement image:", error);
-      setCoverError("L'image n'a pas pu être traitée.");
-    } finally {
-      setUploadingCover(false);
-    }
-  };
-
-  const handleRestoreOriginal = () => {
-    if (!onUpdateCover) return;
-    // Simplement remettre à null pour utiliser l'image d'origine
-    onUpdateCover(null);
-  };
-
-  const displayedDetails = {
-    ...book,
-    personalNote: book.personalNote || book.notes,
-  };
-  const classificationAvailable = Boolean(
-    displayedDetails.tags?.length || displayedDetails.categories?.length,
-  );
-
-  return (
-    <article className="kodeks-panel group w-full overflow-hidden max-md:rounded-none max-md:border-x-0 md:grid md:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.4fr)]">
-      {coverError && (
-        <div className="p-3 md:col-span-2">
-          <InlineNotice message={coverError} />
-        </div>
-      )}
-      <div className="relative flex items-center justify-center overflow-hidden bg-slate-100 px-4 py-6 md:min-h-full">
-        <BookCover
-          title={book.title}
-          authors={book.authors}
-          isbn={book.isbn}
-          customCoverUrl={book.customCoverUrl}
-          className="w-44 rounded-md shadow-lg sm:w-52 md:w-60"
-        />
-        {/* Badge de lecture en overlay - CLICKABLE */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation(); // Empêcher le clic sur la carte parente
-            onToggleRead();
-          }}
-          className={`absolute top-2 right-2 px-2 py-1 text-xs font-medium rounded-full transition-all cursor-pointer ${
-            book.isRead
-              ? "bg-green-500 text-white hover:bg-green-600"
-              : "bg-gray-500 text-white hover:bg-gray-600"
-          }`}
-          title={book.isRead ? "Marquer comme non lu" : "Marquer comme lu"}
-        >
-          {book.isRead ? "Lu" : "Non lu"}
-        </button>
-
-        {/* Boutons de gestion de couverture */}
-        {onUpdateCover && (
-          <div className="absolute bottom-2 left-2 flex gap-1">
-            <label
-              className={`px-2 py-1 text-xs font-medium rounded transition-all cursor-pointer ${
-                uploadingCover
-                  ? "bg-gray-400 text-white cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              {uploadingCover ? (
-                <Clock size={16} weight="regular" />
-              ) : (
-                <Camera size={16} weight="regular" />
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                disabled={uploadingCover}
-                className="hidden"
-              />
-            </label>
-            {book.customCoverUrl && (
-              <button
-                onClick={handleRestoreOriginal}
-                className="px-2 py-1 text-xs font-medium bg-gray-500 text-white hover:bg-gray-600 rounded transition-all cursor-pointer"
-                title="Restaurer l'image originale"
-                aria-label="Restaurer l'image originale"
-              >
-                <ArrowClockwise size={16} weight="regular" />
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="flex min-w-0 flex-col p-5 sm:p-6">
-        <h3 className="mb-1 text-xl font-bold leading-tight text-gray-900 sm:text-2xl">
-          {book.title}
-        </h3>
-        <p className="mb-4 text-sm text-gray-600 sm:text-base">
-          {book.authors?.join(", ") || "Auteur inconnu"}
-        </p>
-        {book.coverSource === "BnF" && (
-          <p className="mb-4 text-xs text-gray-500">
-            Couverture : Bibliothèque nationale de France
-            {book.coverRetrievedAt ? ` · récupérée le ${book.coverRetrievedAt}` : ""}
-          </p>
-        )}
-
-        {displayedDetails.description && (
-          <section className="kodeks-summary mb-4 rounded-2xl p-4">
-            <h4 className="kodeks-summary-title mb-2 flex items-center gap-2 text-sm font-bold">
-              <Book size={18} weight="regular" />
-              Résumé
-            </h4>
-            <p
-              className={`kodeks-summary-text text-sm leading-relaxed ${
-                showFullDescription ? "" : "line-clamp-4"
-              }`}
-            >
-              {displayedDetails.description.replace(/<[^>]*>/g, "")}
-            </p>
-            {displayedDetails.description.length > 200 && (
-              <button
-                type="button"
-                onClick={() => setShowFullDescription((isVisible) => !isVisible)}
-                className="kodeks-summary-action mt-2 inline-flex min-h-9 cursor-pointer items-center text-sm font-semibold"
-              >
-                {showFullDescription ? "Lire moins" : "Lire la suite"}
-              </button>
-            )}
-          </section>
-        )}
-
-        {(displayedDetails.publisher ||
-          displayedDetails.publishedDate ||
-          displayedDetails.pageCount ||
-          displayedDetails.genre) && (
-          <dl className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {displayedDetails.publisher && (
-              <div className="rounded-xl bg-gray-50 p-3">
-                <dt className="text-xs font-semibold text-gray-500">Éditeur</dt>
-                <dd className="mt-1 text-sm font-medium text-gray-900">
-                  {displayedDetails.publisher}
-                </dd>
-              </div>
-            )}
-            {displayedDetails.publishedDate && (
-              <div className="rounded-xl bg-gray-50 p-3">
-                <dt className="text-xs font-semibold text-gray-500">Publication</dt>
-                <dd className="mt-1 text-sm font-medium text-gray-900">
-                  {displayedDetails.publishedDate}
-                </dd>
-              </div>
-            )}
-            {displayedDetails.pageCount && (
-              <div className="rounded-xl bg-gray-50 p-3">
-                <dt className="text-xs font-semibold text-gray-500">Pages</dt>
-                <dd className="mt-1 text-sm font-medium text-gray-900">
-                  {displayedDetails.pageCount}
-                </dd>
-              </div>
-            )}
-            {displayedDetails.genre && (
-              <div className="rounded-xl bg-gray-50 p-3">
-                <dt className="text-xs font-semibold text-gray-500">Genre</dt>
-                <dd className="mt-1 text-sm font-medium text-gray-900">
-                  {displayedDetails.genre}
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        {classificationAvailable && (
-          <section className="mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-            {displayedDetails.tags && displayedDetails.tags.length > 0 && (
-              <div>
-                <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold text-gray-700">
-                  <Tag size={16} weight="regular" aria-hidden="true" />
-                  Tags
-                </h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {displayedDetails.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {displayedDetails.categories &&
-              displayedDetails.categories.length > 0 && (
-                <div className={displayedDetails.tags?.length ? "mt-4" : ""}>
-                  <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold text-gray-700">
-                    <Tag size={16} weight="regular" aria-hidden="true" />
-                    Catégories de la fiche
-                  </h4>
-                  <div className="flex flex-wrap gap-1.5">
-                    {displayedDetails.categories.map((category) => (
-                      <span
-                        key={category}
-                        className="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700"
-                      >
-                        {category}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-          </section>
-        )}
-
-        {displayedDetails.personalNote && (
-          <section className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <h4 className="mb-1.5 flex items-center gap-2 text-sm font-bold text-amber-900">
-              <PencilSimple size={17} weight="regular" aria-hidden="true" />
-              Note personnelle
-            </h4>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-amber-900">
-              {displayedDetails.personalNote}
-            </p>
-          </section>
-        )}
-
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4">
-          <span className="text-xs text-gray-400">
-            Ajouté le {new Date(book.addedAt).toLocaleDateString("fr-FR")}
-          </span>
-          <div className="flex gap-1">
-            {/* Bouton modifier - pour tous les livres */}
-            {onEdit && (
-              <button
-                onClick={onEdit}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-purple-700 transition-colors hover:bg-purple-50 cursor-pointer"
-                title="Modifier ce livre"
-                aria-label="Modifier ce livre"
-              >
-                <PencilSimple size={16} weight="regular" />
-              </button>
-            )}
-            <button
-              onClick={onRemove}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-red-200 text-red-700 transition-colors hover:border-red-400 hover:bg-red-50 cursor-pointer"
-              title="Supprimer définitivement de la collection"
-              aria-label="Supprimer définitivement de la collection"
-            >
-              <Trash size={16} weight="fill" />
-            </button>
-          </div>
-        </div>
-
-        {/* Actions rapides de statut */}
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {/* Statut de lecture */}
-          {onStatusChange && (
-            <div>
-              <label htmlFor={`detail-status-${book.isbn}`} className="mb-1.5 block text-xs font-semibold text-gray-600">
-                Statut de lecture
-              </label>
-              <ReadingStatusField
-                id={`detail-status-${book.isbn}`}
-                value={book.readingStatus || (book.isRead ? "lu" : "non_lu")}
-                onChange={onStatusChange}
-              />
-            </div>
-          )}
-
-          {/* Type de livre */}
-          {onTypeChange && (
-            <div>
-              <label htmlFor={`detail-type-${book.isbn}`} className="mb-1.5 block text-xs font-semibold text-gray-600">
-                Type de livre
-              </label>
-              <BookTypeField
-                id={`detail-type-${book.isbn}`}
-                value={book.bookType || "physique"}
-                onChange={onTypeChange}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Gestion des bibliothèques */}
-        {userLibraries && userLibraries.length > 0 && (
-          <div className="mb-4 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-            <h4 className="text-sm font-medium text-gray-900 mb-2">
-              <FolderOpen size={16} weight="regular" className="inline mr-2" />
-              Bibliothèques
-            </h4>
-
-            {/* Bibliothèques actuelles */}
-            {book.libraries && book.libraries.length > 0 && (
-              <div className="flex flex-wrap gap-1 mb-2">
-                {book.libraries.map((libId) => {
-                  const library = userLibraries.find((lib) => lib.id === libId);
-                  return library ? (
-                    <LibraryBadge
-                      key={libId}
-                      name={library.name}
-                      color={library.color}
-                      icon={library.icon}
-                      onRemove={() => onLibraryToggle?.(libId)}
-                    />
-                  ) : null;
-                })}
-              </div>
-            )}
-
-            {/* Ajouter à une bibliothèque */}
-            <select
-              value=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  onLibraryToggle?.(e.target.value);
-                }
-              }}
-              className="kodeks-field text-sm"
-            >
-              <option value="">Ajouter à une bibliothèque...</option>
-              {userLibraries
-                .filter((lib) => !book.libraries?.includes(lib.id))
-                .map((library) => (
-                  <option key={library.id} value={library.id}>
-                    {library.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-        )}
-
-      </div>
-    </article>
-  );
 }
 
 type GoogleBook = SearchBook;
@@ -805,6 +218,11 @@ function App() {
   const [resultsSelectionMode, setResultsSelectionMode] = useState(false);
   const [authContext, setAuthContext] = useState<AuthContext | null>(null);
   const [showMore, setShowMore] = useState(false);
+  const collectionMatch = location.pathname.match(/^\/collection(?:\/([^/]+))?\/?$/);
+  const ownedIsbn = collectionMatch?.[1] ? decodeURIComponent(collectionMatch[1]) : null;
+  const openCollection = () => {
+    if (!location.pathname.startsWith("/collection")) navigate("/collection");
+  };
   const [scanning, setScanning] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authStateResolved, setAuthStateResolved] = useState(false);
@@ -812,7 +230,6 @@ function App() {
   const [collectionBooks, setCollectionBooks] = useState<CollectionBook[]>([]);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showCollectionModal, setShowCollectionModal] = useState(false);
-  const collectionModalScrollRef = useRef<HTMLDivElement>(null);
   const [addingToCollection, setAddingToCollection] = useState(false);
 
   // États pour la sélection multiple
@@ -837,11 +254,9 @@ function App() {
   const [searchResults, setSearchResults] = useState<GoogleBook[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchScrollPositionRef = useRef(0);
-  const [collectionPage, setCollectionPage] = useState(1);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [lastSearchQuery, setLastSearchQuery] = useState("");
-  const collectionResultsPerPage = 20;
   const [showManualAdd, setShowManualAdd] = useState(false);
   const [manualBook, setManualBook] = useState({ ...EMPTY_MANUAL_BOOK });
   const [manualFormError, setManualFormError] = useState<string | null>(null);
@@ -877,9 +292,7 @@ function App() {
   const [selectedLibraryView, setSelectedLibraryView] = useState<string | null>(
     null,
   ); // null = tous les livres
-  const [showLibraryChoices, setShowLibraryChoices] = useState(false);
   const manualAddModalRef = useFocusTrap<HTMLDivElement>(showManualAdd);
-  const collectionModalRef = useFocusTrap<HTMLDivElement>(showCollectionModal);
   const bulkDeleteModalRef = useFocusTrap<HTMLDivElement>(showBulkDeleteModal);
   const userManagementModalRef =
     useFocusTrap<HTMLDivElement>(showUserManagement);
@@ -906,12 +319,6 @@ function App() {
     setShowManualAdd(false);
     setAuthContext({ manualAdd: true });
     setShowAuthModal(true);
-  };
-
-  const closeCollectionModal = () => {
-    setShowCollectionModal(false);
-    setSelectedBook(null);
-    setShowLibraryChoices(false);
   };
 
   const closeBulkDeleteModal = () => setShowBulkDeleteModal(false);
@@ -979,11 +386,6 @@ function App() {
 
   useModalCloseRequest(manualAddModalRef, showManualAdd, closeManualAdd);
   useModalCloseRequest(
-    collectionModalRef,
-    showCollectionModal,
-    closeCollectionModal,
-  );
-  useModalCloseRequest(
     bulkDeleteModalRef,
     showBulkDeleteModal,
     closeBulkDeleteModal,
@@ -1014,14 +416,12 @@ function App() {
 
     if (view === "collection" && authStateResolved) {
       if (user) {
-        setShowCollectionModal(true);
-        url.searchParams.delete("view");
-        window.history.replaceState(window.history.state, "", url);
+        navigate("/collection", { replace: true });
       } else {
         setShowAuthModal(true);
       }
     }
-  }, [authStateResolved, user]);
+  }, [authStateResolved, user, navigate]);
 
   // État pour le menu d'export CSV
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -1599,32 +999,6 @@ function App() {
     }
   };
 
-  const toggleReadStatus = async (isbn: string) => {
-    if (!user) return;
-
-    try {
-      const bookToUpdate = collectionBooks.find((book) => book.isbn === isbn);
-      if (!bookToUpdate) return;
-
-      const isRead = !bookToUpdate.isRead;
-      const updatedBook: CollectionBook = {
-        ...bookToUpdate,
-        isRead,
-        readingStatus: isRead ? "lu" : "non_lu",
-        updatedAt: new Date().toISOString(),
-      };
-      const ref = doc(db, `users/${user.uid}/collection`, isbn);
-      await setDoc(ref, updatedBook);
-
-      fetchCollection(user.uid);
-      if (selectedBook?.isbn === isbn) {
-        setSelectedBook(updatedBook);
-      }
-    } catch (err) {
-      console.error("Erreur mise à jour statut lecture:", err);
-    }
-  };
-
   const updateBookCover = async (
     isbn: string,
     newCoverUrl: string | null | undefined,
@@ -1755,6 +1129,10 @@ function App() {
         | "en_cours"
         | "abandonne",
       isRead: newStatus === "lu", // Sync avec l'ancien champ isRead
+      readAt:
+        newStatus === "lu"
+          ? bookToUpdate.readAt || new Date().toISOString()
+          : undefined,
     };
 
     await updateBookInFirestore(updatedBook);
@@ -2497,6 +1875,27 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- la fiche suit seulement l'adresse
   }, [location.pathname]);
 
+  // /collection et /collection/:isbn suivent l'adresse (bouton Retour du téléphone compris).
+  useEffect(() => {
+    setShowCollectionModal(Boolean(collectionMatch));
+    if (!collectionMatch) {
+      setSelectionMode(false);
+      setSelectedBooks([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- suit seulement l'adresse
+  }, [location.pathname]);
+
+  const ownedBook = ownedIsbn ? collectionBooks.find((item) => item.isbn === ownedIsbn) ?? null : null;
+  useEffect(() => {
+    setSelectedBook(ownedBook);
+  }, [ownedBook]);
+
+  const handleFavoriteToggle = async (isbn: string) => {
+    const target = collectionBooks.find((item) => item.isbn === isbn);
+    if (!target) return;
+    await updateBookInFirestore({ ...target, isFavorite: !target.isFavorite });
+  };
+
   // Après connexion : ajoute le livre que le visiteur voulait ajouter.
   useEffect(() => {
     if (!user) return;
@@ -2603,63 +2002,10 @@ function App() {
   };
 
   // Utilisation du hook de filtres
-  const { filteredBooks: baseFilteredBooks, availableGenres } = useBookFilters(
+  const { availableGenres } = useBookFilters(
     collectionBooks,
     filters,
   );
-
-  // Filtrage par bibliothèque sélectionnée
-  const libraryFilteredBooks = selectedLibraryView
-    ? baseFilteredBooks.filter((book) =>
-        book.libraries?.includes(selectedLibraryView),
-      )
-    : baseFilteredBooks;
-
-  const activeLibrary = selectedLibraryView
-    ? userLibraries.find((library) => library.id === selectedLibraryView)
-    : null;
-  const activeLibraryBookCount = selectedLibraryView
-    ? collectionBooks.filter((book) =>
-        book.libraries?.includes(selectedLibraryView),
-      ).length
-    : collectionBooks.length;
-
-  // Filtrage par recherche textuelle
-  const displayedBooks = collectionSearchQuery.trim()
-    ? libraryFilteredBooks.filter((book) => {
-        const query = collectionSearchQuery.toLowerCase();
-        const titleMatch = book.title?.toLowerCase().includes(query);
-        const authorMatch = book.authors?.some((author) =>
-          author.toLowerCase().includes(query),
-        );
-        const isbnMatch = book.isbn?.toLowerCase().includes(query);
-        return titleMatch || authorMatch || isbnMatch;
-      })
-    : libraryFilteredBooks;
-
-  const collectionTotalPages = Math.max(
-    1,
-    Math.ceil(displayedBooks.length / collectionResultsPerPage),
-  );
-  const collectionStartIndex = (collectionPage - 1) * collectionResultsPerPage;
-  const collectionPageBooks = displayedBooks.slice(
-    collectionStartIndex,
-    collectionStartIndex + collectionResultsPerPage,
-  );
-  const collectionPageIsbns = collectionPageBooks.map((book) => book.isbn);
-  const isPageFullySelected =
-    collectionPageIsbns.length > 0 &&
-    collectionPageIsbns.every((isbn) => selectedBooks.includes(isbn));
-
-  useEffect(() => {
-    setCollectionPage(1);
-  }, [collectionSearchQuery, selectedLibraryView, filters]);
-
-  useEffect(() => {
-    if (collectionPage > collectionTotalPages) {
-      setCollectionPage(collectionTotalPages);
-    }
-  }, [collectionPage, collectionTotalPages]);
 
   return (
     <div className="min-h-screen bg-paper font-text text-ink">
@@ -2677,7 +2023,7 @@ function App() {
           setAuthContext(null);
           setShowAuthModal(true);
         }}
-        onOpenCollection={() => setShowCollectionModal(true)}
+        onOpenCollection={openCollection}
         onOpenLibraries={() => setShowLibraryManager(true)}
         onOpenSettings={() => setShowSettings(true)}
         onAdminShelf={() => setShowShelfImport(true)}
@@ -2705,7 +2051,87 @@ function App() {
 
       {/* Contenu principal : accueil, recherche, fiche */}
       <main id="contenu" className={`mx-auto max-w-6xl px-4 sm:px-6 ${user && !book ? "pb-28 md:pb-16" : "pb-16"}`}>
-        {book ? (
+        {collectionMatch ? (
+          !authStateResolved ? (
+            <p className="py-16 text-center font-ui text-sm text-ink-3" role="status">
+              Chargement de votre collection…
+            </p>
+          ) : !user ? (
+            <EmptyState
+              title="Connectez-vous pour voir votre collection"
+              action={
+                <Button
+                  onClick={() => {
+                    setAuthContext(null);
+                    setShowAuthModal(true);
+                  }}
+                >
+                  Se connecter
+                </Button>
+              }
+            >
+              Votre collection est enregistrée avec votre compte : retrouvez-la sur tous vos appareils.
+            </EmptyState>
+          ) : ownedIsbn ? (
+            ownedBook ? (
+              <OwnedBook
+                book={ownedBook}
+                libraries={userLibraries}
+                onBack={() => {
+                  if ((location.state as { fromList?: boolean } | null)?.fromList) navigate(-1);
+                  else navigate("/collection");
+                }}
+                onStatusChange={(status) => handleStatusChange(ownedBook.isbn, status)}
+                onTypeChange={(type) => handleTypeChange(ownedBook.isbn, type)}
+                onToggleFavorite={() => void handleFavoriteToggle(ownedBook.isbn)}
+                onLibraryToggle={(libraryId) => handleLibraryToggle(ownedBook.isbn, libraryId)}
+                onEdit={() => handleEditBook(ownedBook)}
+                onRemove={() => setBookPendingRemoval(ownedBook)}
+                onUpdateCover={(cover) => updateBookCover(ownedBook.isbn, cover)}
+              />
+            ) : (
+              <EmptyState
+                title="Livre introuvable dans votre collection"
+                action={
+                  <Button variant="secondary" onClick={() => navigate("/collection")}>
+                    Retour à la collection
+                  </Button>
+                }
+              >
+                Il a peut-être été retiré, ou la collection est encore en train de se charger.
+              </EmptyState>
+            )
+          ) : (
+            <CollectionPage
+              books={collectionBooks}
+              libraries={userLibraries}
+              filters={filters}
+              onFiltersChange={setFilters}
+              genres={availableGenres}
+              query={collectionSearchQuery}
+              onQueryChange={setCollectionSearchQuery}
+              libraryView={selectedLibraryView}
+              onLibraryViewChange={setSelectedLibraryView}
+              selectionMode={selectionMode}
+              onSelectionModeChange={(active) => {
+                setSelectionMode(active);
+                if (!active) setSelectedBooks([]);
+              }}
+              selected={selectedBooks}
+              onSelectedChange={setSelectedBooks}
+              onOpenBook={(item) =>
+                navigate(`/collection/${encodeURIComponent(item.isbn)}`, { state: { fromList: true } })
+              }
+              onBulkDelete={() => setShowBulkDeleteModal(true)}
+              onBulkLibraries={() => setShowBulkLibraryModal(true)}
+              onExportCsv={(libraryId) => exportCollectionToCSV(libraryId)}
+              onExportPdf={(libraryId) => exportCollectionToPDF(libraryId)}
+              onScan={() => setShowScanModeModal(true)}
+              onSearchCatalog={goHome}
+              onManageLibraries={() => setShowLibraryManager(true)}
+            />
+          )
+        ) : book ? (
           <BookDetail
             book={book}
             backLabel={cameFromResults ? "Résultats" : "Accueil"}
@@ -2719,9 +2145,8 @@ function App() {
             onAdd={requestAddBook}
             adding={addingToCollection}
             onOpenCollection={() => {
-              const owned = collectionBooks.find((item) => item.isbn === book.isbn);
-              if (owned) setSelectedBook(owned);
-              setShowCollectionModal(true);
+              if (book.isbn) navigate(`/collection/${encodeURIComponent(book.isbn)}`);
+              else openCollection();
             }}
           />
         ) : bookLookup === "loading" ? (
@@ -2809,7 +2234,7 @@ function App() {
             onManualAdd={openManualAdd}
             onExample={(query) => void handleTextSearch(query)}
             collectionCount={collectionBooks.length}
-            onOpenCollection={() => setShowCollectionModal(true)}
+            onOpenCollection={openCollection}
             search={
               <SearchBox
                 onSearchText={(query) => void handleTextSearch(query)}
@@ -2822,661 +2247,6 @@ function App() {
           />
         )}
       </main>
-
-      {/* Collection Modal */}
-      {showCollectionModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 md:p-4 max-md:p-0">
-          <div
-            ref={collectionModalRef}
-            className="relative bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col md:max-h-[90vh] md:rounded-lg max-md:rounded-none max-md:max-h-full max-md:h-full"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="collection-modal-title"
-          >
-            {/* Header avec navigation */}
-            <div className="flex items-center gap-3 border-b p-4 sm:p-6">
-              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-                  <img
-                    src="/KodeksLogo.png"
-                    alt="Kodeks"
-                    className="kodeks-logo h-7 w-7 shrink-0 sm:h-10 sm:w-10"
-                  />
-                  <h2
-                    id="collection-modal-title"
-                    className="min-w-0 whitespace-nowrap text-lg font-bold leading-tight text-gray-900 sm:text-2xl"
-                  >
-                    {/* <Books size={20} weight="bold" className="inline mr-2" /> */}
-                    Ma Collection
-                  </h2>
-                {/* {selectedBook && (
-                  <button
-                    onClick={() => setSelectedBook(null)}
-                    className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm font-medium cursor-pointer"
-                  >
-                    ← Retour à la grille
-                  </button>
-                )} */}
-              </div>
-              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                {!selectedBook && collectionBooks.length > 0 && (
-                  <div className="relative" data-export-menu>
-                    <button
-                      onClick={() => setShowExportMenu(!showExportMenu)}
-                      className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-green-200 bg-green-50 p-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-100 sm:gap-2 sm:px-3 sm:py-2"
-                      title="Exporter en CSV"
-                      aria-label="Exporter la collection au format CSV"
-                      aria-expanded={showExportMenu}
-                      aria-controls="export-menu"
-                      aria-haspopup="menu"
-                    >
-                      <DownloadSimple size={18} weight="bold" aria-hidden="true" />
-                      <span className="hidden sm:inline">Exporter CSV</span>
-                      <CaretDown
-                        size={14}
-                        weight="bold"
-                        className={`hidden transition-transform sm:block ${
-                          showExportMenu ? "rotate-180" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    {/* Dropdown menu */}
-                    {showExportMenu && (
-                      <div
-                        id="export-menu"
-                        className="absolute right-0 mt-2 w-64 bg-white border-2 border-gray-200 rounded-lg shadow-xl z-50 overflow-hidden animate-fadeIn"
-                      >
-                        <div className="p-2">
-                          <button
-                            onClick={() => exportCollectionToCSV()}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded transition-colors flex items-center gap-2"
-                          >
-                            <Books size={16} weight="bold" />
-                            <div>
-                              <div className="font-medium">
-                                Toute la collection
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {collectionBooks.length} livre
-                                {collectionBooks.length > 1 && "s"}
-                              </div>
-                            </div>
-                          </button>
-
-                          {userLibraries.length > 0 && (
-                            <>
-                              <div className="h-px bg-gray-200 my-2" />
-                              <div className="text-xs font-semibold text-gray-500 px-3 py-1">
-                                Par bibliothèque
-                              </div>
-                              {userLibraries.map((library) => {
-                                const bookCount = collectionBooks.filter(
-                                  (book) =>
-                                    book.libraries?.includes(library.id),
-                                ).length;
-                                return (
-                                  <button
-                                    key={library.id}
-                                    onClick={() =>
-                                      exportCollectionToCSV(library.id)
-                                    }
-                                    disabled={bookCount === 0}
-                                    className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    <span>
-                                      {renderLibraryIcon(
-                                        library.icon || "BK",
-                                        16,
-                                      )}
-                                    </span>
-                                    <div className="flex-1">
-                                      <div className="font-medium">
-                                        {library.name}
-                                      </div>
-                                      <div className="text-xs text-gray-500">
-                                        {bookCount} livre{bookCount > 1 && "s"}
-                                      </div>
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {!selectedBook && collectionBooks.length > 0 && (
-                  <div className="relative" data-export-menu-pdf>
-                    <button
-                      onClick={() => setShowExportMenuPdf(!showExportMenuPdf)}
-                      className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-blue-200 bg-blue-50 p-2 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-100 sm:gap-2 sm:px-3 sm:py-2"
-                      title="Exporter en PDF"
-                      aria-label="Exporter la collection au format PDF"
-                      aria-expanded={showExportMenuPdf}
-                      aria-controls="export-menu-pdf"
-                      aria-haspopup="menu"
-                    >
-                      <FilePdf size={18} weight="bold" />
-                      <span className="hidden sm:inline">Exporter PDF</span>
-                      <CaretDown
-                        size={14}
-                        weight="bold"
-                        className={`hidden transition-transform sm:block ${
-                          showExportMenuPdf ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-
-                    {/* Dropdown menu PDF */}
-                    {showExportMenuPdf && (
-                      <div
-                        id="export-menu-pdf"
-                        className="absolute right-0 mt-2 w-64 bg-white border-2 border-gray-200 rounded-lg shadow-xl z-50 overflow-hidden animate-fadeIn"
-                      >
-                        <div className="p-2">
-                          <button
-                            onClick={() => exportCollectionToPDF()}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded transition-colors flex items-center gap-2"
-                          >
-                            <Books size={16} weight="bold" />
-                            <div>
-                              <div className="font-medium">
-                                Toute la collection
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {collectionBooks.length} livre
-                                {collectionBooks.length > 1 && "s"}
-                              </div>
-                            </div>
-                          </button>
-
-                          {userLibraries.length > 0 && (
-                            <>
-                              <div className="h-px bg-gray-200 my-2" />
-                              <div className="text-xs font-semibold text-gray-500 px-3 py-1">
-                                Par bibliothèque
-                              </div>
-                              {userLibraries.map((library) => {
-                                const bookCount = collectionBooks.filter(
-                                  (book) =>
-                                    book.libraries?.includes(library.id),
-                                ).length;
-                                return (
-                                  <button
-                                    key={library.id}
-                                    onClick={() =>
-                                      exportCollectionToPDF(library.id)
-                                    }
-                                    disabled={bookCount === 0}
-                                    className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    <span>
-                                      {renderLibraryIcon(
-                                        library.icon || "BK",
-                                        16,
-                                      )}
-                                    </span>
-                                    <div className="flex-1">
-                                      <div className="font-medium">
-                                        {library.name}
-                                      </div>
-                                      <div className="text-xs text-gray-500">
-                                        {bookCount} livre{bookCount > 1 && "s"}
-                                      </div>
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {selectedBook && (
-                  <button
-                    onClick={() => setSelectedBook(null)}
-                    className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm font-medium cursor-pointer"
-                  >
-                    ← Retour à la grille
-                  </button>
-                )}
-                <button
-                  onClick={closeCollectionModal}
-                  className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gray-100 p-2 text-gray-700 transition-all hover:bg-gray-200 hover:text-gray-900"
-                  aria-label="Fermer la fenêtre de ma collection"
-                  title="Fermer"
-                >
-                  <X size={24} weight="bold" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {/* Navigation par bibliothèques */}
-            {!selectedBook && userLibraries.length > 0 && (
-              <div className="border-b bg-gray-50 px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => setShowLibraryChoices((isOpen) => !isOpen)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                  aria-expanded={showLibraryChoices}
-                  aria-controls="collection-library-choices"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                      <FolderOpen size={18} weight="bold" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-gray-900">
-                        Bibliothèques
-                      </span>
-                      <span className="block truncate text-xs text-gray-600">
-                        {activeLibrary?.name || "Tous les livres"} ·{" "}
-                        {activeLibraryBookCount} livre
-                        {activeLibraryBookCount > 1 ? "s" : ""}
-                      </span>
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-blue-700">
-                    {showLibraryChoices ? "Réduire" : "Choisir"}
-                    <CaretDown
-                      size={16}
-                      weight="bold"
-                      className={`transition-transform duration-200 ${
-                        showLibraryChoices ? "rotate-180" : ""
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </button>
-
-                {showLibraryChoices && (
-                  <div
-                    id="collection-library-choices"
-                    className="mt-3 flex flex-wrap gap-1.5 border-t border-gray-200 pt-3"
-                  >
-                  <button
-                    onClick={() => {
-                      setSelectedLibraryView(null);
-                      setShowLibraryChoices(false);
-                    }}
-                    aria-pressed={selectedLibraryView === null}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                      selectedLibraryView === null
-                        ? "bg-blue-600 text-white cursor-pointer"
-                        : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200 cursor-pointer"
-                    }`}
-                  >
-                    Tous les livres ({collectionBooks.length})
-                  </button>
-                  {userLibraries.map((library) => {
-                    const bookCount = collectionBooks.filter((book) =>
-                      book.libraries?.includes(library.id),
-                    ).length;
-                    return (
-                      <button
-                        key={library.id}
-                        onClick={() => {
-                          setSelectedLibraryView(library.id);
-                          setShowLibraryChoices(false);
-                        }}
-                        aria-pressed={selectedLibraryView === library.id}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1 border ${
-                          selectedLibraryView === library.id
-                            ? "text-white border-transparent cursor-pointer"
-                            : "bg-white text-gray-700 hover:bg-gray-100 border-gray-200 cursor-pointer"
-                        }`}
-                        style={
-                          selectedLibraryView === library.id
-                            ? { backgroundColor: library.color || "#3B82F6" }
-                            : {}
-                        }
-                      >
-                        <span>
-                          {renderLibraryIcon(library.icon || "BK", 16)}
-                        </span>
-                        <span>
-                          {library.name} ({bookCount})
-                        </span>
-                      </button>
-                    );
-                  })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Contenu */}
-            <div
-              ref={collectionModalScrollRef}
-              className={`flex-1 overflow-y-auto ${
-                selectedBook ? "p-0 sm:p-6" : "p-4 sm:p-6"
-              }`}
-            >
-              {collectionBooks.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="text-gray-400 mb-4">
-                    <Books size={96} weight="regular" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    Aucun livre pour le moment
-                  </h3>
-                  <p className="text-gray-600">
-                    Commencez par scanner ou rechercher votre premier livre !
-                  </p>
-                </div>
-              ) : selectedBook ? (
-                /* Vue détaillée d'un livre */
-                <div className="w-full sm:mx-auto sm:max-w-5xl">
-                  <CollectionBookCard
-                    book={selectedBook}
-                    onRemove={() => setBookPendingRemoval(selectedBook)}
-                    onToggleRead={() => toggleReadStatus(selectedBook.isbn)}
-                    onUpdateCover={(newCoverUrl) =>
-                      updateBookCover(selectedBook.isbn, newCoverUrl)
-                    }
-                    onEdit={() => handleEditBook(selectedBook)}
-                    onStatusChange={(status) =>
-                      handleStatusChange(selectedBook.isbn, status)
-                    }
-                    onTypeChange={(type) =>
-                      handleTypeChange(selectedBook.isbn, type)
-                    }
-                    userLibraries={userLibraries}
-                    onLibraryToggle={(libraryId) =>
-                      handleLibraryToggle(selectedBook.isbn, libraryId)
-                    }
-                  />
-                </div>
-              ) : (
-                /* Vue grille compacte */
-                <div>
-                  {/* Barre de recherche textuelle */}
-                  <div className="mb-4">
-                    <div className="relative w-full">
-                      <input
-                        type="text"
-                        value={collectionSearchQuery}
-                        onChange={(e) =>
-                          setCollectionSearchQuery(e.target.value)
-                        }
-                        placeholder="Rechercher par titre, auteur ou ISBN..."
-                        className="w-full px-4 py-3 pl-11 pr-10 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm"
-                      />
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                        <MagnifyingGlass size={20} weight="bold" />
-                      </div>
-                      {collectionSearchQuery && (
-                        <button
-                          onClick={() => setCollectionSearchQuery("")}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
-                          aria-label="Effacer la recherche"
-                        >
-                          <X size={20} weight="bold" />
-                        </button>
-                      )}
-                    </div>
-                    {collectionSearchQuery && (
-                      <p className="text-sm text-gray-600 mt-2 flex items-center gap-1">
-                        <MagnifyingGlass size={14} weight="regular" />
-                        {displayedBooks.length} résultat
-                        {displayedBooks.length > 1 ? "s" : ""} pour "
-                        {collectionSearchQuery}"
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Panel de filtres */}
-                  <FiltersPanel
-                    filters={filters}
-                    onFiltersChange={setFilters}
-                    availableGenres={availableGenres}
-                    bookCount={collectionBooks.length}
-                    filteredCount={displayedBooks.length}
-                    userLibraries={userLibraries}
-                  />
-
-                  <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
-                    <div className="flex items-center gap-4">
-                      <p className="text-gray-600">
-                        {displayedBooks.length} livre
-                        {displayedBooks.length > 1 ? "s" : ""} affiché
-                        {displayedBooks.length > 1 ? "s" : ""}
-                        {displayedBooks.length !== collectionBooks.length && (
-                          <span className="text-gray-400">
-                            {" "}
-                            sur {collectionBooks.length}
-                          </span>
-                        )}
-                      </p>
-                      {!selectionMode && displayedBooks.length > 0 && (
-                        <button
-                          onClick={() => setSelectionMode(true)}
-                          className="px-3 py-1 text-sm bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-md cursor-pointer transition-colors flex items-center gap-2"
-                        >
-                          <Check size={16} weight="bold" />
-                          Sélectionner
-                        </button>
-                      )}
-                    </div>
-                    {!selectionMode && (
-                      <div className="text-sm text-gray-500">
-                        Cliquez sur un livre pour voir les détails
-                      </div>
-                    )}
-                    {selectionMode && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm text-gray-600 whitespace-nowrap">
-                          {selectedBooks.length} sélectionné
-                          {selectedBooks.length > 1 ? "s" : ""}
-                        </span>
-                        <button
-                          onClick={() => {
-                            if (isPageFullySelected) {
-                              setSelectedBooks((prev) =>
-                                prev.filter(
-                                  (isbn) => !collectionPageIsbns.includes(isbn),
-                                ),
-                              );
-                            } else {
-                              setSelectedBooks((prev) =>
-                                Array.from(
-                                  new Set([...prev, ...collectionPageIsbns]),
-                                ),
-                              );
-                            }
-                          }}
-                          className="px-2 sm:px-3 py-1 text-xs sm:text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md cursor-pointer transition-colors whitespace-nowrap"
-                        >
-                          {isPageFullySelected
-                            ? "Tout désélectionner"
-                            : "Tout sélectionner"}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectionMode(false);
-                            setSelectedBooks([]);
-                          }}
-                          className="px-2 sm:px-3 py-1 text-xs sm:text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md cursor-pointer transition-colors"
-                        >
-                          Annuler
-                        </button>
-                        {selectedBooks.length > 0 && (
-                          <button
-                            onClick={() => setShowBulkDeleteModal(true)}
-                            className="px-2 sm:px-3 py-1 text-xs sm:text-sm bg-red-600 hover:bg-red-700 text-white rounded-md cursor-pointer transition-colors flex items-center gap-1 sm:gap-2 whitespace-nowrap"
-                          >
-                            <Trash size={16} weight="bold" />
-                            <span className="hidden xs:inline">
-                              Supprimer ({selectedBooks.length})
-                            </span>
-                            <span className="inline xs:hidden">
-                              ({selectedBooks.length})
-                            </span>
-                          </button>
-                        )}
-                        {selectedBooks.length > 0 &&
-                          userLibraries.length > 0 && (
-                            <button
-                              onClick={() => setShowBulkLibraryModal(true)}
-                              className="px-2 sm:px-3 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-md cursor-pointer transition-colors flex items-center gap-1 sm:gap-2 whitespace-nowrap"
-                            >
-                              <FolderOpen size={16} weight="bold" />
-                              <span className="hidden sm:inline">
-                                Ajouter à bibliothèque(s)
-                              </span>
-                              <span className="inline sm:hidden">
-                                Bibliothèques
-                              </span>
-                            </button>
-                          )}
-                      </div>
-                    )}
-                  </div>
-
-                  {displayedBooks.length === 0 ? (
-                    <div className="text-center py-8 md:py-12 px-4">
-                      <div className="text-gray-400 mb-4">
-                        <MagnifyingGlass size={64} weight="regular" />
-                      </div>
-                      <h3 className="text-xl md:text-lg font-semibold text-gray-900 mb-2">
-                        Aucun livre ne correspond aux filtres
-                      </h3>
-                      <p className="text-gray-600 mb-6 md:mb-6">
-                        Modifiez vos filtres ou ajoutez plus de livres à votre
-                        collection
-                      </p>
-                      <button
-                        onClick={() =>
-                          setFilters({
-                            readingStatus: [],
-                            bookType: [],
-                            genre: [],
-                            yearRange: [null, null],
-                            pageRange: [null, null],
-                            authors: [],
-                            favorites: null,
-                            libraries: [],
-                          })
-                        }
-                        className="inline-flex items-center gap-2 px-6 py-3 md:px-6 md:py-3 w-full md:w-auto bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium cursor-pointer text-center justify-center"
-                      >
-                        <ArrowsClockwise
-                          size={16}
-                          weight="regular"
-                          className="inline mr-2"
-                        />
-                        Réinitialiser tous les filtres
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-5">
-                        {collectionPageBooks.map((item) => (
-                          <CompactBookCard
-                            key={item.isbn}
-                            book={item}
-                            onClick={() => {
-                              if (!selectionMode) {
-                                setSelectedBook(item);
-                              } else {
-                                setSelectedBooks((prev) =>
-                                  prev.includes(item.isbn)
-                                    ? prev.filter((isbn) => isbn !== item.isbn)
-                                    : [...prev, item.isbn],
-                                );
-                              }
-                            }}
-                            onLongPress={() => {
-                              if (!selectionMode) {
-                                setSelectionMode(true);
-                              }
-                              setSelectedBooks((prev) =>
-                                prev.includes(item.isbn)
-                                  ? prev
-                                  : [...prev, item.isbn],
-                              );
-                            }}
-                            isSelected={selectedBooks.includes(item.isbn)}
-                            selectionMode={selectionMode}
-                            userLibraries={userLibraries}
-                          />
-                        ))}
-                      </div>
-
-                      {collectionTotalPages > 1 && (
-                        <div className="flex justify-center items-center gap-2 mt-6 pt-6 border-t">
-                          <button
-                            onClick={() =>
-                              setCollectionPage(collectionPage - 1)
-                            }
-                            disabled={collectionPage === 1}
-                            className="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            Précédent
-                          </button>
-
-                          <div className="flex gap-1">
-                            {[...Array(Math.min(collectionTotalPages, 5))].map(
-                              (_, i) => {
-                                let pageNum;
-                                if (collectionTotalPages <= 5) {
-                                  pageNum = i + 1;
-                                } else if (collectionPage <= 3) {
-                                  pageNum = i + 1;
-                                } else if (
-                                  collectionPage >=
-                                  collectionTotalPages - 2
-                                ) {
-                                  pageNum = collectionTotalPages - 4 + i;
-                                } else {
-                                  pageNum = collectionPage - 2 + i;
-                                }
-
-                                return (
-                                  <button
-                                    key={pageNum}
-                                    onClick={() => setCollectionPage(pageNum)}
-                                    className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                                      collectionPage === pageNum
-                                        ? "bg-blue-600 text-white"
-                                        : "text-gray-700 bg-white border border-gray-300 hover:bg-gray-50"
-                                    }`}
-                                  >
-                                    {pageNum}
-                                  </button>
-                                );
-                              },
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() =>
-                              setCollectionPage(collectionPage + 1)
-                            }
-                            disabled={collectionPage === collectionTotalPages}
-                            className="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            Suivant
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* Bouton Retour en haut pour la modale */}
-              <ModalScrollToTop containerRef={collectionModalScrollRef} />
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Connexion (au bon moment : livre rappelé, ajout automatique ensuite) */}
       {showAuthModal && (
@@ -4146,13 +2916,12 @@ function App() {
           collectionCount={collectionBooks.length}
           onSelect={(tab) => {
             if (tab === "home") {
-              setShowCollectionModal(false);
               setShowMore(false);
               goHome();
             } else if (tab === "scan") {
               setShowScanModeModal(true);
             } else if (tab === "collection") {
-              setShowCollectionModal(true);
+              if (location.pathname !== "/collection") navigate("/collection");
             } else {
               setShowMore(true);
             }
@@ -4175,6 +2944,7 @@ function App() {
           await removeFromCollection(bookPendingRemoval.isbn);
           setSelectedBook(null);
           setBookPendingRemoval(null);
+          if (ownedIsbn) navigate("/collection", { replace: true });
         }}
       />
 

@@ -26,6 +26,10 @@ export interface CollectionBookSource {
   coverRetrievedAt?: string;
   personalNote?: string;
   notes?: string;
+  series?: string;
+  volume?: string;
+  collection?: string;
+  language?: string;
 }
 
 interface CollectionBookDocumentOptions {
@@ -56,6 +60,8 @@ export function createCollectionBookDocument(
     bookType: options.bookType || "physique",
     isManualEntry: options.isManualEntry || false,
   };
+  // Date de fin de lecture, pour le bilan (« lus cette année »).
+  if (readingStatus === "lu") document.readAt = document.addedAt;
 
   const optionalValues: Record<string, unknown> = {
     publisher: source.publisher,
@@ -71,6 +77,10 @@ export function createCollectionBookDocument(
     coverRetrievedAt: source.coverRetrievedAt,
     personalNote: source.personalNote,
     notes: source.notes,
+    series: source.series,
+    volume: source.volume,
+    collection: source.collection,
+    language: source.language,
     libraries: options.libraries,
   };
 

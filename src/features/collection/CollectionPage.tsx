@@ -1,0 +1,512 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import BookCover from "../../components/BookCover";
+import type { ReadingStatus } from "../../components/BookMetadata";
+import Button, { IconButton } from "../../components/ui/Button";
+import Dialog from "../../components/ui/Dialog";
+import { EmptyState, Kicker, SeriesLabel, StatusTag } from "../../components/ui/Display";
+import { CheckIcon, CloseIcon, LibraryIcon, ScanIcon, SearchIcon } from "../../components/ui/icons";
+import { filterBooks } from "../../hooks/useBookFilters";
+import { activeFilterCount, EMPTY_FILTERS, type FilterState } from "../../types/filters";
+import type { UserLibrary } from "../../types/library";
+import {
+  matchesCollectionQuery,
+  readingStats,
+  SORT_LABELS,
+  sortBooks,
+  type CollectionSort,
+} from "../../utils/collectionView";
+import { simplifyStatus } from "../../utils/readingStatus";
+import FiltersSheet from "./FiltersSheet";
+import type { OwnedBookData } from "./OwnedBook";
+
+const PAGE_SIZE = 40;
+const PREFS_KEY = "kodeks-collection-affichage";
+
+type ViewMode = "grid" | "list";
+
+interface CollectionPageProps {
+  books: OwnedBookData[];
+  libraries: UserLibrary[];
+  filters: FilterState;
+  onFiltersChange: (filters: FilterState) => void;
+  genres: string[];
+  query: string;
+  onQueryChange: (query: string) => void;
+  libraryView: string | null;
+  onLibraryViewChange: (libraryId: string | null) => void;
+  selectionMode: boolean;
+  onSelectionModeChange: (active: boolean) => void;
+  selected: string[];
+  onSelectedChange: (isbns: string[]) => void;
+  onOpenBook: (book: OwnedBookData) => void;
+  onBulkDelete: () => void;
+  onBulkLibraries: () => void;
+  onExportCsv: (libraryId?: string) => void;
+  onExportPdf: (libraryId?: string) => void;
+  onScan: () => void;
+  onSearchCatalog: () => void;
+  onManageLibraries: () => void;
+}
+
+function readPrefs(): { sort: CollectionSort; view: ViewMode } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<{ sort: CollectionSort; view: ViewMode }>;
+    return { sort: saved.sort ?? "recent", view: saved.view ?? "grid" };
+  } catch {
+    return { sort: "recent", view: "grid" };
+  }
+}
+
+const STATUS_CHIPS: Array<{ value: string | null; label: string }> = [
+  { value: null, label: "Tous" },
+  { value: "a_lire", label: "À lire" },
+  { value: "en_cours", label: "En cours" },
+  { value: "lu", label: "Lus" },
+  { value: "abandonne", label: "Abandonnés" },
+];
+
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="grid gap-0.5">
+      <span className="font-text text-[26px] font-medium leading-none tabular-nums text-ink">{value}</span>
+      <span className="font-ui text-xs text-ink-2">{label}</span>
+    </div>
+  );
+}
+
+function ChipButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`k-ui inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 font-ui text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+        selected ? "border-ink bg-ink text-paper" : "border-rule text-ink-2 hover:border-ink hover:text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export default function CollectionPage(props: CollectionPageProps) {
+  const { books, libraries, filters, query, libraryView, selectionMode, selected } = props;
+  const [{ sort, view }, setPrefs] = useState(readPrefs);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const longPress = useRef<{ timer: number | null; fired: boolean }>({ timer: null, fired: false });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ sort, view }));
+    } catch {
+      // Préférence non gardée : sans gravité.
+    }
+  }, [sort, view]);
+
+  // Revenir au début de la liste quand les critères changent.
+  useEffect(() => setVisible(PAGE_SIZE), [filters, query, libraryView, sort]);
+
+  const inLibrary = useMemo(
+    () => (libraryView ? books.filter((book) => book.libraries?.includes(libraryView)) : books),
+    [books, libraryView],
+  );
+  const shown = useMemo(
+    () => sortBooks(filterBooks(inLibrary, filters).filter((book) => matchesCollectionQuery(book, query)), sort),
+    [inLibrary, filters, query, sort],
+  );
+  const stats = useMemo(() => readingStats(books), [books]);
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const book of inLibrary) {
+      const status = simplifyStatus(book.readingStatus, book.isRead);
+      counts[status] = (counts[status] ?? 0) + 1;
+    }
+    return counts;
+  }, [inLibrary]);
+  const activeLibrary = libraries.find((library) => library.id === libraryView);
+  const extraFilters = activeFilterCount({ ...filters, readingStatus: [] });
+  const quickStatus = filters.readingStatus.length === 1 ? filters.readingStatus[0] : filters.readingStatus.length ? "plusieurs" : null;
+
+  const toggleSelected = (isbn: string) =>
+    props.onSelectedChange(selected.includes(isbn) ? selected.filter((id) => id !== isbn) : [...selected, isbn]);
+
+  const pressStart = (book: OwnedBookData) => {
+    longPress.current.fired = false;
+    longPress.current.timer = window.setTimeout(() => {
+      longPress.current.fired = true;
+      if (!selectionMode) props.onSelectionModeChange(true);
+      if (!selected.includes(book.isbn)) props.onSelectedChange([...selected, book.isbn]);
+      navigator.vibrate?.(40);
+    }, 500);
+  };
+  const pressEnd = () => {
+    if (longPress.current.timer) window.clearTimeout(longPress.current.timer);
+    longPress.current.timer = null;
+  };
+  const activate = (book: OwnedBookData) => {
+    if (longPress.current.fired) {
+      longPress.current.fired = false;
+      return;
+    }
+    if (selectionMode) toggleSelected(book.isbn);
+    else props.onOpenBook(book);
+  };
+
+  if (books.length === 0) {
+    return (
+      <div className="mx-auto max-w-2xl pt-8">
+        <EmptyState
+          title="Votre collection est vide"
+          action={
+            <div className="grid justify-items-center gap-1">
+              <Button icon={<ScanIcon />} onClick={props.onScan}>
+                Scanner mon premier livre
+              </Button>
+              <Button variant="link" onClick={props.onSearchCatalog}>
+                ou chercher un titre
+              </Button>
+            </div>
+          }
+        >
+          Scannez le code-barres d'un livre ou cherchez-le par son titre : il rejoindra votre bibliothèque.
+        </EmptyState>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl pt-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Kicker>
+            {stats.total} livre{stats.total > 1 ? "s" : ""}
+            {libraries.length ? ` · ${libraries.length} bibliothèque${libraries.length > 1 ? "s" : ""}` : ""}
+          </Kicker>
+          <h1 className="mt-2 font-display text-[2.6rem] leading-none tracking-[-0.02em] text-ink">Collection</h1>
+        </div>
+        <div className="flex gap-1">
+          <Button variant="ghost" size="sm" onClick={() => setExportOpen(true)}>
+            Exporter
+          </Button>
+          <Button variant="ghost" size="sm" icon={<LibraryIcon />} onClick={props.onManageLibraries}>
+            Bibliothèques
+          </Button>
+        </div>
+      </header>
+
+      <section aria-label="Bilan de lecture" className="mt-4 flex flex-wrap gap-x-6 gap-y-3 border-y border-ink py-3">
+        <Stat value={stats.read} label="lus" />
+        <Stat value={stats.reading} label="en cours" />
+        <Stat value={stats.toRead} label="à lire" />
+        <Stat value={stats.readThisYear} label={`lus en ${new Date().getFullYear()}`} />
+        <Stat value={stats.addedThisYear} label={`ajoutés en ${new Date().getFullYear()}`} />
+      </section>
+
+      <div className="relative mt-4">
+        <SearchIcon size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
+        <label htmlFor="recherche-collection" className="sr-only">
+          Chercher dans ma collection
+        </label>
+        <input
+          id="recherche-collection"
+          type="search"
+          value={query}
+          onChange={(event) => props.onQueryChange(event.target.value)}
+          placeholder="Titre, auteur, série ou ISBN"
+          className="k-ui min-h-12 w-full rounded-[12px] border border-rule bg-raised pl-10 pr-11 font-text text-[16px] text-ink placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden hover:border-ink-3 focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--k-ink)_12%,transparent)] focus:outline-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => props.onQueryChange("")}
+            aria-label="Effacer la recherche"
+            className="k-ui absolute right-1.5 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-[8px] text-ink-3 hover:bg-ink/[0.07] hover:text-ink"
+          >
+            <CloseIcon size={18} />
+          </button>
+        )}
+      </div>
+
+      {libraries.length > 0 && (
+        <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Bibliothèque affichée">
+          <ChipButton selected={libraryView === null} onClick={() => props.onLibraryViewChange(null)}>
+            Toutes
+          </ChipButton>
+          {libraries.map((library) => (
+            <ChipButton
+              key={library.id}
+              selected={libraryView === library.id}
+              onClick={() => props.onLibraryViewChange(library.id)}
+            >
+              <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: library.color }} />
+              {library.name}
+            </ChipButton>
+          ))}
+        </div>
+      )}
+
+      <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Statut de lecture">
+        {STATUS_CHIPS.map((chip) => (
+          <ChipButton
+            key={String(chip.value)}
+            selected={chip.value === null ? filters.readingStatus.length === 0 : quickStatus === chip.value}
+            onClick={() => props.onFiltersChange({ ...filters, readingStatus: chip.value ? [chip.value] : [] })}
+          >
+            {chip.label}
+            <span className="tabular-nums opacity-60">
+              {chip.value ? statusCounts[chip.value] ?? 0 : inLibrary.length}
+            </span>
+          </ChipButton>
+        ))}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+        <p className="font-ui text-[13px] text-ink-2" role="status">
+          {selectionMode
+            ? `${selected.length} sélectionné${selected.length > 1 ? "s" : ""}`
+            : `${shown.length} livre${shown.length > 1 ? "s" : ""}${activeLibrary ? ` dans « ${activeLibrary.name} »` : ""}`}
+        </p>
+        <div className="flex flex-wrap items-center gap-1">
+          {selectionMode ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  props.onSelectedChange(selected.length === shown.length ? [] : shown.map((book) => book.isbn))
+                }
+              >
+                {selected.length === shown.length ? "Tout désélectionner" : "Tout sélectionner"}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => props.onSelectionModeChange(false)}>
+                Terminer
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setFiltersOpen(true)}>
+                Filtres{extraFilters ? ` · ${extraFilters}` : ""}
+              </Button>
+              <label className="relative">
+                <span className="sr-only">Trier par</span>
+                <select
+                  value={sort}
+                  onChange={(event) => setPrefs((prefs) => ({ ...prefs, sort: event.target.value as CollectionSort }))}
+                  className="k-ui min-h-11 cursor-pointer appearance-none rounded-[10px] bg-transparent pl-3 pr-8 font-ui text-sm font-semibold text-ink hover:bg-ink/[0.07] focus-visible:outline-2 focus-visible:outline-ink"
+                >
+                  {(Object.keys(SORT_LABELS) as CollectionSort[]).map((key) => (
+                    <option key={key} value={key}>
+                      {SORT_LABELS[key]}
+                    </option>
+                  ))}
+                </select>
+                <svg viewBox="0 0 24 24" className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2" aria-hidden="true">
+                  <path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </label>
+              <IconButton
+                label={view === "grid" ? "Afficher en liste" : "Afficher en grille"}
+                onClick={() => setPrefs((prefs) => ({ ...prefs, view: prefs.view === "grid" ? "list" : "grid" }))}
+              >
+                {view === "grid" ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </IconButton>
+              <Button variant="ghost" size="sm" onClick={() => props.onSelectionModeChange(true)}>
+                Sélectionner
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <EmptyState
+          title="Aucun livre ne correspond"
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                props.onFiltersChange(EMPTY_FILTERS);
+                props.onQueryChange("");
+                props.onLibraryViewChange(null);
+              }}
+            >
+              Tout réafficher
+            </Button>
+          }
+        >
+          Modifiez la recherche ou les filtres pour retrouver vos livres.
+        </EmptyState>
+      ) : (
+        <ul
+          className={
+            view === "grid"
+              ? "mt-5 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6"
+              : "mt-1"
+          }
+        >
+          {shown.slice(0, visible).map((book) => {
+            const isSelected = selectionMode && selected.includes(book.isbn);
+            const commonProps = {
+              onClick: () => activate(book),
+              onPointerDown: () => pressStart(book),
+              onPointerUp: pressEnd,
+              onPointerLeave: pressEnd,
+              onContextMenu: (event: React.MouseEvent) => {
+                event.preventDefault();
+                if (!selectionMode) props.onSelectionModeChange(true);
+                if (!selected.includes(book.isbn)) props.onSelectedChange([...selected, book.isbn]);
+              },
+              "aria-pressed": selectionMode ? isSelected : undefined,
+              "aria-label": selectionMode ? `Sélectionner ${book.title}` : undefined,
+            };
+            const checkMark = selectionMode && (
+              <span
+                aria-hidden="true"
+                className={`grid size-[22px] place-items-center rounded-[6px] border-[1.5px] ${
+                  isSelected ? "border-ink bg-ink text-paper" : "border-ink-3 bg-surface/80"
+                }`}
+              >
+                {isSelected && <CheckIcon size={14} />}
+              </span>
+            );
+            return view === "grid" ? (
+              <li key={book.isbn}>
+                <button
+                  type="button"
+                  {...commonProps}
+                  className={`k-ui group grid w-full select-none gap-1.5 rounded-[6px] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${
+                    isSelected ? "opacity-100" : ""
+                  }`}
+                >
+                  <span className="relative block">
+                    <BookCover
+                      title={book.title}
+                      authors={book.authors}
+                      isbn={book.isbn}
+                      customCoverUrl={book.customCoverUrl}
+                      hoverZoom
+                      className={`w-full rounded-[2px_5px_5px_2px] shadow-cover transition-transform duration-300 group-hover:-translate-y-0.5 ${
+                        isSelected ? "ring-2 ring-ink ring-offset-2 ring-offset-paper" : ""
+                      }`}
+                    />
+                    {checkMark && <span className="absolute left-1.5 top-1.5">{checkMark}</span>}
+                    {book.volume && (
+                      <span className="absolute bottom-1.5 right-1.5 min-w-5 rounded-full bg-paper px-1.5 text-center font-text text-[13px] italic leading-5 text-ink shadow-sm">
+                        {book.volume}
+                      </span>
+                    )}
+                    {book.isFavorite && (
+                      <span className="absolute right-1.5 top-1.5 text-accent" aria-label="Coup de cœur">
+                        <svg viewBox="0 0 24 24" className="size-[18px] drop-shadow" aria-hidden="true">
+                          <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor" stroke="#fff" strokeWidth="1.2" />
+                        </svg>
+                      </span>
+                    )}
+                  </span>
+                  <span className="line-clamp-2 font-ui text-[12.5px] font-semibold leading-tight text-ink">{book.title}</span>
+                  <span className="-mt-1 truncate font-ui text-[11.5px] text-ink-3">{book.authors?.[0] ?? ""}</span>
+                </button>
+              </li>
+            ) : (
+              <li key={book.isbn} className="border-b border-rule">
+                <button
+                  type="button"
+                  {...commonProps}
+                  className={`k-ui grid w-full select-none grid-cols-[48px_1fr_auto] items-center gap-3 px-1 py-2.5 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+                    isSelected ? "bg-select" : ""
+                  }`}
+                >
+                  <BookCover
+                    title={book.title}
+                    authors={book.authors}
+                    isbn={book.isbn}
+                    customCoverUrl={book.customCoverUrl}
+                    className="w-12 rounded-[2px_4px_4px_2px] shadow-cover"
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate font-display text-[16px] leading-tight text-ink">{book.title}</span>
+                    <span className="block truncate font-text text-[13px] text-ink-2">{book.authors?.join(", ")}</span>
+                    {(book.series || book.volume) && <SeriesLabel series={book.series} volume={book.volume} />}
+                  </span>
+                  {checkMark || <StatusTag status={book.readingStatus as ReadingStatus | undefined} isRead={book.isRead} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {visible < shown.length && (
+        <div className="mt-6 grid justify-items-center gap-2">
+          <Button variant="secondary" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
+            Voir {Math.min(PAGE_SIZE, shown.length - visible)} livres de plus
+          </Button>
+          <span className="font-ui text-xs text-ink-3">
+            {visible} sur {shown.length}
+          </span>
+        </div>
+      )}
+
+      {selectionMode && selected.length > 0 && (
+        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised md:bottom-4">
+          <span className="font-ui text-[13.5px] text-ink-2">
+            {selected.length} livre{selected.length > 1 ? "s" : ""}
+          </span>
+          <div className="flex gap-2">
+            {libraries.length > 0 && (
+              <Button variant="secondary" size="sm" onClick={props.onBulkLibraries}>
+                Ranger…
+              </Button>
+            )}
+            <Button variant="danger" size="sm" onClick={props.onBulkDelete}>
+              Retirer
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <FiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filters={filters}
+        onApply={props.onFiltersChange}
+        genres={props.genres}
+        libraries={libraries}
+        countFor={(draft) => filterBooks(inLibrary, draft).filter((book) => matchesCollectionQuery(book, query)).length}
+      />
+
+      <Dialog open={exportOpen} onClose={() => setExportOpen(false)} title="Exporter" description="Un fichier pour garder une copie ou imprimer votre liste." size="sm">
+        <div className="grid gap-5">
+          {[{ id: undefined as string | undefined, name: "Toute la collection", count: books.length }, ...libraries.map((library) => ({ id: library.id as string | undefined, name: library.name, count: books.filter((book) => book.libraries?.includes(library.id)).length }))].map((scope) => (
+            <div key={scope.id ?? "tout"} className="grid gap-2 border-b border-rule pb-4 last:border-b-0">
+              <p className="font-display text-[18px] leading-tight text-ink">
+                {scope.name}
+                <span className="ml-2 font-ui text-xs text-ink-3">
+                  {scope.count} livre{scope.count > 1 ? "s" : ""}
+                </span>
+              </p>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" disabled={!scope.count} onClick={() => props.onExportCsv(scope.id)}>
+                  Tableur (CSV)
+                </Button>
+                <Button variant="secondary" size="sm" disabled={!scope.count} onClick={() => props.onExportPdf(scope.id)}>
+                  PDF
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Dialog>
+    </div>
+  );
+}
