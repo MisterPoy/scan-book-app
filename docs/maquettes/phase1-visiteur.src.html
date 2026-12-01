@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — maquette étape 1 : parcours visiteur</title>
+<style>
+@@STYLE:phase0-identite@@
+</style>
+<style>
+  /* Compléments de l'étape 1 */
+  .screens.six { grid-template-columns: 1fr; }
+  @media (min-width: 1100px) { .screens.six { grid-template-columns: repeat(3, 1fr); } }
+  .phone { display: flex; flex-direction: column; }
+  .phone .app { flex: 1; }
+  .phone-note { max-width: 360px; margin: 10px auto 0; font-family: var(--sans); font-size: 13px; color: var(--ink-2); }
+  .phone-note li { margin: 3px 0; }
+  .hero-h1 { font: 400 38px/1.02 var(--serif); letter-spacing: -.02em; margin: 10px 0 10px; }
+  .lead { color: var(--ink-2); font-size: 15px; margin: 0 0 18px; }
+  .search-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .search-row .search { margin: 0; }
+  .search .scan-in { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); border-radius: 8px; cursor: pointer; }
+  .search .scan-in svg { position: static; translate: none; width: 20px; height: 20px; color: var(--ink); }
+  .search .scan-in:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .try { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-family: var(--sans); font-size: 12px; color: var(--ink-3); }
+  .steps { margin-top: 26px; border-top: 1px solid var(--ink); }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .step .n { font: italic 400 22px/1 var(--text); color: var(--action); }
+  .step b { font: 400 18px/1.1 var(--serif); }
+  .step p { grid-column: 2; margin: 0; font-size: 14px; color: var(--ink-2); }
+  .consent { margin: 14px 12px 12px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--raised); box-shadow: var(--shadow-m); font-family: var(--sans); font-size: 12.5px; color: var(--ink-2); display: grid; gap: 10px; }
+  .consent a { color: var(--ink); }
+  .consent .row-flex { justify-content: flex-end; gap: 6px; }
+  .consent .btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
+  .results-meta { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 10px; font-family: var(--sans); font-size: 12.5px; color: var(--ink-3); }
+  .rlist { display: grid; border-top: 1px solid var(--ink); }
+  .rrow { display: grid; grid-template-columns: 52px 1fr 20px; gap: 12px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--rule); text-decoration: none; transition: background .2s; }
+  .rrow:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .rrow h4 { font: 400 17px/1.15 var(--serif); margin: 0 0 2px; }
+  .rrow .by { font-size: 13.5px; color: var(--ink-2); }
+  .rrow .meta { font-family: var(--sans); font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .rrow .chev { width: 18px; height: 18px; color: var(--ink-3); }
+  .rrow .tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .rrow.sel { background: color-mix(in srgb, var(--action-soft) 55%, transparent); }
+  .check { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--ink-3); display: grid; place-items: center; }
+  .rrow.sel .check { background: var(--action); border-color: var(--action); color: var(--on-action); }
+  .check svg { width: 14px; height: 14px; }
+  .more { display: grid; gap: 6px; justify-items: center; margin: 16px 0 4px; font-family: var(--sans); font-size: 12px; color: var(--ink-3); }
+  .chips-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .chip-static { font-family: var(--sans); font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); }
+  .sources { font-family: var(--sans); font-size: 12px; color: var(--ink-3); margin-top: 12px; }
+  .dim { position: relative; }
+  .dim::after { content: ""; position: absolute; inset: 0; background: rgb(18 17 16 / 55%); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--surface); border-radius: 20px 20px 0 0; border-top: 1px solid var(--rule); padding: 18px 18px 20px; box-shadow: 0 -10px 40px rgb(0 0 0 / 25%); }
+  .sheet .grab { width: 38px; height: 4px; border-radius: 2px; background: var(--rule); margin: -6px auto 12px; }
+  .sheet h3 { font: 400 25px/1.1 var(--serif); margin: 0 0 6px; }
+  .sheet p.sub { margin: 0 0 16px; color: var(--ink-2); font-size: 14.5px; }
+  .gbtn { width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #747775; border-radius: 10px; font: 500 15px var(--sans); cursor: pointer; transition: background .2s; }
+  .gbtn:hover { background: #f2f2f2; }
+  .or { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-family: var(--sans); font-size: 12px; color: var(--ink-3); }
+  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+  .sheet .field { margin-bottom: 10px; }
+  .legal { font-family: var(--sans); font-size: 11.5px; color: var(--ink-3); margin-top: 10px; text-align: center; }
+  .legal a { color: var(--ink-2); }
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 92px; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--ink); color: var(--paper); font-family: var(--sans); font-size: 13.5px; box-shadow: var(--shadow-m); }
+  .toast svg { width: 18px; height: 18px; flex: none; color: var(--action); }
+  .toast .btn-link { color: var(--paper); min-height: 32px; margin-left: auto; font-size: 13px; text-decoration-color: var(--action); }
+  .owned { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .selbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--rule); background: var(--surface); font-family: var(--sans); font-size: 13.5px; }
+  .skel { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--rule) 0, color-mix(in srgb, var(--rule) 40%, transparent) 50%, var(--rule) 100%); background-size: 200% 100%; animation: sk 1.4s ease-in-out infinite; }
+  @keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .state-box { border-top: 1px solid var(--ink); padding: 14px 0; }
+  .state-box h4 { font: 400 20px/1.15 var(--serif); margin: 0 0 6px; }
+  .state-box p { margin: 0 0 10px; color: var(--ink-2); font-size: 14px; }
+  .notice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--action-soft); color: var(--action-ink); font-family: var(--sans); font-size: 13px; }
+  .notice svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  .decisions { margin-top: 28px; }
+  .decisions li { margin: 6px 0; }
+</style>
+</head>
+<body>
+@@SPRITE:phase0-identite@@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="masthead">
+    <a class="brand" href="#" aria-label="Kodeks, accueil"><svg class="mark" width="32" height="32"><use href="#logo"/></svg><span class="wordmark">Kodeks</span></a>
+    <span class="folio-label">Étape 1 · parcours visiteur</span>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true"><svg width="16" height="16"><use href="#i-sun"/></svg>Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false"><svg width="16" height="16"><use href="#i-moon"/></svg>Sombre</button>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>Le parcours d'un visiteur</h2><p>De la première visite à l'ajout du premier livre, sans impasse : on cherche, on lit la fiche, on crée son compte au moment d'ajouter, et le livre est ajouté tout seul.</p></div>
+    <div class="screens six">
+
+      <!-- A. Accueil -->
+      <div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <a class="brand" href="#" aria-label="Kodeks, accueil"><svg class="mark" width="28" height="28"><use href="#logo"/></svg><span class="wordmark" style="font-size:23px">Kodeks</span></a>
+            <button class="btn btn-secondary" style="min-height:40px;padding:0 14px;font-size:13.5px">Se connecter</button>
+          </div>
+          <div class="app">
+            <span class="kicker">Bibliothèque personnelle · gratuite</span>
+            <h1 class="hero-h1">Tous vos livres, au même endroit.</h1>
+            <p class="lead">Scannez un code-barres ou cherchez un titre : Kodeks retrouve la fiche, la couverture et la série. Sans publicité, vos données restent à vous.</p>
+            <div class="search">
+              <svg><use href="#i-search"/></svg>
+              <input placeholder="Titre, auteur ou ISBN" aria-label="Rechercher un livre">
+              <button class="scan-in" aria-label="Scanner un code-barres"><svg><use href="#i-scan"/></svg></button>
+            </div>
+            <div class="try">Essayez : <button class="chip">Le Petit Prince</button><button class="chip">One Piece</button><button class="chip">Dune</button></div>
+            <button class="btn btn-primary btn-block" style="margin-top:18px"><svg><use href="#i-scan"/></svg>Scanner un livre</button>
+            <div style="text-align:center"><button class="btn btn-link" style="font-size:14px">ou ajouter un livre à la main</button></div>
+            <div class="steps">
+              <div class="step"><span class="n">01</span><b>Trouver</b><p>Les catalogues de la BnF, Google Books et Open Library.</p></div>
+              <div class="step"><span class="n">02</span><b>Ranger</b><p>Vos bibliothèques, vos statuts de lecture, vos séries.</p></div>
+              <div class="step"><span class="n">03</span><b>Retrouver</b><p>En librairie : « Je l'ai déjà ? » en un scan.</p></div>
+            </div>
+          </div>
+          <div class="consent">
+            <span>Mesures d'audience seulement avec votre accord. <a href="#">Confidentialité</a></span>
+            <div class="row-flex"><button class="btn btn-secondary">Refuser</button><button class="btn btn-secondary">Accepter</button></div>
+          </div>
+        </div>
+        <p class="phone-cap">A · Accueil</p>
+        <ul class="phone-note">
+          <li>Le nom et une promesse claire ; un seul bouton plein : « Scanner un livre ».</li>
+          <li>Une seule barre de recherche : Kodeks reconnaît un ISBN tout seul (plus de choix « ISBN / Texte »).</li>
+          <li>Bandeau de confidentialité réduit à deux lignes, les deux choix au même niveau.</li>
+        </ul>
+      </div>
+
+      <!-- B. Résultats -->
+      <div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <a class="brand" href="#" aria-label="Kodeks, accueil"><svg class="mark" width="28" height="28"><use href="#logo"/></svg><span class="wordmark" style="font-size:23px">Kodeks</span></a>
+            <button class="btn btn-secondary" style="min-height:40px;padding:0 14px;font-size:13.5px">Se connecter</button>
+          </div>
+          <div class="app">
+            <div class="search"><svg><use href="#i-search"/></svg><input value="dune" aria-label="Rechercher un livre"><button class="scan-in" aria-label="Scanner un code-barres"><svg><use href="#i-scan"/></svg></button></div>
+            <div class="results-meta"><span>32 résultats</span><span>BnF · Google Books · Open Library</span></div>
+            <div class="rlist">
+              <a class="rrow" href="#"><div class="cover" data-isbn="9782266320481" data-title="Dune" data-author="Frank Herbert"></div><div><h4>Dune</h4><div class="by">Frank Herbert</div><div class="meta">Pocket · 2021 · 928 p.</div><div class="tags"><span class="series">Cycle de Dune <span class="vol">tome 1</span></span></div></div><svg class="chev"><use href="#i-chev"/></svg></a>
+              <a class="rrow" href="#"><div class="cover" data-title="Le Messie de Dune" data-author="Frank Herbert"></div><div><h4>Le Messie de Dune</h4><div class="by">Frank Herbert</div><div class="meta">Pocket · 2021 · 352 p.</div><div class="tags"><span class="series">Cycle de Dune <span class="vol">tome 2</span></span></div></div><svg class="chev"><use href="#i-chev"/></svg></a>
+              <a class="rrow" href="#"><div class="cover" data-title="Dune, la bande dessinée" data-author="Herbert · Anderson · Raúlo Cáceres"></div><div><h4>Dune, la bande dessinée</h4><div class="by">B. Herbert, K. J. Anderson</div><div class="meta">Huginn &amp; Muninn · 2020 · 160 p.</div></div><svg class="chev"><use href="#i-chev"/></svg></a>
+            </div>
+            <div class="more"><button class="btn btn-secondary">Voir 10 résultats de plus</button><span>3 sur 32</span></div>
+          </div>
+        </div>
+        <p class="phone-cap">B · Résultats</p>
+        <ul class="phone-note">
+          <li>Liste compacte : petite couverture, titre, auteur, éditeur, année, pages, série et tome.</li>
+          <li>Plus de cases à cocher pour un visiteur ; « Voir plus » au lieu de pages lointaines.</li>
+          <li>Langue en clair sur la fiche (« Français » au lieu de « FRE »).</li>
+        </ul>
+      </div>
+
+      <!-- C. Fiche -->
+      <div>
+        <div class="phone detail">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <button class="back"><svg width="22" height="22"><use href="#i-back"/></svg>Résultats</button>
+            <button class="icon-btn" aria-label="Partager"><svg><use href="#i-share"/></svg></button>
+          </div>
+          <div class="app">
+            <div class="detail-top"><div class="cover lift" data-isbn="9782266320481" data-title="Dune" data-author="Frank Herbert"></div></div>
+            <h1>Dune</h1>
+            <div class="by">Frank Herbert</div>
+            <div class="series-line"><span class="series">Cycle de Dune <span class="vol">tome 1</span></span></div>
+            <p class="summary">Sur Arrakis, planète des sables, la famille Atréides reçoit la charge de l'épice, la substance la plus précieuse de l'univers, et le piège qui l'accompagne.</p>
+            <button class="btn btn-link" style="min-height:36px;font-size:14px">Lire la suite</button>
+            <dl class="facts">
+              <div><dt>Éditeur</dt><dd>Pocket</dd></div>
+              <div><dt>Parution</dt><dd>2021</dd></div>
+              <div><dt>Pages</dt><dd>928</dd></div>
+              <div><dt>Collection</dt><dd>Science-fiction</dd></div>
+              <div><dt>Langue</dt><dd>Français</dd></div>
+              <div><dt>ISBN</dt><dd>978-2-266-32048-1</dd></div>
+            </dl>
+            <div class="chips-genres"><span class="chip-static">Science-fiction</span><span class="chip-static">Roman</span><span class="chip-static">Space opera</span></div>
+            <p class="sources">Sources : BnF, Google Books</p>
+          </div>
+          <div class="sticky-cta"><button class="btn btn-primary btn-block"><svg><use href="#i-plus"/></svg>Ajouter à ma collection</button></div>
+        </div>
+        <p class="phone-cap">C · Fiche livre</p>
+        <ul class="phone-note">
+          <li>Tout ce que le catalogue sait : série, résumé, éditeur, pages, collection, genres, sources.</li>
+          <li>Adresse propre et partageable : <code>/livre/9782266320481</code> ; « Résultats » et le Retour du téléphone y ramènent.</li>
+        </ul>
+      </div>
+
+      <!-- D. Connexion en contexte -->
+      <div>
+        <div class="phone" style="position:relative">
+          <div class="dim">
+            <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+            <div class="appbar"><button class="back"><svg width="22" height="22"><use href="#i-back"/></svg>Résultats</button></div>
+            <div class="app"><div class="detail-top"><div class="cover" data-isbn="9782266320481" data-title="Dune" data-author="Frank Herbert"></div></div><div style="height:260px"></div></div>
+          </div>
+          <div class="sheet" role="dialog" aria-label="Créer un compte">
+            <div class="grab"></div>
+            <h3>Ajoutez <em style="font-style:normal;color:var(--action-ink)">Dune</em> à votre collection</h3>
+            <p class="sub">Créez votre compte gratuit : le livre sera ajouté juste après.</p>
+            <button class="gbtn"><svg width="18" height="18"><use href="#i-google"/></svg>Continuer avec Google</button>
+            <div class="or">ou avec votre e-mail</div>
+            <input class="field" placeholder="Adresse e-mail" aria-label="Adresse e-mail">
+            <input class="field" placeholder="Mot de passe (8 caractères ou plus)" type="password" aria-label="Mot de passe">
+            <button class="btn btn-primary btn-block">Créer mon compte et ajouter</button>
+            <div style="display:flex;justify-content:space-between;margin-top:6px"><button class="btn btn-link" style="font-size:13.5px">J'ai déjà un compte</button><button class="btn btn-link" style="font-size:13.5px">Mot de passe oublié</button></div>
+            <p class="legal">En continuant, vous acceptez les <a href="#">mentions légales</a> et la <a href="#">politique de confidentialité</a>.</p>
+          </div>
+        </div>
+        <p class="phone-cap">D · Connexion au bon moment</p>
+        <ul class="phone-note">
+          <li>Le livre est rappelé ; après connexion, il est ajouté sans refaire la recherche.</li>
+          <li>Bouton Google à sa charte (blanc, logo officiel) ; fermeture au pouce, Retour du téléphone compris.</li>
+          <li>Même principe pour « ajouter à la main » : la saisie est gardée pendant la connexion.</li>
+        </ul>
+      </div>
+
+      <!-- E. Après connexion -->
+      <div>
+        <div class="phone detail" style="position:relative">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar"><button class="back"><svg width="22" height="22"><use href="#i-back"/></svg>Résultats</button><button class="icon-btn" aria-label="Partager"><svg><use href="#i-share"/></svg></button></div>
+          <div class="app">
+            <div class="detail-top"><div class="cover" data-isbn="9782266320481" data-title="Dune" data-author="Frank Herbert"></div></div>
+            <h1>Dune</h1>
+            <div class="by">Frank Herbert</div>
+            <div class="series-line"><span class="series">Cycle de Dune <span class="vol">tome 1</span></span></div>
+            <div style="height:170px"></div>
+          </div>
+          <div class="toast" role="status"><svg><use href="#i-check"/></svg><span><b>Dune</b> est dans votre collection.</span><button class="btn btn-link">Voir</button></div>
+          <div class="sticky-cta"><div class="owned"><button class="btn btn-secondary"><svg><use href="#i-check"/></svg>Dans votre collection</button><button class="btn btn-secondary" aria-label="Statut de lecture">À lire<svg width="16" height="16"><use href="#i-down"/></svg></button></div></div>
+        </div>
+        <p class="phone-cap">E · Livre ajouté</p>
+        <ul class="phone-note">
+          <li>Confirmation discrète avec un raccourci vers la collection.</li>
+          <li>Le bouton devient « Dans votre collection » ; le statut se choisit sur place.</li>
+        </ul>
+      </div>
+
+      <!-- F. Connecté : sélection et états -->
+      <div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>●●● 100 %</span></div>
+          <div class="appbar">
+            <a class="brand" href="#" aria-label="Kodeks, accueil"><svg class="mark" width="28" height="28"><use href="#logo"/></svg><span class="wordmark" style="font-size:23px">Kodeks</span></a>
+            <button class="btn btn-link" style="font-size:14px">Terminer</button>
+          </div>
+          <div class="app">
+            <div class="results-meta"><span>« one piece » · 2 sélectionnés</span><span>Tout désélectionner</span></div>
+            <div class="rlist">
+              <div class="rrow sel"><div class="cover" data-isbn="9782723488525" data-title="One Piece" data-author="Eiichirō Oda" data-vol="1"></div><div><h4>One Piece</h4><div class="by">Eiichirō Oda</div><div class="tags"><span class="series">Édition originale <span class="vol">tome 1</span></span></div></div><span class="check"><svg><use href="#i-check"/></svg></span></div>
+              <div class="rrow sel"><div class="cover" data-title="One Piece" data-author="Eiichirō Oda" data-vol="2"></div><div><h4>One Piece</h4><div class="by">Eiichirō Oda</div><div class="tags"><span class="series">Édition originale <span class="vol">tome 2</span></span></div></div><span class="check"><svg><use href="#i-check"/></svg></span></div>
+              <div class="rrow"><div class="cover" data-title="One Piece" data-author="Eiichirō Oda" data-vol="3"></div><div><h4>One Piece</h4><div class="by">Eiichirō Oda</div><div class="tags"><span class="tag t-lu"><svg><use href="#i-check"/></svg>Déjà dans la collection</span></div></div><span class="check" style="opacity:.35"></span></div>
+            </div>
+            <div class="state-box" style="margin-top:16px">
+              <h4>Aucun résultat pour « dnue »</h4>
+              <p>Vérifiez l'orthographe, essayez l'auteur, ou scannez le code-barres.</p>
+              <div class="notice"><svg><use href="#i-alert"/></svg><span>Limite de recherches atteinte. Réessayez dans quelques minutes ; votre recherche est gardée.</span></div>
+              <div style="display:grid;gap:8px;margin-top:14px"><div class="skel" style="width:70%"></div><div class="skel" style="width:45%"></div></div>
+            </div>
+          </div>
+          <div class="selbar"><span>2 livres sélectionnés</span><button class="btn btn-primary" style="min-height:44px">Ajouter à la collection</button></div>
+        </div>
+        <p class="phone-cap">F · Connecté : ajout de plusieurs livres, et états</p>
+        <ul class="phone-note">
+          <li>Le mode « Sélectionner » n'existe que pour un compte connecté ; les livres déjà possédés sont signalés.</li>
+          <li>Aucun résultat, limite atteinte, chargement : chaque état dit quoi faire.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="decisions">
+    <div class="sec-head"><span class="sec-no">02</span><h2>Ce qui change, à valider</h2><p>Les fonctions actuelles sont toutes reprises (inventaire coché à la fin de l'étape). Deux changements de fonctionnement à confirmer :</p></div>
+    <ol>
+      <li><b>Une seule barre de recherche</b> qui reconnaît un ISBN tout seul, à la place du choix « ISBN / Texte ».</li>
+      <li><b>« Voir plus »</b> dans les résultats à la place des pages numérotées (les 10 suivants s'ajoutent sous les premiers).</li>
+    </ol>
+  </section>
+
+  <footer class="colophon">
+    <span class="folio-label">Kodeks · maquette étape 1</span>
+    <span class="folio-label">Gloock, Literata &amp; Albert Sans · décembre 2026</span>
+  </footer>
+</div>
+
+<script>
+  const COVERS = /*@@COVERS@@*/{};
+  const COVER_SKINS = [
+    { bg: "#121110", fg: "#f3f0e8" }, { bg: "#c2331a", fg: "#fff7f0" }, { bg: "#1f3a33", fg: "#e9efe6" },
+    { bg: "#e6dfcf", fg: "#121110" }, { bg: "#1e2b45", fg: "#eef0f4" }, { bg: "#b8862d", fg: "#141008" }, { bg: "#5a2330", fg: "#f6e9ea" },
+  ];
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function skinFor(title) { let h = 0; for (const c of title) h = (h * 31 + c.codePointAt(0)) >>> 0; return COVER_SKINS[h % COVER_SKINS.length]; }
+  function composed(el) {
+    const { title, author, vol } = el.dataset; const s = skinFor(title + (vol || ""));
+    el.style.background = s.bg;
+    el.innerHTML = `<div class="gen" style="color:${s.fg}"><span class="ga">${esc(author)}</span><hr><span class="gt">${esc(title)}</span>${vol ? `<span class="gv">${esc(vol)}</span>` : ""}</div>`;
+  }
+  document.querySelectorAll(".cover").forEach((el) => {
+    const { isbn, title, vol } = el.dataset;
+    if (!isbn || !COVERS[isbn]) return composed(el);
+    const img = new Image(); img.alt = `Couverture de ${title}`; img.src = COVERS[isbn]; el.append(img);
+    if (vol) el.insertAdjacentHTML("beforeend", `<span class="badge">${esc(vol)}</span>`);
+  });
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll("[data-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === theme)));
+  }
+  document.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.set)));
+</script>
+</body>
+</html>

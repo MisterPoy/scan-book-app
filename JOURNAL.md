@@ -4,6 +4,28 @@
 
 ---
 
+## 2026-12-01 (undecies) - Refonte, étape 1 : maquette du parcours visiteur
+
+- Branche `refonte-2026-12` envoyée sur GitHub (sauvegarde ; Vercel crée un
+  aperçu de branche, la production `main` n'est pas touchée).
+- `docs/maquettes/phase1-visiteur.src.html` → `phase1-visiteur.html` :
+  six écrans mobiles — A accueil (promesse, recherche unique, exemples, un
+  seul bouton plein, 3 étapes, bandeau de confidentialité compact) ;
+  B résultats en liste compacte avec « Voir plus » ; C fiche complète
+  (série, résumé, éditeur, pages, collection, langue en clair, genres,
+  sources, adresse `/livre/:isbn`) ; D connexion au moment d'ajouter (livre
+  rappelé, bouton Google à sa charte) ; E livre ajouté (confirmation,
+  statut sur place) ; F connecté : sélection multiple, livres déjà possédés,
+  états aucun résultat / limite / chargement.
+- `build.mjs` : `@@STYLE:nom@@` et `@@SPRITE:nom@@` reprennent les styles et
+  pictogrammes d'une autre maquette.
+- Deux changements de fonctionnement soumis à l'utilisateur : barre de
+  recherche unique qui reconnaît l'ISBN (au lieu du choix ISBN / Texte) ;
+  « Voir plus » au lieu des pages numérotées.
+- Vérifié sur ordinateur, clair et sombre. En attente de validation.
+
+---
+
 ## 2026-12-01 (decies) - Refonte, phase 0 : fondations (branche `refonte-2026-12`)
 
 - Correctif des couvertures **publié** : commit `2683ffb` sur `main`, en
