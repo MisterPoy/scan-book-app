@@ -6,6 +6,7 @@ import Confidentialite from "./pages/Confidentialite.tsx";
 
 // Atelier des composants : servi seulement en développement.
 const Atelier = import.meta.env.DEV ? lazy(() => import("./pages/Atelier.tsx")) : null;
+const AtelierCollection = import.meta.env.DEV ? lazy(() => import("./pages/AtelierCollection.tsx")) : null;
 
 /**
  * Pages de Kodeks. La refonte ajoute les écrans un à un (accueil, recherche,
@@ -23,6 +24,16 @@ export default function AppRoutes() {
             element={
               <Suspense fallback={null}>
                 <Atelier />
+              </Suspense>
+            }
+          />
+        )}
+        {AtelierCollection && (
+          <Route
+            path="/atelier/collection"
+            element={
+              <Suspense fallback={null}>
+                <AtelierCollection />
               </Suspense>
             }
           />

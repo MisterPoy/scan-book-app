@@ -26,10 +26,14 @@
 - `utils/collectionView.ts` (+ tests), `types/filters.ts`,
   `filterBooks` pur ; supprimés : `FiltersPanel`, `ModalScrollToTop`,
   `LibraryBadge`, anciennes cartes de collection.
-- Vérifié : types, lint (0 erreur), tests unitaires. **Pas encore vérifié à
-  l'écran** (limite d'usage atteinte) : vue mobile de la page, fiche, filtres,
-  sélection ; tests de parcours à ajouter. Inventaire de l'étape 3 à cocher
-  après cette vérification.
+- Vérifié : types, lint (0 erreur), tests unitaires ; **à l'écran** (vue
+  mobile sombre) sur `/atelier/collection` (collection d'exemple,
+  développement seulement, `src/pages/AtelierCollection.tsx`) : bilan,
+  pastilles, filtres (« Voir 1 livre »), sélection et barre d'actions, fiche
+  (statut, format, coup de cœur), retour. Pas de test de parcours connecté
+  (pas d'émulateur Firebase). Inventaire de l'étape 3 coché ; restent à
+  l'ancien style : bibliothèques, modification d'un livre, ajout manuel,
+  scanner (étape 6).
 
 ---
 

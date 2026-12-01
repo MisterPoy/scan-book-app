@@ -55,19 +55,19 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
-| Ma collection | Grille, pagination, état vide « Aucun livre pour le moment » | 3 | ☐ |
-| Recherche dans la collection | | 3 | ☐ |
-| Filtres | Statut, type, genres, bibliothèques, année (de/à), pages (min/max), favoris ; Réinitialiser / Appliquer ; état « Aucun livre ne correspond » | 3 | ☐ |
-| Vue par bibliothèque | Choix de la bibliothèque affichée | 3 | ☐ |
-| Mode sélection | Bouton « Sélectionner » et appui long sur une carte ; suppression groupée ; ajout groupé à des bibliothèques | 3 | ☐ |
-| Fiche d'un livre possédé | Statut de lecture, type (Physique / Numérique / Audio), bibliothèques, note personnelle, tags | 3 | ☐ |
-| Changer le statut / type | Directement depuis la fiche | 3 | ☐ |
-| Favoris | Filtre « Favoris uniquement / Non favoris » | 3 | ☐ |
-| Modifier un livre | Tous les champs, genre (suggestions ou genre personnalisé), couverture : changer, supprimer, restaurer l'originale | 3 | ☐ |
-| Retirer de la collection | Avec confirmation | 3 | ☐ |
-| Exports | CSV et PDF, toute la collection ou par bibliothèque | 3 | ☐ |
+| Ma collection | Grille, pagination, état vide « Aucun livre pour le moment » | 3 | ✔ (page `/collection`, grille ou liste, « Voir plus » par 40) |
+| Recherche dans la collection | | 3 | ✔ (accents ignorés, série comprise) |
+| Filtres | Statut, type, genres, bibliothèques, année (de/à), pages (min/max), favoris ; Réinitialiser / Appliquer ; état « Aucun livre ne correspond » | 3 | ✔ (panneau, « Voir N livres », « Tout effacer ») |
+| Vue par bibliothèque | Choix de la bibliothèque affichée | 3 | ✔ (pastilles) |
+| Mode sélection | Bouton « Sélectionner » et appui long sur une carte ; suppression groupée ; ajout groupé à des bibliothèques | 3 | ✔ (bouton et appui long ; Ranger…, Retirer) |
+| Fiche d'un livre possédé | Statut de lecture, type (Physique / Numérique / Audio), bibliothèques, note personnelle, tags | 3 | ✔ (`/collection/:isbn`) |
+| Changer le statut / type | Directement depuis la fiche | 3 | ✔ |
+| Favoris | Filtre « Favoris uniquement / Non favoris » | 3 | ✔ (« coup de cœur » désormais réglable sur la fiche) |
+| Modifier un livre | Tous les champs, genre (suggestions ou genre personnalisé), couverture : changer, supprimer, restaurer l'originale | 3 | ✔ (fenêtre de modification encore à l'ancien style, étape 6) |
+| Retirer de la collection | Avec confirmation | 3 | ✔ (avec confirmation) |
+| Exports | CSV et PDF, toute la collection ou par bibliothèque | 3 | ✔ (fenêtre « Exporter » : CSV et PDF, tout ou par bibliothèque) |
 | Bibliothèques | Créer, modifier, supprimer ; nom, icône, couleur ; badges sur les livres | 3 | ☐ |
-| Statuts | Non lu, À lire, En cours, Lu, Abandonné → simplifiés (« Non lu » fusionné à « À lire »), **à valider** | 3 | ☐ |
+| Statuts | Non lu, À lire, En cours, Lu, Abandonné → simplifiés (« Non lu » fusionné à « À lire »), **à valider** | 3 | ✔ (4 statuts affichés, « Non lu » lu comme « À lire », données inchangées) |
 
 ## 5. Administration (réservée à l'admin)
 
