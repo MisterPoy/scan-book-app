@@ -1,0 +1,34 @@
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router";
+import App from "./App.tsx";
+import MentionsLegales from "./pages/MentionsLegales.tsx";
+import Confidentialite from "./pages/Confidentialite.tsx";
+
+// Atelier des composants : servi seulement en développement.
+const Atelier = import.meta.env.DEV ? lazy(() => import("./pages/Atelier.tsx")) : null;
+
+/**
+ * Pages de Kodeks. La refonte ajoute les écrans un à un (accueil, recherche,
+ * fiche, collection…) ; en attendant, tout le reste passe par App.
+ */
+export default function AppRoutes() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/mentions-legales" element={<MentionsLegales />} />
+        <Route path="/confidentialite" element={<Confidentialite />} />
+        {Atelier && (
+          <Route
+            path="/atelier"
+            element={
+              <Suspense fallback={null}>
+                <Atelier />
+              </Suspense>
+            }
+          />
+        )}
+        <Route path="*" element={<App />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

@@ -250,7 +250,7 @@ html[data-theme="dark"] :where(.text-gray-500, .text-gray-400) {
   color: var(--kodeks-text-muted) !important;
 }
 
-html[data-theme="dark"] :where(.border, .border-gray-100, .border-gray-200, .border-gray-300, .divide-gray-200) {
+html[data-theme="dark"] :where(.border:not(.k-ui), .border-gray-100, .border-gray-200, .border-gray-300, .divide-gray-200) {
   border-color: var(--kodeks-border) !important;
 }
 
@@ -322,18 +322,18 @@ html[data-theme="dark"] :where(.text-pink-600, .text-pink-700, .text-pink-800, .
   color: #f9a8d4 !important;
 }
 
-html[data-theme="dark"] :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+html[data-theme="dark"] :where(input:not([type="checkbox"]):not([type="radio"]):not(.k-ui), textarea:not(.k-ui), select:not(.k-ui)) {
   background-color: var(--kodeks-surface-muted);
   border-color: var(--kodeks-border);
   color: var(--kodeks-text);
 }
 
-html[data-theme="dark"] :where(input, textarea)::placeholder {
+html[data-theme="dark"] :where(input:not(.k-ui), textarea:not(.k-ui))::placeholder {
   color: var(--kodeks-text-muted);
   opacity: 1;
 }
 
-html[data-theme="dark"] :where(input, textarea, select):disabled {
+html[data-theme="dark"] :where(input:not(.k-ui), textarea:not(.k-ui), select:not(.k-ui)):disabled {
   background-color: #111827;
   color: #718096;
 }
@@ -383,7 +383,8 @@ html[data-theme="dark"] .recharts-default-tooltip {
 }
 
 /*
- * Socle d'interaction commun.
+ * Socle d'interaction commun (ancienne interface). Les composants de la
+ * refonte portent la classe `k-ui` et gèrent eux-mêmes leurs états.
  *
  * Les composants peuvent conserver leurs couleurs de survol propres, tandis
  * que ces règles garantissent qu'un contrôle cliquable réagit toujours à la
@@ -400,13 +401,13 @@ html[data-theme="dark"] .recharts-default-tooltip {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])):hover {
+  :where(button:not(:disabled):not(.k-ui), [role="button"]:not([aria-disabled="true"])):hover {
     filter: brightness(0.96);
     box-shadow: 0 4px 12px rgb(15 23 42 / 14%);
     transform: translateY(-1px);
   }
 
-  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])):active {
+  :where(button:not(:disabled):not(.k-ui), [role="button"]:not([aria-disabled="true"])):active {
     filter: brightness(0.92);
     transform: translateY(0) scale(0.98);
   }
@@ -503,6 +504,7 @@ html[data-theme="dark"] .recharts-default-tooltip {
 }
 
 .kodeks-cover-author {
+  font-family: "Albert Sans Variable", system-ui, sans-serif;
   font-size: clamp(7px, 8cqw, 13px);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -522,7 +524,7 @@ html[data-theme="dark"] .recharts-default-tooltip {
 }
 
 .kodeks-cover-title {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Gloock", Georgia, "Times New Roman", serif;
   font-size: clamp(11px, 13cqw, 28px);
   line-height: 1.08;
   overflow-wrap: anywhere;
