@@ -4,6 +4,52 @@
 
 ---
 
+## 2026-12-01 (terdecies) - Refonte, étape 1 codée : parcours visiteur
+
+Validé par l'utilisateur (« code l'étape 1 … enchaîne tout ») avec les deux
+changements : recherche unique (ISBN reconnu tout seul) et « Voir plus ».
+
+- Nouveaux écrans (`src/features/`) :
+  - `home/AppHeader.tsx` : logo et nom → accueil sans rechargement ; visiteur :
+    thème + « Se connecter » ; connecté : collection (nombre), bibliothèques,
+    menu Admin (étagère, annonces, utilisateurs), thème, réglages,
+    déconnexion (les mêmes actions qu'avant, onglets du bas en étape 2) ;
+  - `home/HomeIntro.tsx` : promesse, recherche, exemples, « Scanner un
+    livre » seul bouton plein, « ajouter à la main », 3 repères ;
+  - `search/SearchBox.tsx` (`utils/searchQuery.ts` : `detectIsbn`,
+    `languageLabel`, `yearOf`) et `search/SearchResults.tsx` (liste
+    compacte, squelettes, aucun résultat, message neutre en cas d'échec,
+    « Voir plus », sélection multiple pour un compte connecté) ;
+  - `book/BookDetail.tsx` : fiche complète, lettrine, « Lire la suite »,
+    partage, action collée en bas (« Ajouter » / « Dans votre collection »
+    + statut) ;
+  - `auth/AuthDialog.tsx` : connexion / création / mot de passe oublié,
+    bouton Google à sa charte, livre rappelé, erreurs à côté des champs et
+    focus sur le premier.
+- `App.tsx` : adresses `/livre/:isbn` (chargement direct, « Livre
+  introuvable », Retour du téléphone), ajout en attente gardé dans
+  `sessionStorage` (`kodeks-ajout-en-attente`) puis ajouté après connexion
+  (même après la redirection Google sur mobile) ; on reste sur la fiche après
+  l'ajout ; l'ajout groupé garde les résultats ; recherche ISBN et texte
+  gardent série, tome, collection, langue. Fond de page aux couleurs de
+  l'identité.
+- Pied de page et bandeau de confidentialité refaits (compact, deux choix au
+  même niveau).
+- `useBackButtonClose` corrigé : une fenêtre se refermait aussitôt (double
+  montage de React en mode strict) ; le retrait de l'entrée d'historique est
+  vérifié au tour suivant.
+- Supprimés (plus utilisés) : `BookCard`, `SearchResultCard`,
+  `UnifiedSearchBar`, `login.tsx`, `useImageRecovery`, `imageQueue`.
+- Tests : unitaires 93/93 ; **tests de parcours Playwright** (`e2e/`,
+  `npm run test:e2e`, catalogue simulé, version construite servie par
+  `docs/maquettes/serve.mjs dist 4330`) : 4 parcours × mobile et ordinateur
+  = 8/8. Vu en vue mobile sombre : accueil, résultats, fiche, connexion.
+- Non testé : l'ajout réel après création de compte (demande un vrai compte ;
+  à essayer par l'utilisateur sur l'adresse de test).
+- Inventaire : 20 lignes cochées (`docs/INVENTAIRE_FONCTIONS_2026-12.md`).
+
+---
+
 ## 2026-12-01 (duodecies) - Couleurs : l'encre pour agir, le rouge pour l'identité
 
 - Retour de l'utilisateur sur la maquette de l'étape 1 : rouge d'action peu

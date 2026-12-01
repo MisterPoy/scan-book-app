@@ -27,6 +27,10 @@ export async function fetchBookMetadata(isbn: string): Promise<BookMetadata | nu
       sources: book.sources,
       coverSource: book.coverSource,
       coverRetrievedAt: book.coverRetrievedAt,
+      language: book.language,
+      series: book.series,
+      volume: book.volume,
+      collection: book.collection,
     };
   } catch (error) {
     // La limite d'usage doit être expliquée à l'utilisateur, pas confondue

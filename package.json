@@ -17,7 +17,8 @@
     "test:rules": "node scripts/run-rule-tests.js",
     "test:ci": "npm run test && npm run test:rules",
     "generate-icons": "node scripts/generate-icons.mjs",
-    "clean": "node scripts/clean-dist.js"
+    "clean": "node scripts/clean-dist.js",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^5.3.0",

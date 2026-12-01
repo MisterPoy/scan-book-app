@@ -44,4 +44,8 @@ export interface BookMetadata {
   sources?: string[];
   coverSource?: string;
   coverRetrievedAt?: string;
+  language?: string;
+  series?: string;
+  volume?: string;
+  collection?: string;
 }

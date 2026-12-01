@@ -1,100 +1,66 @@
-import { FileText, Shield, GithubLogo, InstagramLogo, Globe } from 'phosphor-react';
+import { GithubLogo, Globe, InstagramLogo } from "phosphor-react";
+import { KodeksBrand } from "./brand/KodeksLogo";
 
+const SOCIAL_LINKS = [
+  { name: "Instagram", url: "https://www.instagram.com/gregdevweb/", icon: InstagramLogo },
+  { name: "GitHub", url: "https://github.com/MisterPoy", icon: GithubLogo },
+  { name: "Portfolio", url: "https://misterpoy.github.io/GregDev-PortFolio/", icon: Globe },
+];
+
+const LINK =
+  "k-ui inline-flex min-h-11 items-center rounded-[8px] px-2 font-ui text-[13px] text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+/** Pied de page : colophon sobre, cibles tactiles de 44 px. */
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
-  const socialLinks = [
-    {
-      name: "Instagram",
-      url: "https://www.instagram.com/gregdevweb/",
-      icon: InstagramLogo,
-      color: "hover:text-pink-600",
-    },
-    {
-      name: "GitHub",
-      url: "https://github.com/MisterPoy",
-      icon: GithubLogo,
-      color: "hover:text-gray-800",
-    },
-    {
-      name: "Portfolio",
-      url: "https://misterpoy.github.io/GregDev-PortFolio/",
-      icon: Globe,
-      color: "hover:text-green-600",
-    },
-  ];
-
   return (
-    <footer className="mt-12 py-8 border-t-2 border-gray-200 bg-gradient-to-b from-white to-gray-50">
-      <div className="container mx-auto px-4">
-        {/* Crédits développeur */}
-        <div className="text-center mb-6">
-          <p className="text-sm font-medium text-gray-700">
-            Développé avec passion par{" "}
+    <footer className="mt-16 border-t border-ink bg-paper">
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:grid-cols-[1fr_auto] sm:items-start sm:px-6">
+        <div className="grid gap-2">
+          <KodeksBrand size={26} />
+          <p className="font-text text-[14px] text-ink-2">
+            Bibliothèque personnelle, gratuite et sans publicité. Conçue par{" "}
             <a
               href="https://misterpoy.github.io/GregDev-PortFolio/"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
+              className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4"
             >
               GregDev
             </a>
+            .
           </p>
         </div>
-
-        {/* Liens sociaux */}
-        <div className="flex justify-center gap-3 mb-6">
-          {socialLinks.map((link) => (
+        <div className="flex gap-1 sm:justify-end">
+          {SOCIAL_LINKS.map((link) => (
             <a
               key={link.name}
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={link.name}
-              className={`p-2.5 rounded-lg bg-white border-2 border-gray-200 text-gray-600 transition-all hover:scale-110 hover:shadow-md ${link.color}`}
+              aria-label={`${link.name} (nouvel onglet)`}
               title={link.name}
+              className="k-ui grid size-11 place-items-center rounded-[10px] text-ink-2 transition-colors hover:bg-ink/[0.07] hover:text-ink"
             >
-              <link.icon size={20} weight="bold" />
+              <link.icon size={20} />
             </a>
           ))}
         </div>
-
-        {/* Liens légaux */}
-        <div className="flex flex-col md:flex-row items-center justify-center gap-4 text-sm text-gray-600 mb-4">
-          <a
-            href="/mentions-legales"
-            className="flex items-center gap-2 hover:text-blue-600 transition-colors"
-          >
-            <FileText size={16} weight="regular" />
+        <nav aria-label="Informations légales" className="-mx-2 flex flex-wrap items-center gap-x-1 border-t border-rule pt-3 sm:col-span-2">
+          <a href="/mentions-legales" className={LINK}>
             Mentions légales
           </a>
-          <span className="hidden md:inline text-gray-400">|</span>
-          <a
-            href="/confidentialite"
-            className="flex items-center gap-2 hover:text-blue-600 transition-colors"
-          >
-            <Shield size={16} weight="regular" />
-            Politique de confidentialité
+          <a href="/confidentialite" className={LINK}>
+            Confidentialité
           </a>
-          <span className="hidden md:inline text-gray-400">|</span>
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new Event('kodeks-open-consent-settings'))}
-            className="flex items-center gap-2 hover:text-blue-600 transition-colors"
+            onClick={() => window.dispatchEvent(new Event("kodeks-open-consent-settings"))}
+            className={LINK}
           >
             Gérer mes choix
           </button>
-        </div>
-
-        {/* Copyright + Version */}
-        <div className="text-center">
-          <p className="text-xs text-gray-500">
-            © {currentYear} Kodeks - Tous droits réservés
-          </p>
-          <p className="text-xs text-gray-400 mt-1">
-            Version 1.0.1 - PWA
-          </p>
-        </div>
+          <span className="ml-auto px-2 font-ui text-xs text-ink-3">© {new Date().getFullYear()} Kodeks · version 1.0.1</span>
+        </nav>
       </div>
     </footer>
   );

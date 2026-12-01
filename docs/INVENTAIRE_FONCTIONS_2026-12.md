@@ -12,28 +12,28 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
-| Accueil | Titre, phrase d'accroche, « Scanner un livre », « Ajouter manuellement » | 1 | ☐ |
-| Recherche unifiée | Modes « ISBN » et « Texte », bouton Scanner dans la barre, effacer la saisie | 1 | ☐ |
-| Recherche ouverte aux visiteurs | Avec limite d'usage et message dédié (`showCatalogLimitMessage`) | 1 | ☐ |
-| États de recherche | « Recherche en cours… », « Recherche indisponible » + Réessayer, « Aucun résultat » | 1 | ☐ |
-| Résultats paginés | Précédent / Suivant, 10 par page | 1 | ☐ |
-| Sélection multiple des résultats | Cocher plusieurs résultats, « Tout désélectionner », ajout groupé (connecté) | 1 | ☐ |
-| Pastille « Dans la collection » | Sur les résultats déjà possédés | 1 | ☐ |
-| Fiche livre | Couverture, titre, auteurs, résumé (« voir plus »), éditeur, publication, pages, genre, catégories, ISBN | 1 | ☐ |
-| Lien direct vers une fiche | Adresse `?book=ISBN` partageable | 0 (routeur : `/livre/:isbn`) | ☐ |
-| « Retour aux résultats » | Depuis la fiche | 1 | ☐ |
-| « Se connecter pour ajouter » | Visiteur sur une fiche | 1 | ☐ |
-| Ajout manuel préparé hors connexion | La saisie est gardée pendant la connexion puis reprise | 1 | ☐ |
-| Couvertures de secours | Plusieurs sources, récupération d'image (`useImageRecovery`) | 0 (composant couverture) | ☐ |
+| Accueil | Titre, phrase d'accroche, « Scanner un livre », « Ajouter manuellement » | 1 | ✔ |
+| Recherche unifiée | Modes « ISBN » et « Texte », bouton Scanner dans la barre, effacer la saisie | 1 | ✔ (un seul champ, ISBN reconnu tout seul ; choix ISBN / Texte retiré, validé le 01/12) |
+| Recherche ouverte aux visiteurs | Avec limite d'usage et message dédié (`showCatalogLimitMessage`) | 1 | ✔ |
+| États de recherche | « Recherche en cours… », « Recherche indisponible » + Réessayer, « Aucun résultat » | 1 | ✔ |
+| Résultats paginés | Précédent / Suivant, 10 par page | 1 | ✔ (« Voir plus » par 10, validé le 01/12) |
+| Sélection multiple des résultats | Cocher plusieurs résultats, « Tout désélectionner », ajout groupé (connecté) | 1 | ✔ (mode « Sélectionner plusieurs », connecté seulement) |
+| Pastille « Dans la collection » | Sur les résultats déjà possédés | 1 | ✔ |
+| Fiche livre | Couverture, titre, auteurs, résumé (« voir plus »), éditeur, publication, pages, genre, catégories, ISBN | 1 | ✔ (complète : série, éditeur, pages, collection, langue, genres, sources) |
+| Lien direct vers une fiche | Adresse `?book=ISBN` partageable | 0 (routeur : `/livre/:isbn`) | ✔ (`/livre/:isbn`) |
+| « Retour aux résultats » | Depuis la fiche | 1 | ✔ (et bouton Retour du téléphone) |
+| « Se connecter pour ajouter » | Visiteur sur une fiche | 1 | ✔ (connexion qui rappelle le livre, ajout automatique ensuite) |
+| Ajout manuel préparé hors connexion | La saisie est gardée pendant la connexion puis reprise | 1 | ✔ |
+| Couvertures de secours | Plusieurs sources, récupération d'image (`useImageRecovery`) | 0 (composant couverture) | ✔ (`BookCover`, couverture composée) |
 
 ## 2. Compte
 
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
-| Connexion Google | | 1 | ☐ |
-| Connexion e-mail / mot de passe | Inscription avec nom d'utilisateur | 1 | ☐ |
-| Mot de passe oublié | Envoi du lien, « Retour à la connexion » | 1 | ☐ |
-| Liens légaux dans la connexion | Confidentialité, mentions légales | 1 | ☐ |
+| Connexion Google | | 1 | ✔ (bouton à la charte) |
+| Connexion e-mail / mot de passe | Inscription avec nom d'utilisateur | 1 | ✔ |
+| Mot de passe oublié | Envoi du lien, « Retour à la connexion » | 1 | ✔ |
+| Liens légaux dans la connexion | Confidentialité, mentions légales | 1 | ✔ |
 | Déconnexion | Aujourd'hui dans l'en-tête ; passera dans Réglages avec confirmation | 2 | ☐ |
 | Supprimer mon compte | Confirmation en tapant « SUPPRIMER », suppression complète des données | 2 (Réglages) | ☐ |
 | Apparence | Automatique / Clair / Sombre | 2 (Réglages) | ☐ |
@@ -85,11 +85,11 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Hors ligne | Bandeau « Hors ligne », actions qui demandent le réseau bloquées avec message | 0 | ☐ |
 | Installation PWA | « Installer l'app » | 2 | ☐ |
 | Mise à jour du service worker | `sw.ts` | 0 | ☐ |
-| Consentement | Bandeau, « Refuser les statistiques » / « Accepter », « Gérer mes choix » ; statistiques seulement après accord | 1 (bandeau compact) | ☐ |
+| Consentement | Bandeau, « Refuser les statistiques » / « Accepter », « Gérer mes choix » ; statistiques seulement après accord | 1 (bandeau compact) | ✔ (bandeau compact) |
 | Pied de page | GregDev, mentions légales, confidentialité, version | 6 | ☐ |
-| Pages légales | Mentions légales, Confidentialité | 0 (vraies pages) | ☐ |
+| Pages légales | Mentions légales, Confidentialité | 0 (vraies pages) | ✔ (routeur) |
 | Notifications | Toasts avec barre de temps, messages en ligne (`InlineNotice`) | 0 (composants communs) | ☐ |
-| Retour en haut | Page et fenêtres | 0 | ☐ |
+| Retour en haut | Page et fenêtres | 0 | ✔ |
 | Gestion d'erreur | « Oups, une erreur s'est produite », recharger / réessayer | 0 | ☐ |
 
 ## Vérification à chaque phase

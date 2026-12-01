@@ -31,6 +31,7 @@ npm run build
 npm run dev             # demander à l'utilisateur avant de lancer
 node docs/maquettes/build.mjs phase0-identite   # assembler une maquette autonome
 node docs/maquettes/serve.mjs                    # voir les maquettes : http://localhost:4319
+npm run test:e2e        # tests de parcours Playwright (après npm run build)
 npm run generate-icons  # régénère favicon et icônes PWA depuis le logo (Chromium de Playwright requis)
 # Aperçu local avec l'atelier des composants (/atelier), sans serveur de dev :
 $env:NODE_ENV="development"; npx vite build --mode development --outDir dist-atelier

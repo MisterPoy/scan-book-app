@@ -42,3 +42,7 @@ journal_*.md
 notes_dev.md
 .local/
 .codex-remote-attachments/
+
+# Tests de parcours
+test-results/
+playwright-report/
