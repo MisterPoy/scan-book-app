@@ -7,9 +7,6 @@ export interface Loan {
   since: string;
 }
 
-/** Au-delà, le prêt est signalé dans l'app (pas de notification). */
-export const LOAN_REMINDER_DAYS = 30;
-
 export function daysSince(iso: string, now: Date = new Date()): number {
   const start = new Date(iso);
   if (Number.isNaN(start.getTime())) return 0;
@@ -22,10 +19,6 @@ export function loanLabel(loan: Loan, now: Date = new Date()): string {
   if (days === 0) return `Prêté à ${loan.to} aujourd'hui`;
   if (days === 1) return `Prêté à ${loan.to} depuis hier`;
   return `Prêté à ${loan.to} depuis ${days} jours`;
-}
-
-export function isLoanOverdue(loan: Loan | undefined, now: Date = new Date()): boolean {
-  return Boolean(loan && daysSince(loan.since, now) >= LOAN_REMINDER_DAYS);
 }
 
 interface OwnedLike {

@@ -4,6 +4,33 @@
 
 ---
 
+## 2026-12-01 (duodevicies) - Prêts sans rappel, règle à déployer, étape 6 (1re partie)
+
+- Décision de l'utilisateur : la liste d'envies reste privée et se partage
+  seulement s'il le décide (déjà le cas) ; **pas de rappel de prêt pour
+  l'instant**, prêts privés ; rappel et partage des prêts = fonctions futures.
+  Retirés : `isLoanOverdue`, `LOAN_REMINDER_DAYS`, point rouge, étiquette
+  rouge, « Pensez à le récupérer ».
+- Déploiement des règles Firestore (`sharedWishlists`) **refusé par
+  Firebase** : pas de `firebase login` sur ce PC. L'utilisateur doit se
+  connecter lui-même (`npx firebase-tools login`), puis déployer
+  (`npx firebase-tools deploy --project scanbook-27440 --only
+  firestore:rules`).
+- Étape 6, 1re partie : `src/styles/legacy-skin.css` habille les écrans pas
+  encore refaits (ajout à la main, modification, bibliothèques, scanner,
+  ajouts groupés, administration) : anciennes variables `--kodeks-*` →
+  jetons, bleus/violets/verts → encre, rouges → erreur, gris → papier/encre,
+  champs et focus, titres en Gloock ; les éléments `k-ui` ne sont pas
+  touchés. Attention : les classes avec « / » doivent être échappées
+  (`.bg-white/95`), sinon le compilateur les ignore.
+- Vérifié : lint, 104 tests, build, 8 parcours ; ajout à la main en vue
+  mobile sombre. Serveurs d'aperçu fermés (demande de l'utilisateur : ne
+  garder que ceux qui servent).
+- Reste (étape 6) : refaire vraiment ces écrans, accessibilité, pages
+  légales, photo d'étagère au nouveau design.
+
+---
+
 ## 2026-12-01 (septendecies) - Refonte, étape 5 : séries et tomes manquants
 
 - `utils/collectionView.ts` : `groupSeries` (série comparée sans accents ni

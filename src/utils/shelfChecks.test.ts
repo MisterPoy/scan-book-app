@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactVolumes, daysSince, haveIt, isLoanOverdue, loanLabel } from "./shelfChecks";
+import { compactVolumes, daysSince, haveIt, loanLabel } from "./shelfChecks";
 
 const now = new Date("2026-12-01T12:00:00Z");
 
@@ -11,11 +11,6 @@ describe("prêts", () => {
     expect(loanLabel({ to: "Julie", since: "2026-11-19T12:00:00Z" }, now)).toBe("Prêté à Julie depuis 12 jours");
   });
 
-  it("signale un prêt de plus de 30 jours", () => {
-    expect(isLoanOverdue({ to: "Paul", since: "2026-10-20T12:00:00Z" }, now)).toBe(true);
-    expect(isLoanOverdue({ to: "Paul", since: "2026-11-20T12:00:00Z" }, now)).toBe(false);
-    expect(isLoanOverdue(undefined, now)).toBe(false);
-  });
 });
 
 describe("« Je l'ai déjà ? »", () => {

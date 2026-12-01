@@ -8,7 +8,7 @@ import { resizeImage } from "../../firebase";
 import type { UserLibrary } from "../../types/library";
 import { simplifyStatus } from "../../utils/readingStatus";
 import { languageLabel, yearOf } from "../../utils/searchQuery";
-import { isLoanOverdue, loanLabel, type Loan } from "../../utils/shelfChecks";
+import { loanLabel, type Loan } from "../../utils/shelfChecks";
 import Dialog from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/Field";
 
@@ -264,13 +264,10 @@ export default function OwnedBook({
           <Section title="Prêt">
             {book.loan ? (
               <div
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-[12px] border px-4 py-3 ${
-                  isLoanOverdue(book.loan) ? "border-accent/60" : "border-rule"
-                }`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-rule px-4 py-3"
               >
                 <p className="font-text text-[15px] text-ink">
                   {loanLabel(book.loan)}
-                  {isLoanOverdue(book.loan) && <span className="block font-ui text-xs text-accent-ink">Pensez à le récupérer.</span>}
                 </p>
                 <Button variant="secondary" size="sm" onClick={() => onLend(null)}>
                   Rendu
@@ -393,7 +390,7 @@ export default function OwnedBook({
         open={lendOpen}
         onClose={() => setLendOpen(false)}
         title="Prêter ce livre"
-        description={`« ${book.title} » sera noté comme prêté. Kodeks vous le rappellera après 30 jours.`}
+        description={`« ${book.title} » sera noté comme prêté (visible seulement par vous).`}
         size="sm"
         footer={
           <>

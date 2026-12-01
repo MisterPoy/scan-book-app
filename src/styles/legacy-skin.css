@@ -1,0 +1,129 @@
+/*
+ * Habillage des écrans pas encore refaits (bibliothèques, modification d'un
+ * livre, ajout à la main, scanner, ajouts groupés, administration…).
+ *
+ * Les anciennes couleurs Tailwind (bleu, violet, vert, gris) y sont ramenées à
+ * l'identité Kodeks : papier, encre, rouge réservé aux erreurs. Les composants
+ * de la refonte portent la classe `k-ui` et ne sont jamais touchés ici.
+ * À retirer au fur et à mesure que ces écrans sont refaits.
+ */
+
+/* Anciennes variables du thème → jetons de l'identité */
+/* Sélecteur doublé : passe devant les anciennes définitions chargées après. */
+html[data-theme][data-theme] {
+  --kodeks-page: var(--k-paper);
+  --kodeks-surface: var(--k-surface);
+  --kodeks-surface-raised: var(--k-raised);
+  --kodeks-surface-muted: color-mix(in srgb, var(--k-ink) 5%, var(--k-surface));
+  --kodeks-surface-hover: color-mix(in srgb, var(--k-ink) 9%, var(--k-surface));
+  --kodeks-border: var(--k-rule);
+  --kodeks-border-subtle: var(--k-rule);
+  --kodeks-text: var(--k-ink);
+  --kodeks-text-secondary: var(--k-ink-2);
+  --kodeks-text-muted: var(--k-ink-3);
+  --kodeks-primary: var(--k-ink);
+  --kodeks-focus: var(--k-ink);
+  --kodeks-overlay: rgb(18 17 16 / 55%);
+}
+
+/* Titres des anciens écrans : police des titres, sans gras simulé */
+html[data-theme] :is(h1, h2, h3):not(.k-ui) {
+  font-family: "Gloock", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Surfaces */
+html[data-theme] :is(.bg-white, .bg-gray-50, .bg-slate-50, .bg-white\/95, .bg-white\/90, .bg-white\/80):not(.k-ui) {
+  background-color: var(--k-surface) !important;
+}
+html[data-theme] :is(.bg-gray-100, .bg-gray-200, .bg-blue-50, .bg-indigo-50, .bg-green-50, .bg-green-100, .bg-blue-100, .bg-amber-50, .bg-yellow-50):not(.k-ui) {
+  background-color: color-mix(in srgb, var(--k-ink) 6%, var(--k-surface)) !important;
+}
+html[data-theme] :is(.hover\:bg-gray-50, .hover\:bg-gray-100, .hover\:bg-gray-200, .hover\:bg-blue-50, .hover\:bg-blue-100, .hover\:bg-white):not(.k-ui):hover {
+  background-color: color-mix(in srgb, var(--k-ink) 9%, var(--k-surface)) !important;
+}
+
+/* Textes */
+html[data-theme] :is(.text-gray-900, .text-gray-800, .text-blue-900, .text-blue-800, .text-green-900, .text-green-800, .text-amber-900, .text-amber-800, .text-yellow-900, .text-yellow-800, .text-slate-950, .text-slate-900):not(.k-ui) {
+  color: var(--k-ink) !important;
+}
+html[data-theme] :is(.text-gray-700, .text-gray-600, .text-slate-700, .text-slate-600):not(.k-ui) {
+  color: var(--k-ink-2) !important;
+}
+html[data-theme] :is(.text-gray-500, .text-gray-400, .text-gray-300, .text-slate-500):not(.k-ui) {
+  color: var(--k-ink-3) !important;
+}
+html[data-theme] :is(.text-blue-600, .text-blue-700, .text-blue-500, .text-indigo-700, .text-indigo-600, .text-purple-700, .text-green-600, .text-green-700):not(.k-ui) {
+  color: var(--k-ink) !important;
+}
+
+/* Bordures */
+html[data-theme] :is(.border-gray-200, .border-gray-300, .border-blue-200, .border-blue-300, .border-green-200, .border-yellow-200, .border-amber-200, .border-indigo-200):not(.k-ui) {
+  border-color: var(--k-rule) !important;
+}
+html[data-theme] :is(.border-blue-500, .border-blue-600):not(.k-ui) {
+  border-color: var(--k-ink) !important;
+}
+
+/* Actions pleines : l'encre (plus de bleu, violet ni vert) */
+html[data-theme] :is(.bg-blue-600, .bg-blue-500, .bg-blue-400, .bg-indigo-600, .bg-purple-600, .bg-green-600, .bg-emerald-600):not(.k-ui) {
+  background-color: var(--k-action) !important;
+  color: var(--k-on-action) !important;
+  background-image: none !important;
+}
+html[data-theme] :is(.hover\:bg-blue-700, .hover\:bg-indigo-700, .hover\:bg-purple-700, .hover\:bg-green-700):not(.k-ui):hover {
+  background-color: var(--k-action-hover) !important;
+}
+html[data-theme] :is(.bg-blue-600, .bg-indigo-600, .bg-purple-600, .bg-green-600):not(.k-ui) :is(svg, span) {
+  color: inherit;
+}
+
+/* Erreurs et suppressions : seul usage du rouge d'alerte */
+html[data-theme] :is(.bg-red-600, .bg-red-500):not(.k-ui) {
+  background-color: var(--k-danger) !important;
+  color: var(--k-paper) !important;
+}
+html[data-theme] :is(.hover\:bg-red-700, .hover\:bg-red-600):not(.k-ui):hover {
+  background-color: color-mix(in srgb, var(--k-danger) 85%, var(--k-ink)) !important;
+}
+html[data-theme] :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-red-500):not(.k-ui) {
+  color: var(--k-danger) !important;
+}
+html[data-theme] :is(.bg-red-50, .bg-red-100):not(.k-ui) {
+  background-color: color-mix(in srgb, var(--k-danger) 8%, var(--k-surface)) !important;
+}
+html[data-theme] :is(.border-red-200, .border-red-300):not(.k-ui) {
+  border-color: color-mix(in srgb, var(--k-danger) 40%, var(--k-rule)) !important;
+}
+
+/* Champs et focus */
+html[data-theme] :is(input, select, textarea):not(.k-ui):not([type="checkbox"]):not([type="radio"]) {
+  background-color: var(--k-raised) !important;
+  border-color: var(--k-rule) !important;
+  color: var(--k-ink) !important;
+  font-family: "Literata Variable", Georgia, serif;
+}
+html[data-theme] :is(input, select, textarea):not(.k-ui):focus {
+  border-color: var(--k-ink) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-ink) 14%, transparent) !important;
+  outline: none !important;
+}
+html[data-theme] :where(button, [role="button"], a[href], input, select, textarea):not(.k-ui):focus-visible {
+  outline: 2px solid var(--k-ink) !important;
+  outline-offset: 3px;
+}
+html[data-theme] input[type="checkbox"]:not(.k-ui),
+html[data-theme] input[type="radio"]:not(.k-ui) {
+  accent-color: var(--k-ink);
+}
+
+/* Fonds des anciennes fenêtres (voile) */
+html[data-theme] :is(.bg-black.bg-opacity-50, .bg-black\/50):not(.k-ui) {
+  background-color: rgb(18 17 16 / 55%) !important;
+}
+
+/* Boutons et étiquettes des anciens écrans : police d'interface */
+html[data-theme] :is(button, label, select):not(.k-ui) {
+  font-family: "Albert Sans Variable", system-ui, sans-serif;
+}
