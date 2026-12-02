@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import BookCover from "../../components/BookCover";
+import BookShelf from "../../components/brand/BookShelf";
 import type { ReadingStatus } from "../../components/BookMetadata";
 import Button from "../../components/ui/Button";
 import { EmptyState, Kicker, SeriesLabel, StatusTag } from "../../components/ui/Display";
@@ -309,7 +310,9 @@ export default function CollectionPage(props: CollectionPageProps) {
         </div>
       </header>
 
-      <section aria-label="Bilan de lecture" className="mt-4 flex flex-wrap gap-x-6 gap-y-3 border-y border-ink py-3">
+      <BookShelf className="mt-4" />
+      {/* La planche de l'étagère tient lieu de filet du haut. */}
+      <section aria-label="Bilan de lecture" className="mt-2 flex flex-wrap gap-x-6 gap-y-3 border-b border-rule py-3">
         <Stat value={stats.read} label="lus" />
         <Stat value={stats.reading} label="en cours" />
         <Stat value={stats.toRead} label="à lire" />

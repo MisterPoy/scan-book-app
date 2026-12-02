@@ -29,6 +29,7 @@ import ExportDialog from "./features/collection/ExportDialog";
 import { LIBRARY_ICONS, nextLibraryColor } from "./features/libraries/libraryPalette";
 import { preferSeriesView } from "./features/collection/collectionPrefs";
 import { groupSeries, seriesInfo } from "./utils/collectionView";
+import { simplifyStatus } from "./utils/readingStatus";
 import { setCoverPersister } from "./utils/coverResolver";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
@@ -1867,6 +1868,18 @@ function App() {
   }, [location.pathname]);
 
   const ownedBook = ownedIsbn ? collectionBooks.find((item) => item.isbn === ownedIsbn) ?? null : null;
+  // Accueil d'un lecteur connecté : lectures en cours et derniers ajouts.
+  const homeRecent = useMemo(
+    () => [...collectionBooks].sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? "")).slice(0, 10),
+    [collectionBooks],
+  );
+  const homeReading = useMemo(
+    () =>
+      collectionBooks
+        .filter((item) => simplifyStatus(item.readingStatus, item.isRead) === "en_cours")
+        .sort((a, b) => (b.updatedAt ?? b.addedAt ?? "").localeCompare(a.updatedAt ?? a.addedAt ?? "")),
+    [collectionBooks],
+  );
   // Série du livre ouvert (fiche du catalogue ou titre) : tomes voisins et manquants.
   const ownedSeries = useMemo(() => {
     if (!ownedBook) return undefined;
@@ -2169,7 +2182,7 @@ function App() {
   );
 
   return (
-    <div className="min-h-screen bg-paper font-text text-ink">
+    <div className="k-paper min-h-screen font-text text-ink">
       {/* Annonces système */}
       <AnnouncementDisplay userEmail={user?.email} isAdmin={isAdmin} />
 
@@ -2431,6 +2444,9 @@ function App() {
             onExample={(query) => void handleTextSearch(query)}
             collectionCount={collectionBooks.length}
             onOpenCollection={openCollection}
+            readingNow={homeReading}
+            recentlyAdded={homeRecent}
+            onOpenBook={(isbn) => navigate(`/collection/${encodeURIComponent(isbn)}`)}
             search={
               <SearchBox
                 onSearchText={(query) => void handleTextSearch(query)}

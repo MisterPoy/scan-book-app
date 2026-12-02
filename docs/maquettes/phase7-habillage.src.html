@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — maquette : habillage graphique</title>
+<style>
+  @font-face { font-family: "Gloock"; font-weight: 400; font-display: swap; src: url(@@FONT:gloock@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(@@FONT:literata@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: italic; font-weight: 400; font-display: swap; src: url(@@FONT:literata-italic@@) format("woff2"); }
+  @font-face { font-family: "Albert Sans"; font-weight: 400 700; font-display: swap; src: url(@@FONT:albert-sans@@) format("woff2"); }
+  :root { --serif: "Gloock", Georgia, serif; --text: "Literata", Georgia, serif; --sans: "Albert Sans", system-ui, sans-serif; }
+  [data-theme="light"] {
+    color-scheme: light;
+    --paper: #f3f0e8; --surface: #fbfaf6; --raised: #fff; --ink: #121110; --ink-2: #4a4640; --ink-3: #69645b;
+    --rule: #dcd6ca; --accent: #c2331a; --accent-ink: #a82b15; --info: #ece8df;
+    --shadow-m: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
+    --cover-shadow: 0 1px 1px rgb(18 17 16 / 12%), 0 8px 18px -6px rgb(18 17 16 / 35%);
+    /* Grain du papier : fines fibres sombres, à peine visibles */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .06 0 0 0 0 .05 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f0f0e; --surface: #171715; --raised: #1f1e1c; --ink: #eeeae2; --ink-2: #bdb7ac; --ink-3: #959086;
+    --rule: #2e2c28; --accent: #ff6a47; --accent-ink: #ff8669; --info: #25231f;
+    --shadow-m: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
+    --cover-shadow: 0 1px 1px rgb(0 0 0 / 50%), 0 10px 22px -6px rgb(0 0 0 / 70%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .85 0 0 0 0 .75 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.6 var(--text); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 100px; }
+
+  /* Document */
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ink); position: sticky; top: 0; background: var(--paper); z-index: 5; }
+  .doc-brand { display: flex; align-items: center; gap: 10px; font: 400 24px/1 var(--serif); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--sans); cursor: pointer; transition: background .2s, color .2s; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .intro { padding: 48px 0 28px; max-width: 70ch; }
+  .intro h1 { font: 400 clamp(40px, 7vw, 76px)/.95 var(--serif); letter-spacing: -.03em; margin: 0 0 16px; }
+  .intro p { color: var(--ink-2); font-size: 17px; margin: 0 0 10px; }
+  section { padding-top: 56px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 4px 16px; padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--rule); }
+  .sec-no { font: italic 400 40px/1 var(--text); color: var(--accent); grid-row: span 2; }
+  .sec-head h2 { font: 400 34px/1.05 var(--serif); letter-spacing: -.02em; margin: 0; }
+  .sec-head p { margin: 0; color: var(--ink-2); max-width: 70ch; }
+  .label { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+
+  /* Comparaison avant / après */
+  .pair { display: grid; gap: 28px; justify-items: center; }
+  @media (min-width: 820px) { .pair { grid-template-columns: repeat(2, minmax(0, 380px)); justify-content: center; align-items: start; } }
+  .trio { display: grid; gap: 28px; justify-items: center; }
+  @media (min-width: 1100px) { .trio { grid-template-columns: repeat(3, minmax(0, 360px)); justify-content: center; align-items: start; } }
+  figure { margin: 0; width: 100%; max-width: 380px; }
+  figcaption { margin-top: 12px; text-align: center; font: 600 11px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  figcaption b { color: var(--accent-ink); }
+
+  /* Téléphone */
+  .phone { width: 100%; background: var(--paper); border-radius: 34px; border: 1px solid var(--rule); box-shadow: var(--shadow-m); overflow: hidden; position: relative; }
+  .phone.textured { background-image: var(--grain), var(--mottle); }
+  .status { height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; font: 600 12.5px var(--sans); }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 10px 14px; border-bottom: 1px solid var(--rule); }
+  .appbar .brand { display: flex; align-items: center; gap: 8px; font: 400 22px/1 var(--serif); }
+  .appbar .icons { display: flex; gap: 2px; }
+  .ib { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--ink); }
+  .ib svg { width: 20px; height: 20px; }
+  .screen { padding: 14px 16px 18px; min-height: 560px; }
+  .kicker { font: 600 10.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .h1 { font: 400 34px/1 var(--serif); letter-spacing: -.02em; margin: 8px 0 4px; }
+  .stats { display: flex; gap: 16px; margin: 12px 0 14px; padding: 10px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  .stats div { display: grid; gap: 1px; }
+  .stats b { font: 500 22px/1 var(--text); }
+  .stats span { font: 400 11px var(--sans); color: var(--ink-2); }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--surface) 92%, transparent); padding: 6px 0 12px; font: 600 10.5px var(--sans); color: var(--ink-3); text-align: center; }
+  .tabs .on { color: var(--ink); }
+  .tabs svg { width: 22px; height: 22px; display: block; margin: 0 auto 3px; }
+  .cover { aspect-ratio: 2/3; border-radius: 2px 5px 5px 2px; box-shadow: var(--cover-shadow); background-size: cover; background-position: center; position: relative; }
+  .cover.composed { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 10px 12px 14px; }
+  .cover.composed i { font: 600 7.5px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; font-style: normal; opacity: .85; }
+  .cover.composed b { font: 400 14px/1.05 var(--serif); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+  .grid3 p { margin: 6px 0 0; font: 600 11px/1.2 var(--sans); }
+  .vol { position: absolute; right: 5px; bottom: 5px; padding: 0 5px; border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 10px/16px var(--sans); box-shadow: 0 1px 2px rgb(0 0 0 / 20%); }
+  .seg-mini { display: inline-flex; border: 1px solid var(--rule); border-radius: 9px; padding: 2px; font: 600 11.5px var(--sans); color: var(--ink-2); }
+  .seg-mini span { padding: 5px 8px; border-radius: 7px; }
+  .seg-mini .on { background: var(--ink); color: var(--paper); }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; font: 600 12px var(--sans); }
+  .search { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--raised); color: var(--ink-3); font: 400 14px var(--text); margin: 10px 0 12px; }
+  .search svg { width: 18px; height: 18px; }
+
+  /* Étagère de dos de livres */
+  .shelf { display: block; width: 100%; height: auto; margin: 2px 0 0; }
+  .shelf .board { fill: var(--ink); }
+  /* La planche de l'étagère tient lieu de filet : pas de double trait. */
+  .shelf + .stats { border-top: 0; margin-top: 6px; }
+
+  /* Accueil connecté */
+  .reading { display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding: 12px; background: var(--raised); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow-m); }
+  .reading h4 { font: 400 21px/1.05 var(--serif); margin: 4px 0 2px; }
+  .reading .by { font-size: 13px; color: var(--ink-2); }
+  .bar { height: 4px; border-radius: 2px; background: var(--rule); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 42%; background: var(--accent); }
+  .row-title { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 10px; }
+  .row-title h3 { font: 600 14px/1.2 var(--sans); margin: 0; }
+  .row-title a { font: 600 12px var(--sans); color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 76px; gap: 10px; overflow: hidden; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .quick span { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); font: 600 12.5px var(--sans); }
+  .quick span:first-child { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .quick svg { width: 18px; height: 18px; }
+  .plain-list { border-top: 1px solid var(--ink); margin-top: 12px; }
+  .plain-list div { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--rule); font: 600 13px var(--sans); }
+  .plain-list span { color: var(--ink-3); font-weight: 400; }
+
+  /* États vides avec illustration au trait */
+  .empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 26px 8px 8px; }
+  .empty svg.art { width: 190px; height: auto; color: var(--ink); }
+  .empty svg.art .ribbon { fill: var(--accent); stroke: none; }
+  .empty h4 { font: 400 23px/1.1 var(--serif); margin: 6px 0 0; }
+  .empty p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 30ch; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 600 14px var(--sans); margin-top: 6px; }
+  .old-empty { border-top: 1px solid var(--ink); padding: 18px 0; text-align: left; }
+  .old-empty h4 { font: 400 22px/1.1 var(--serif); margin: 0 0 6px; }
+  .old-empty p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+
+  /* Échantillons de fond */
+  .swatches { display: grid; gap: 18px; }
+  @media (min-width: 820px) { .swatches { grid-template-columns: repeat(3, 1fr); } }
+  .swatch { border: 1px solid var(--rule); border-radius: 16px; min-height: 200px; padding: 18px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .swatch.flat { background: var(--paper); }
+  .swatch.grain { background: var(--paper) var(--grain); }
+  .swatch.both { background-color: var(--paper); background-image: var(--grain), var(--mottle); }
+  .swatch b { font: 400 22px/1.1 var(--serif); }
+  .swatch span { font: 400 13px var(--sans); color: var(--ink-2); }
+
+  .decision { margin-top: 26px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+  .decision h3 { font: 400 22px/1.1 var(--serif); margin: 0 0 8px; }
+  .decision ol { margin: 0; padding-left: 20px; color: var(--ink-2); }
+  .decision li { margin: 5px 0; }
+  .decision b { color: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="21" class="lg-sq"/>
+    <svg x="12" y="11.6" width="76" height="76" viewBox="0 0 440 440">
+      <g class="lg-books">
+        <rect x="58" y="92" width="72" height="266" rx="12"/><rect x="150" y="44" width="82" height="314" rx="12"/>
+        <rect x="289" y="82" width="72" height="266" rx="12" transform="rotate(-14 325 215)"/><rect x="18" y="372" width="404" height="28" rx="14"/>
+      </g>
+    </svg>
+    <path d="M77.5 0h8.5v20l-4.25-4L77.5 20z" class="lg-rib"/>
+  </symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+  <symbol id="i-books" viewBox="0 0 24 24"><path d="M4.5 4.5h4v15h-4zM8.5 4.5h4v15h-4zM14 6l3.8-1 3.7 14.2-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+</svg>
+<style>
+  .lg-sq { fill: var(--ink); } .lg-books { fill: var(--paper); } .lg-rib { fill: var(--accent); }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="doc-brand"><svg width="34" height="34"><use href="#logo"/></svg>Kodeks</div>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true">Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+
+  <div class="intro">
+    <span class="label">Maquette · habillage graphique · 02/12/2026</span>
+    <h1>Un peu plus de matière, sans bruit</h1>
+    <p>Trois touches qui restent dans l'identité « papier et encre » : un <b>grain de papier</b> sur le fond, une <b>étagère de dos de livres</b> en en-tête, des <b>illustrations au trait</b> pour les écrans vides. En plus, l'accueil d'un lecteur connecté met <b>ses livres</b> en avant.</p>
+    <p>Chaque écran est montré tel qu'aujourd'hui, puis avec l'habillage. Le bouton en haut à droite passe tout en sombre.</p>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">1</span><h2>Le grain du papier</h2><p>Une fibre très fine et de légères nuances, comme une page d'édition. Rien ne bouge, rien n'attire l'œil : le fond cesse simplement d'être plat.</p></div>
+    <div class="swatches">
+      <div class="swatch flat"><b>Aujourd'hui</b><span>Fond uni</span></div>
+      <div class="swatch grain"><b>Fibre seule</b><span>Grain fin, sans nuance</span></div>
+      <div class="swatch both"><b>Proposé</b><span>Fibre fine + légères nuances du papier</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">2</span><h2>L'étagère de dos de livres</h2><p>Une frise posée sous le titre de l'accueil et de la Collection : elle prolonge le logo (trois livres sur une étagère). Deux variantes : aux couleurs des couvertures, ou à l'encre seule.</p></div>
+    <div class="pair">
+      <figure><div class="phone textured" data-screen="collection" data-shelf="color"></div><figcaption><b>Variante A</b> · couleurs des couvertures</figcaption></figure>
+      <figure><div class="phone textured" data-screen="collection" data-shelf="ink"></div><figcaption><b>Variante B</b> · encre seule, plus sobre</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">3</span><h2>Accueil d'un lecteur connecté</h2><p>Aujourd'hui, l'accueil connecté reprend la page de présentation. Proposé : la lecture en cours, les derniers ajouts et les accès rapides. Vos couvertures deviennent l'habillage.</p></div>
+    <div class="pair">
+      <figure><div class="phone" data-screen="home-old"></div><figcaption>Aujourd'hui</figcaption></figure>
+      <figure><div class="phone textured" data-screen="home-new" data-shelf="color"></div><figcaption><b>Proposé</b> · grain, étagère, vos livres</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">4</span><h2>Les écrans vides, illustrés</h2><p>Un dessin au trait, de la même main que le logo : encre seule, le signet rouge comme unique couleur. Il remplace le simple texte quand il n'y a encore rien à montrer.</p></div>
+    <div class="trio">
+      <figure><div class="phone" data-screen="empty-old"></div><figcaption>Aujourd'hui · collection vide</figcaption></figure>
+      <figure><div class="phone textured" data-screen="empty-collection"></div><figcaption><b>Proposé</b> · collection vide</figcaption></figure>
+      <figure><div class="phone textured" data-screen="empty-wishes"></div><figcaption><b>Proposé</b> · liste d'envies vide</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">5</span><h2>À décider</h2><p>Rien n'est encore dans l'application.</p></div>
+    <div class="decision">
+      <h3>Vos choix</h3>
+      <ol>
+        <li><b>Grain du papier</b> : oui, non, ou plus marqué / plus léger ?</li>
+        <li><b>Étagère</b> : variante A (couleurs) ou B (encre seule) ?</li>
+        <li><b>Accueil connecté</b> avec lecture en cours et derniers ajouts : oui ?</li>
+        <li><b>Illustrations</b> des écrans vides : oui ? (aussi pour « aucune série » et « aucun résultat »)</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+  const COVERS = /*@@COVERS@@*/{};
+  const SKINS = [["#1f1d1a", "#f3f0e8"], ["#9e2c17", "#fff7f0"], ["#1f3a33", "#e9efe6"], ["#e6dfcf", "#1f1d1a"], ["#1e2b45", "#eef0f4"], ["#8a6420", "#fff8ea"], ["#5a2330", "#f6e9ea"]];
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+
+  // Étagère : dos de livres de hauteurs et largeurs variées, un livre penché,
+  // posés sur une planche. Toujours le même tirage (pseudo-aléatoire fixe).
+  function shelf(kind) {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const W = 340, base = 62;
+    let x = 4, out = "";
+    const colors = kind === "color"
+      ? ["#1f1d1a", "#1f3a33", "#e6dfcf", "#1e2b45", "#8a6420", "#5a2330", "#3d5a2a", "#2f4f5f", "#d8cfbd"]
+      : null;
+    let i = 0, leaned = false;
+    while (x < W - 30) {
+      const w = 9 + Math.round(rand() * 12);
+      const h = 30 + Math.round(rand() * 26);
+      let fill, band;
+      if (colors) {
+        fill = i === 5 ? "#9e2c17" : colors[Math.floor(rand() * colors.length)];
+        band = fill === "#e6dfcf" || fill === "#d8cfbd" ? "rgb(18 17 16 / 35%)" : "rgb(255 255 255 / 55%)";
+      } else {
+        const tone = rand();
+        fill = tone < .45 ? "var(--ink)" : tone < .8 ? "var(--ink-3)" : "transparent";
+        band = fill === "transparent" ? "var(--ink-3)" : "var(--paper)";
+      }
+      const stroke = fill === "transparent" ? 'stroke="var(--ink-3)" stroke-width="1.4"' : (kind === "color" ? 'stroke="rgb(128 128 128 / 25%)" stroke-width=".6"' : "");
+      if (!leaned && i === 9) {
+        // Un livre penché contre le précédent.
+        out += `<g transform="rotate(-13 ${x} ${base})"><rect x="${x + 2}" y="${base - h}" width="${w}" height="${h}" rx="1.8" fill="${fill}" ${stroke}/><rect x="${x + 4}" y="${base - h + 6}" width="${w - 4}" height="1.6" fill="${band}"/></g>`;
+        x += w + 9; leaned = true; i++; continue;
+      }
+      out += `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="1.8" fill="${fill}" ${stroke}/>`;
+      if (rand() > .35) out += `<rect x="${x + 2}" y="${base - h + 6}" width="${w - 4}" height="1.6" fill="${band}"/><rect x="${x + 2}" y="${base - h + 9.5}" width="${w - 4}" height="1.6" fill="${band}"/>`;
+      if (rand() > .6) out += `<rect x="${x + 2}" y="${base - 11}" width="${w - 4}" height="1.6" fill="${band}"/>`;
+      x += w + (rand() > .85 ? 3 : 1);
+      i++;
+    }
+    return `<svg class="shelf" viewBox="0 0 ${W} 70" role="img" aria-label="Étagère de livres"><g>${out}</g><rect class="board" x="0" y="${base}" width="${W}" height="3.5" rx="1.75"/></svg>`;
+  }
+
+  const cover = (isbn, title, author, skin = 0) => COVERS[isbn]
+    ? `<div class="cover" style="background-image:url(${COVERS[isbn]})"></div>`
+    : `<div class="cover composed" style="background:${SKINS[skin][0]};color:${SKINS[skin][1]}"><i>${author}</i><b>${title}</b></div>`;
+
+  const status = `<div class="status"><span>09:41</span><span>●●● 5G</span></div>`;
+  const appbar = `<div class="appbar"><span class="brand"><svg width="28" height="28"><use href="#logo"/></svg>Kodeks</span><span class="icons"><span class="ib">${icon("i-moon")}</span></span></div>`;
+  const tabs = (on) => `<div class="tabs">${[["Accueil", "i-home"], ["Scanner", "i-scan"], ["Collection", "i-books"], ["Plus", "i-menu"]].map(([l, i]) => `<span class="${l === on ? "on" : ""}">${icon(i)}${l}</span>`).join("")}</div>`;
+
+  // Œuvres d'art au trait (même trait arrondi que le logo).
+  const ART = {
+    collection: `<svg class="art" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 112h180"/>
+      <rect x="60" y="44" width="22" height="68" rx="3"/><path d="M65 56h12M65 61h12M65 100h12"/>
+      <g transform="rotate(-16 120 112)"><rect x="96" y="40" width="22" height="72" rx="3"/><path d="M101 52h12M101 98h12"/></g>
+      <path d="M146 112V86h6v26M152 106h14v6"/>
+      <path class="ribbon" d="M71 112h6v16l-3-3-3 3z"/>
+    </svg>`,
+    wishes: `<svg class="art" viewBox="0 0 220 140" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M110 40c-16-10-44-12-70-6v76c26-6 54-4 70 6 16-10 44-12 70-6V34c-26-6-54-4-70 6z"/>
+      <path d="M110 40v76"/>
+      <path d="M54 54c14-2 28-1 42 4M54 66c14-2 28-1 42 4M54 78c14-2 28-1 42 4M124 58c14-5 28-6 42-4M124 70c14-5 28-6 42-4" stroke-width="2" opacity=".45"/>
+      <path class="ribbon" d="M146 34h9v34l-4.5-4.5-4.5 4.5z"/>
+    </svg>`,
+  };
+
+  const SCREENS = {
+    collection: (shelfKind) => `${status}${appbar}<div class="screen">
+        <span class="kicker">116 livres · 4 bibliothèques</span>
+        <div class="h1">Collection</div>
+        ${shelf(shelfKind)}
+        <div class="stats"><div><b>38</b><span>lus</span></div><div><b>3</b><span>en cours</span></div><div><b>75</b><span>à lire</span></div><div><b>12</b><span>lus en 2026</span></div></div>
+        <div class="search">${icon("i-search")}Titre, auteur, série ou ISBN</div>
+        <div class="toolbar"><span>Filtres</span><span class="seg-mini"><span class="on">Grille</span><span>Liste</span><span>Séries</span></span></div>
+        <div class="grid3">
+          <div>${cover("x", "True Beauty. 16", "Yaongyi", 3)}<p>True Beauty. 16</p></div>
+          <div style="position:relative">${cover("9782723488525", "One Piece", "Oda", 4)}<span class="vol">T.1</span><p>One Piece</p></div>
+          <div>${cover("9782070612758", "Le Petit Prince", "Saint-Exupéry", 0)}<p>Le Petit Prince</p></div>
+        </div>
+      </div>${tabs("Collection")}`,
+    "home-old": () => `${status}${appbar}<div class="screen">
+        <span class="kicker">Bibliothèque personnelle · gratuite</span>
+        <div class="h1" style="font-size:36px">Tous vos livres, au même endroit.</div>
+        <p style="color:var(--ink-2);font-size:14px;margin:6px 0 12px">Scannez un code-barres ou cherchez un titre : Kodeks retrouve la fiche, la couverture et la série.</p>
+        <div class="search">${icon("i-search")}Titre, auteur ou ISBN</div>
+        <div class="quick"><span>${icon("i-scan")}Scanner un livre</span><span>${icon("i-plus")}À la main</span></div>
+        <div class="plain-list"><div>01 Trouver <span>BnF, Google, Open Library</span></div><div>02 Ranger <span>Bibliothèques, séries</span></div><div>03 Retrouver <span>Partout, même hors ligne</span></div></div>
+      </div>${tabs("Accueil")}`,
+    "home-new": (shelfKind) => `${status}${appbar}<div class="screen">
+        <span class="kicker">Bonsoir</span>
+        <div class="h1">Votre bibliothèque</div>
+        ${shelf(shelfKind)}
+        <div class="row-title"><h3>En cours de lecture</h3></div>
+        <div class="reading">${cover("9782266320481", "Dune", "Herbert", 2)}<div><span class="kicker">Tome 1 · en cours</span><h4>Dune</h4><span class="by">Frank Herbert</span></div></div>
+        <div class="row-title"><h3>Derniers ajouts</h3><a>Tout voir</a></div>
+        <div class="strip">${cover("9782070360024", "L'Étranger", "Camus", 0)}${cover("9782253004226", "Germinal", "Zola", 5)}${cover("x", "True Beauty. 16", "Yaongyi", 3)}${cover("9782012101333", "Astérix", "Goscinny", 1)}</div>
+        <div class="quick"><span>${icon("i-scan")}Scanner</span><span>${icon("i-search")}Chercher</span></div>
+      </div>${tabs("Accueil")}`,
+    "empty-old": () => `${status}${appbar}<div class="screen">
+        <span class="kicker">0 livre</span><div class="h1">Collection</div>
+        <div class="old-empty"><h4>Votre collection est vide</h4><p>Scannez le code-barres d'un livre ou cherchez-le par son titre : il rejoindra votre bibliothèque.</p><span class="btn">Scanner mon premier livre</span></div>
+      </div>${tabs("Collection")}`,
+    "empty-collection": () => `${status}${appbar}<div class="screen">
+        <span class="kicker">0 livre</span><div class="h1">Collection</div>
+        <div class="empty">${ART.collection}<h4>Une étagère à remplir</h4><p>Scannez le code-barres d'un livre ou cherchez-le par son titre : il viendra s'y ranger.</p><span class="btn">Scanner mon premier livre</span></div>
+      </div>${tabs("Collection")}`,
+    "empty-wishes": () => `${status}${appbar}<div class="screen">
+        <span class="kicker">Liste d'envies</span><div class="h1">Envies</div>
+        <div class="empty">${ART.wishes}<h4>Pas encore d'envie</h4><p>Repérez un livre en librairie ou chez un ami : ajoutez-le ici pour ne pas l'oublier.</p><span class="btn">Chercher un livre</span></div>
+      </div>${tabs("Plus")}`,
+  };
+
+  document.querySelectorAll("[data-screen]").forEach((phone) => {
+    phone.innerHTML = SCREENS[phone.dataset.screen](phone.dataset.shelf);
+  });
+
+  document.querySelectorAll("[data-set]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.documentElement.dataset.theme = button.dataset.set;
+      document.querySelectorAll("[data-set]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+    });
+  });
+</script>
+</body>
+</html>

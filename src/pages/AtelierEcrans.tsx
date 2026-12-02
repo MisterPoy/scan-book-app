@@ -49,7 +49,7 @@ export default function AtelierEcrans() {
   const [dismissed, setDismissed] = useState<string[]>([]);
 
   return (
-    <div className="min-h-screen bg-paper font-text text-ink">
+    <div className="k-paper min-h-screen font-text text-ink">
       {SAMPLES.filter((item) => !dismissed.includes(item.id)).map((item) => (
         <AnnouncementBanner key={item.id} announcement={item} onDismiss={(id) => setDismissed((current) => [...current, id])} />
       ))}

@@ -54,7 +54,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <main className="k-ui grid min-h-dvh place-items-center bg-paper p-5 text-ink">
+      <main className="k-ui k-paper grid min-h-dvh place-items-center p-5 text-ink">
         <div className="w-full max-w-md rounded-2xl border border-rule bg-surface p-6 shadow-raised">
           <a href="/" className="inline-flex items-center gap-2.5 rounded-md" aria-label="Kodeks, accueil">
             <KodeksLogo size={32} />

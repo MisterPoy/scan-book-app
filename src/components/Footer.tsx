@@ -13,7 +13,7 @@ const LINK =
 /** Pied de page : colophon sobre, cibles tactiles de 44 px. */
 export default function Footer() {
   return (
-    <footer className="mt-16 border-t border-ink bg-paper">
+    <footer className="mt-16 border-t border-ink">
       <div className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:grid-cols-[1fr_auto] sm:items-start sm:px-6">
         <div className="grid gap-2">
           <KodeksBrand size={26} />

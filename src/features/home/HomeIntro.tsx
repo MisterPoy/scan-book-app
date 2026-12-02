@@ -1,7 +1,17 @@
 import { useState } from "react";
+import BookCover from "../../components/BookCover";
+import BookShelf from "../../components/brand/BookShelf";
 import Button from "../../components/ui/Button";
 import { Kicker } from "../../components/ui/Display";
-import { BooksIcon, ChevronRightIcon, ScanIcon } from "../../components/ui/icons";
+import { ScanIcon } from "../../components/ui/icons";
+
+/** Livre affiché sur l'accueil (lecture en cours, derniers ajouts). */
+export interface HomeBook {
+  isbn: string;
+  title: string;
+  authors?: string[];
+  customCoverUrl?: string;
+}
 
 const WELCOME_KEY = "kodeks-bienvenue-vue";
 
@@ -30,7 +40,14 @@ interface HomeIntroProps {
   search: React.ReactNode;
   collectionCount: number;
   onOpenCollection: () => void;
+  /** Livres « en cours », du plus récent au plus ancien. */
+  readingNow?: HomeBook[];
+  /** Derniers livres ajoutés à la collection. */
+  recentlyAdded?: HomeBook[];
+  onOpenBook?: (isbn: string) => void;
 }
+
+const greeting = () => (new Date().getHours() >= 18 ? "Bonsoir" : "Bonjour");
 
 /** Accueil : ce que fait Kodeks, la recherche et les deux façons d'ajouter. */
 export default function HomeIntro({
@@ -43,7 +60,11 @@ export default function HomeIntro({
   search,
   collectionCount,
   onOpenCollection,
+  readingNow = [],
+  recentlyAdded = [],
+  onOpenBook,
 }: HomeIntroProps) {
+  const hasBooks = signedIn && collectionCount > 0;
   const [welcomeSeen, setWelcomeSeen] = useState(() => {
     try {
       return localStorage.getItem(WELCOME_KEY) === "1";
@@ -62,10 +83,11 @@ export default function HomeIntro({
 
   return (
     <section className="mx-auto max-w-2xl pt-6 sm:pt-12" aria-labelledby="titre-accueil">
-      <Kicker>{signedIn ? `Bonjour${displayName ? `, ${displayName}` : ""}` : "Bibliothèque personnelle · gratuite"}</Kicker>
+      <Kicker>{signedIn ? `${greeting()}${displayName ? `, ${displayName}` : ""}` : "Bibliothèque personnelle · gratuite"}</Kicker>
       <h1 id="titre-accueil" className="mt-3 font-display text-[2.45rem] leading-[1.02] tracking-[-0.02em] text-ink sm:text-[3.4rem]">
-        {signedIn ? "Quel livre ajoutez-vous ?" : "Tous vos livres, au même endroit."}
+        {hasBooks ? "Votre bibliothèque" : signedIn ? "Quel livre ajoutez-vous ?" : "Tous vos livres, au même endroit."}
       </h1>
+      {signedIn && <BookShelf className="mt-4" />}
       {!signedIn && (
         <p className="mt-3 max-w-xl font-text text-[16px] leading-relaxed text-ink-2">
           Scannez un code-barres ou cherchez un titre : Kodeks retrouve la fiche, la couverture et la série. Sans
@@ -75,7 +97,7 @@ export default function HomeIntro({
 
       <div className="mt-6">{search}</div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 font-ui text-xs text-ink-3">
+      <div className={`mt-3 flex-wrap items-center gap-1.5 font-ui text-xs text-ink-3 ${hasBooks ? "hidden" : "flex"}`}>
         <span className="mr-0.5">Essayez :</span>
         {EXAMPLES.map((example) => (
           <button
@@ -99,21 +121,70 @@ export default function HomeIntro({
         </Button>
       </div>
 
-      {signedIn && collectionCount > 0 && (
-        <button
-          type="button"
-          onClick={onOpenCollection}
-          className="k-ui mt-10 grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-y border-ink py-4 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-          <BooksIcon size={26} />
-          <span>
-            <span className="block font-display text-[21px] leading-tight text-ink">Ma collection</span>
-            <span className="font-ui text-[13px] text-ink-2">
-              {collectionCount} livre{collectionCount > 1 ? "s" : ""}
-            </span>
-          </span>
-          <ChevronRightIcon size={20} className="text-ink-3" />
-        </button>
+      {hasBooks && readingNow.length > 0 && (
+        <section className="mt-10" aria-labelledby="titre-en-cours">
+          <h2 id="titre-en-cours" className="font-ui text-[15px] font-semibold text-ink">
+            En cours de lecture
+          </h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {readingNow.slice(0, 2).map((book) => (
+              <li key={book.isbn}>
+                <button
+                  type="button"
+                  onClick={() => onOpenBook?.(book.isbn)}
+                  className="k-ui grid w-full grid-cols-[72px_1fr] items-center gap-3.5 rounded-[14px] border border-rule bg-surface p-3 text-left shadow-raised transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  <BookCover
+                    title={book.title}
+                    authors={book.authors}
+                    isbn={book.isbn}
+                    customCoverUrl={book.customCoverUrl}
+                    className="w-[72px] rounded-[2px_4px_4px_2px] shadow-cover"
+                  />
+                  <span className="min-w-0">
+                    <Kicker>En cours</Kicker>
+                    <span className="mt-1.5 block font-display text-[21px] leading-[1.08] text-ink">{book.title}</span>
+                    <span className="mt-1 block truncate font-text text-[14px] text-ink-2">{book.authors?.join(", ")}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {hasBooks && recentlyAdded.length > 0 && (
+        <section className="mt-9" aria-labelledby="titre-derniers-ajouts">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="titre-derniers-ajouts" className="font-ui text-[15px] font-semibold text-ink">
+              Derniers ajouts
+            </h2>
+            <Button variant="link" size="sm" onClick={onOpenCollection}>
+              Toute la collection ({collectionCount})
+            </Button>
+          </div>
+          <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin]">
+            {recentlyAdded.slice(0, 10).map((book) => (
+              <li key={book.isbn} className="w-[88px] shrink-0 snap-start">
+                <button
+                  type="button"
+                  onClick={() => onOpenBook?.(book.isbn)}
+                  className="k-ui group grid w-full gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+                >
+                  <BookCover
+                    title={book.title}
+                    authors={book.authors}
+                    isbn={book.isbn}
+                    customCoverUrl={book.customCoverUrl}
+                    hoverZoom
+                    className="w-full rounded-[2px_4px_4px_2px] shadow-cover"
+                  />
+                  <span className="line-clamp-2 font-ui text-[12px] font-semibold leading-tight text-ink">{book.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {signedIn && collectionCount === 0 && !welcomeSeen && (

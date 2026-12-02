@@ -36,7 +36,7 @@ export default function Atelier() {
   const { resolvedTheme, setPreference } = useTheme();
 
   return (
-    <div className="min-h-dvh bg-paper font-text text-ink">
+    <div className="k-paper min-h-dvh font-text text-ink">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-ink bg-paper/95 px-4 py-2 backdrop-blur">
         <Link to="/" className="rounded-[10px] p-1 hover:bg-ink/[0.06]" aria-label="Kodeks, accueil">
           <KodeksBrand />

@@ -34,7 +34,16 @@ html[data-theme="dark"] {
   body,
   #root {
     min-height: 100%;
-    background: var(--k-paper);
+  }
+
+  html,
+  body {
+    background-color: var(--k-paper);
+  }
+
+  /* Le grain du papier, une seule fois, sur la page entière. */
+  body {
+    background-image: var(--k-grain), var(--k-mottle);
   }
 
   body {
@@ -265,4 +274,17 @@ html[data-theme="dark"] input:-webkit-autofill:focus {
    les boutons flottants s'effacent pour ne pas la recouvrir. */
 html:has(.k-action-bar) .k-float-dock {
   display: none;
+}
+
+/* Étagère de dos de livres : en sombre, un fin liseré garde les dos foncés
+   lisibles sur le fond. */
+html[data-theme="dark"] .k-shelf-spine {
+  stroke: rgb(238 234 226 / 22%);
+  stroke-width: 0.6;
+}
+
+/* Fond papier avec son grain, pour les pages et les écrans plein cadre. */
+.k-paper {
+  background-color: var(--k-paper);
+  background-image: var(--k-grain), var(--k-mottle);
 }

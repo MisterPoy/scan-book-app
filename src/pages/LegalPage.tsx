@@ -27,7 +27,7 @@ export default function LegalPage({
   };
 
   return (
-    <div className="k-ui min-h-dvh bg-paper text-ink">
+    <div className="k-ui k-paper min-h-dvh text-ink">
       <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
           <button

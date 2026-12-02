@@ -28,7 +28,7 @@ export default function SharedWishlist() {
   }, [token]);
 
   return (
-    <div className="min-h-dvh bg-paper font-text text-ink">
+    <div className="k-paper min-h-dvh font-text text-ink">
       <header className="border-b border-rule">
         <div className="mx-auto flex h-16 max-w-2xl items-center px-4">
           <Link to="/" className="k-ui rounded-[10px] p-1 hover:bg-ink/[0.06]" aria-label="Kodeks, accueil">

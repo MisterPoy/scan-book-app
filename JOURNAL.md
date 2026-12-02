@@ -4,6 +4,55 @@
 
 ---
 
+## 2026-12-02 (septendecies) - Habillage intégré : grain, étagère, accueil connecté
+
+Choix de l'utilisateur sur la maquette `phase7-habillage` : grain
+« proposé » (fibre fine + nuances), étagère variante A (couleurs), accueil
+connecté avec lecture en cours et derniers ajouts. Illustrations des écrans
+vides : principe validé mais dessins de la maquette refusés, à reproposer
+(rien dans l'app).
+
+- **Grain du papier** : jetons `--k-grain` / `--k-mottle` (clair et sombre)
+  dans `design-tokens.css` ; fond de `body` et classe `.k-paper` (pages et
+  écrans plein cadre : App, pages légales, liste partagée, écran d'erreur,
+  écrans admin). Les surfaces (cartes, fenêtres) restent unies.
+- **Étagère** : `components/brand/BookShelf.tsx` (SVG décoratif, tirage
+  fixe, un seul dos rouge ; liseré en sombre dans `index.css`). Sous le
+  titre de la Collection (la planche remplace le filet du bilan) et de
+  l'accueil connecté.
+- **Accueil connecté** (`HomeIntro`) : « Bonjour / Bonsoir, nom »,
+  « Votre bibliothèque », étagère, recherche, Scanner ; « En cours de
+  lecture » (2 cartes max) ; « Derniers ajouts » (10 couvertures en bande,
+  lien « Toute la collection (n) ») ; exemples « Essayez » masqués quand on
+  a des livres. Visiteur et collection vide inchangés.
+- Atelier : `/atelier/collection?accueil` montre l'accueil connecté.
+- Vérifié : 110 tests, typecheck, lint, build, 8 parcours ; captures
+  mobiles Playwright (accueil clair, collection sombre).
+
+---
+
+## 2026-12-02 (sedecies) - Maquette : habillage graphique (rien dans l'app)
+
+Demande de l'utilisateur : l'app est propre mais « un peu pauvre » (fond
+uni, peu d'éléments graphiques) ; plus graphique mais sobre, sans rien de
+criard. Réflexion d'abord, pistes retenues : grain du papier, étagère de
+dos de livres, illustrations au trait des écrans vides, accueil connecté
+centré sur ses livres. Écartée : grande lettre « K » en filigrane.
+
+- Maquette autonome : `docs/maquettes/phase7-habillage.html` (source
+  `phase7-habillage.src.html`, assemblage `node docs/maquettes/build.mjs
+  phase7-habillage`). Clair / sombre, avant / après :
+  1. grain du papier (fibre fine + légères nuances, SVG feTurbulence) ;
+  2. étagère de dos de livres sous le titre (variante A couleurs des
+     couvertures, variante B encre seule) ;
+  3. accueil connecté : lecture en cours, derniers ajouts, accès rapides ;
+  4. écrans vides illustrés au trait (collection, envies), signet rouge
+     seule couleur, sans traits rayonnants.
+- Décisions attendues : grain (oui / intensité), étagère A ou B, accueil
+  connecté, illustrations (et pour « aucune série » / « aucun résultat »).
+
+---
+
 ## 2026-12-02 (quindecies) - Créer une bibliothèque au moment de l'ajout
 
 Retour de l'utilisateur : après un scan (surtout une pile, ex. 3 BD), pas de

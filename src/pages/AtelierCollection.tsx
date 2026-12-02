@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CollectionPage from "../features/collection/CollectionPage";
 import OwnedBook, { type OwnedBookData } from "../features/collection/OwnedBook";
+import HomeIntro from "../features/home/HomeIntro";
 import ExportDialog from "../features/collection/ExportDialog";
 import { EMPTY_FILTERS, type FilterState } from "../types/filters";
 import { groupSeries, seriesInfo } from "../utils/collectionView";
@@ -46,8 +47,31 @@ export default function AtelierCollection() {
       ? { name: group.series, volume: seriesInfo(current).volume, count: group.books.length, missing: group.missing, previous: group.books[index - 1], next: group.books[index + 1] }
       : undefined;
 
+  // ?accueil : aperçu de l'accueil d'un lecteur connecté, avec ces livres.
+  if (typeof window !== "undefined" && window.location.search.includes("accueil")) {
+    const recent = [...books].sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? ""));
+    return (
+      <div className="k-paper min-h-dvh px-4 pb-28 font-text text-ink">
+        <HomeIntro
+          signedIn
+          displayName="Greg"
+          disabled={false}
+          onScan={() => {}}
+          onManualAdd={() => {}}
+          onExample={() => {}}
+          search={<div className="min-h-12 rounded-[10px] border border-rule bg-raised px-4 py-3 font-text text-ink-3">Titre, auteur ou ISBN</div>}
+          collectionCount={books.length}
+          onOpenCollection={() => {}}
+          readingNow={books.filter((book) => book.readingStatus === "en_cours")}
+          recentlyAdded={recent}
+          onOpenBook={() => {}}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-dvh bg-paper px-4 pb-28 font-text text-ink">
+    <div className="k-paper min-h-dvh px-4 pb-28 font-text text-ink">
       {current ? (
         <OwnedBook
           book={current}

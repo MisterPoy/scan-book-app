@@ -41,7 +41,7 @@ export default function AdminScreen({ title, onClose, action, children }: AdminS
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="k-ui fixed inset-0 z-50 overflow-y-auto bg-paper font-text text-ink outline-none"
+      className="k-ui k-paper fixed inset-0 z-50 overflow-y-auto font-text text-ink outline-none"
     >
       <header className="sticky top-0 z-10 border-b border-rule bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 md:px-6">
