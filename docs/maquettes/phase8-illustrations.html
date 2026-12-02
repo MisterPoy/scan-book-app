@@ -113,7 +113,7 @@
   <div class="intro">
     <span class="label">Maquette · illustrations · 02/12/2026</span>
     <h1>Des aplats découpés, autour du livre</h1>
-    <p>Sept petites scènes en formes pleines, sans contour, aux couleurs des couvertures et de l'étagère. Le signet rouge reste le seul accent. Une ombre fine sous chaque forme donne l'effet de papier découpé.</p>
+    <p>Sept petites scènes en formes pleines, sans contour, aux couleurs des couvertures et de l'étagère. Une ombre fine sous chaque forme donne l'effet de papier découpé.</p>
     <p>Dessinées en SVG : nettes à toutes les tailles, légères (quelques Ko chacune), et adaptées au mode sombre. Le bouton en haut à droite passe tout en sombre.</p>
   </div>
 
@@ -164,7 +164,8 @@
     `<ellipse cx="${x + 11}" cy="88" rx="4.5" ry="14" fill="var(--il-green)"/></g>` +
     `<g class="cut"><path d="M${x} 108h22l-3 20h-16z" fill="var(--il-ochre)"/><rect x="${x - 2}" y="104" width="26" height="6" rx="2" fill="var(--il-ochre)"/></g>`;
   const bookend = (x) => `<g class="cut"><path d="M${x} 128V92h7v29h17v7z" fill="var(--il-dark)"/></g>`;
-  const hang = (x, from = 124, to = 146) => `<path d="M${x} ${from}h6V${to}l-3-3-3 3z" fill="var(--il-red)"/>`;
+  const tailRoot = (end, mid) => `<rect x="${end - 4}" y="${mid}" width="6" height="${128 - mid}" fill="var(--il-red)"/>`;
+  const tailFall = (end, to = 146) => `<path d="M${end - 4} 127h6V${to}l-3-3-3 3z" fill="var(--il-red)"/>`;
   // Signet posé sur la page d'un livre ouvert, attaché en haut du pli et qui dépasse en bas.
   const onPage = (x, top, bottom) => `<path d="M${x} ${top}h6V${bottom}l-3-3-3 3z" fill="var(--il-red)"/>`;
   const svg = (inner, label) => `<svg class="il" viewBox="0 26 240 124" role="img" aria-label="${label}">${inner}</svg>`;
@@ -173,13 +174,13 @@
     {
       where: "Collection vide", title: "Une étagère à remplir",
       text: "Scannez le code-barres d'un livre ou cherchez-le par son titre : il viendra s'y ranger.", action: "Scanner mon premier livre",
-      art: svg(`${plant(36)}${lying(104, 116, 72, 12, "--il-navy")}${lying(110, 105, 58, 11, "--il-cream", "rgb(18 17 16 / 30%)")}${bookend(186)}${board()}${hang(152)}`, "Une étagère presque vide : une plante, deux livres couchés, un serre-livre"),
+      art: svg(`${plant(36)}${lying(104, 116, 72, 12, "--il-navy")}${lying(110, 105, 58, 11, "--il-cream", "rgb(18 17 16 / 30%)")}${bookend(186)}${board()}`, "Une étagère presque vide : une plante, deux livres couchés, un serre-livre"),
     },
     {
       where: "Liste d'envies vide", title: "Pas encore d'envie",
       text: "Repérez un livre en librairie ou chez un ami : ajoutez-le ici pour ne pas l'oublier.", action: "Chercher un livre",
       art: svg(`${lying(64, 116, 94, 12, "--il-wine")}${lying(70, 104, 82, 12, "--il-green")}${lying(66, 93, 88, 11, "--il-cream", "rgb(18 17 16 / 30%)")}
-        <g class="cut"><rect x="172" y="102" width="24" height="26" rx="4" fill="var(--il-sand)"/><path d="M196 108h3.5a7 7 0 0 1 0 14H196" fill="none" stroke="var(--il-sand)" stroke-width="4.5"/></g>${board()}${hang(130)}`, "Une pile de livres fermés avec un signet rouge, une tasse à côté"),
+        <g class="cut"><rect x="172" y="102" width="24" height="26" rx="4" fill="var(--il-sand)"/><path d="M196 108h3.5a7 7 0 0 1 0 14H196" fill="none" stroke="var(--il-sand)" stroke-width="4.5"/></g>${board()}`, "Une pile de livres fermés avec un signet rouge, une tasse à côté"),
     },
     {
       where: "Aucune série", title: "Pas encore de série",
@@ -197,7 +198,6 @@
       art: svg(`${shade(120, 72, 132)}
         <g class="cut"><path d="M54 72v56c24-7 48-6 66 4 18-10 42-11 66-4V72z" fill="var(--il-wine)"/></g>
         <g class="cut"><path d="M120 70c-17-9-41-10-62-5v58c21-5 45-4 62 5z" fill="var(--il-cream)"/><path d="M120 70c17-9 41-10 62-5v58c-21-5-45-4-62 5z" fill="var(--il-sand)"/></g>
-        ${onPage(124, 71, 140)}
         <g class="cut"><circle cx="186" cy="50" r="15" fill="none" stroke="var(--il-dark)" stroke-width="5.5"/><rect x="194" y="58" width="8" height="26" rx="3.5" transform="rotate(-42 198 62)" fill="var(--il-ochre)"/></g>`, "Un livre ouvert aux pages blanches et une loupe"),
     },
     {
@@ -219,7 +219,7 @@
       where: "Bienvenue", title: "Votre bibliothèque est prête",
       text: "Ajoutez vos livres, rangez-les dans vos bibliothèques, suivez vos lectures.", action: "Scanner mon premier livre",
       art: svg(`${spine(28, 18, 58, "--il-green")}${spine(48, 22, 70, "--il-wine")}${spine(72, 16, 52, "--il-cream", "rgb(18 17 16 / 30%)")}
-        <g transform="rotate(12 96 128)">${spine(96, 18, 62, "--il-navy")}</g>${bookend(126)}${plant(176)}${board()}${hang(56)}`, "Une étagère à moitié remplie, un serre-livre, une plante"),
+        <g transform="rotate(12 96 128)">${spine(96, 18, 62, "--il-navy")}</g>${bookend(126)}${plant(176)}${board()}`, "Une étagère à moitié remplie, un serre-livre, une plante"),
     },
   ];
 

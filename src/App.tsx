@@ -30,6 +30,7 @@ import { LIBRARY_ICONS, nextLibraryColor } from "./features/libraries/libraryPal
 import { preferSeriesView } from "./features/collection/collectionPrefs";
 import { groupSeries, seriesInfo } from "./utils/collectionView";
 import { simplifyStatus } from "./utils/readingStatus";
+import { createCollectionPdf } from "./utils/collectionPdf";
 import { setCoverPersister } from "./utils/coverResolver";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
@@ -1522,226 +1523,20 @@ function App() {
         import("jspdf"),
         import("jspdf-autotable"),
       ]);
-      // Créer le document PDF en mode paysage (landscape) pour avoir plus d'espace
-      const doc = new jsPDF({
-        orientation: "landscape",
-        unit: "mm",
-        format: "a4",
-      });
-
-      // Fonction pour formater les dates
-      const formatDate = (dateString: string) => {
-        if (!dateString) return "";
-        try {
-          const date = new Date(dateString);
-          const day = date.getDate().toString().padStart(2, "0");
-          const month = (date.getMonth() + 1).toString().padStart(2, "0");
-          const year = date.getFullYear();
-          return `${day}/${month}/${year}`;
-        } catch {
-          return dateString;
-        }
-      };
-
-      // Calculer les statistiques
-      const stats = {
-        lu: 0,
-        non_lu: 0,
-        a_lire: 0,
-        en_cours: 0,
-        abandonne: 0,
-      };
-
-      booksToExport.forEach((book) => {
-        const status = book.readingStatus || (book.isRead ? "lu" : "non_lu");
-        if (status in stats) {
-          stats[status as keyof typeof stats]++;
-        }
-      });
-
-      const statusLabels: Record<string, string> = {
-        lu: "Lu",
-        non_lu: "Non lu",
-        a_lire: "À lire",
-        en_cours: "En cours",
-        abandonne: "Abandonné",
-      };
-
-      const typeLabels: Record<string, string> = {
-        physique: "Physique",
-        numerique: "Numérique",
-        audio: "Audio",
-      };
-
-      // Charger et ajouter le logo Kodeks
       const logoImg = new Image();
       logoImg.src = "/KodeksLogo.png";
-
-      await new Promise<void>((resolve) => {
-        logoImg.onload = () => {
-          try {
-            // Ajouter le logo en haut à gauche (30x30px)
-            doc.addImage(logoImg, "PNG", 14, 10, 30, 30);
-            resolve();
-          } catch (error) {
-            console.error("Erreur lors de l'ajout du logo:", error);
-            resolve(); // Continuer même si le logo échoue
-          }
-        };
-        logoImg.onerror = () => {
-          console.warn("Logo non trouvé, continuation sans logo");
-          resolve();
-        };
+      const logo = await new Promise<HTMLImageElement | null>((resolve) => {
+        logoImg.onload = () => resolve(logoImg);
+        logoImg.onerror = () => resolve(null);
       });
-
-      // En-tête personnalisé
-      doc.setFontSize(22);
-      doc.setTextColor(37, 99, 235); // Bleu #2563eb
-      doc.setFont("helvetica", "bold");
-      doc.text("Kodeks - Ma Collection", 50, 20);
-
-      doc.setFontSize(12);
-      doc.setTextColor(100, 116, 139); // Gris #64748b
-      doc.setFont("helvetica", "normal");
-
-      const exportDateStr = formatDate(new Date().toISOString());
-      doc.text(
-        libraryName ? `Bibliothèque : ${libraryName}` : "Collection complète",
-        50,
-        28,
-      );
-      doc.text(`Date d'export : ${exportDateStr}`, 50, 34);
-
-      // Ligne séparatrice bleue
-      doc.setDrawColor(37, 99, 235); // Bleu #2563eb
-      doc.setLineWidth(0.5);
-      doc.line(14, 42, 283, 42);
-
-      // Statistiques
-      doc.setFontSize(10);
-      doc.setTextColor(71, 85, 105); // Gris foncé
-      let statsText = `Total : ${booksToExport.length} livre${booksToExport.length > 1 ? "s" : ""}`;
-      if (stats.lu > 0) statsText += ` | Lu : ${stats.lu}`;
-      if (stats.non_lu > 0) statsText += ` | Non lu : ${stats.non_lu}`;
-      if (stats.a_lire > 0) statsText += ` | À lire : ${stats.a_lire}`;
-      if (stats.en_cours > 0) statsText += ` | En cours : ${stats.en_cours}`;
-      if (stats.abandonne > 0) statsText += ` | Abandonné : ${stats.abandonne}`;
-
-      doc.text(statsText, 14, 50);
-
-      // Préparer les données du tableau avec TOUTES les colonnes
-      const tableData = booksToExport.map((book) => {
-        const status = book.readingStatus || (book.isRead ? "lu" : "non_lu");
-        const libraryNames = book.libraries
-          ?.map((libId) => userLibraries.find((lib) => lib.id === libId)?.name)
-          .filter(Boolean)
-          .join(", ");
-
-        return [
-          book.isbn || "-",
-          book.title || "-",
-          book.authors?.join(", ") || "-",
-          book.publisher || "-",
-          book.publishedDate || "-",
-          book.pageCount?.toString() || "-",
-          book.categories?.join(", ") || "-",
-          statusLabels[status] || "-",
-          typeLabels[book.bookType || "physique"] || "-",
-          book.personalNote || book.notes || "-",
-          libraryNames || "-",
-          formatDate(book.addedAt) || "-",
-        ];
+      const doc = createCollectionPdf({
+        jsPDF,
+        autoTable: autoTable as unknown as (doc: unknown, options: Record<string, unknown>) => void,
+        books: booksToExport,
+        libraries: userLibraries,
+        libraryName,
+        logo,
       });
-
-      // Créer le tableau avec autoTable
-      autoTable(doc, {
-        head: [
-          [
-            "ISBN",
-            "Titre",
-            "Auteurs",
-            "Éditeur",
-            "Date pub.",
-            "Pages",
-            "Catégories",
-            "Statut",
-            "Type",
-            "Note",
-            "Bibliothèques",
-            "Ajouté le",
-          ],
-        ],
-        body: tableData,
-        startY: 56,
-        styles: {
-          fontSize: 8,
-          cellPadding: 2,
-          overflow: "linebreak",
-          textColor: [51, 65, 85], // Texte gris foncé
-        },
-        headStyles: {
-          fillColor: [37, 99, 235], // Bleu #2563eb
-          textColor: [255, 255, 255], // Texte blanc
-          fontStyle: "bold",
-          halign: "center",
-        },
-        alternateRowStyles: {
-          fillColor: [241, 245, 249], // Gris très clair #f1f5f9
-        },
-        columnStyles: {
-          0: { cellWidth: 20 }, // ISBN
-          1: { cellWidth: 35 }, // Titre
-          2: { cellWidth: 30 }, // Auteurs
-          3: { cellWidth: 25 }, // Éditeur
-          4: { cellWidth: 18 }, // Date pub
-          5: { cellWidth: 12 }, // Pages
-          6: { cellWidth: 25 }, // Catégories
-          7: { cellWidth: 18 }, // Statut
-          8: { cellWidth: 18 }, // Type
-          9: { cellWidth: 25 }, // Note
-          10: { cellWidth: 25 }, // Bibliothèques
-          11: { cellWidth: 20 }, // Ajouté le
-        },
-        margin: { top: 56, left: 14, right: 14 },
-      });
-
-      const exportAttribution = "Généré par Kodeks - Développé par GregDev";
-      const lastAutoTable = (doc as { lastAutoTable?: { finalY?: number } })
-        .lastAutoTable;
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const attributionY = Math.min(
-        (lastAutoTable?.finalY ?? 56) + 6,
-        pageHeight - 16,
-      );
-
-      doc.setPage(doc.getNumberOfPages());
-      doc.setFontSize(9);
-      doc.setTextColor(148, 163, 184); // Gris clair
-      doc.text(exportAttribution, 14, attributionY);
-
-      // Ajouter pied de page sur toutes les pages
-      const totalPages = doc.getNumberOfPages();
-      for (let i = 1; i <= totalPages; i++) {
-        doc.setPage(i);
-        doc.setFontSize(9);
-        doc.setTextColor(148, 163, 184); // Gris clair
-
-        // Numéro de page au centre
-        doc.text(
-          `Page ${i} / ${totalPages}`,
-          doc.internal.pageSize.getWidth() / 2,
-          doc.internal.pageSize.getHeight() - 10,
-          { align: "center" },
-        );
-
-        // Date de génération à droite
-        doc.text(
-          `Généré le ${exportDateStr}`,
-          doc.internal.pageSize.getWidth() - 14,
-          doc.internal.pageSize.getHeight() - 10,
-          { align: "right" },
-        );
-      }
 
       // Nom du fichier
       const timestamp = new Date().toISOString().split("T")[0];

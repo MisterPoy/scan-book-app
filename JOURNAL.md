@@ -4,6 +4,29 @@
 
 ---
 
+## 2026-12-02 (vicies) - Export PDF refait ; illustrations sans signet
+
+- **Export PDF** (retour : document « pas joli », catégories interminables,
+  lettres espacées) :
+  - causes : colonne « Catégories » = tous les mots-clés des catalogues
+    (parfois 30) ; police intégrée du PDF limitée à l'alphabet latin
+    courant, un seul caractère inconnu (« ō » de « Ōima », « œ ») faisait
+    espacer toute la cellule ; couleurs bleues de l'ancienne charte.
+  - nouveau module `utils/collectionPdf.ts` (`createCollectionPdf`,
+    `pdfText`) appelé par `App.exportCollectionToPDF` : texte ramené au
+    plus proche (ō → o, œ → oe, guillemets et tirets typographiques), textes
+    coupés proprement ; colonnes Titre (+ note), Auteurs, Éditeur, Année,
+    Genre (genre du livre ou première catégorie), Série (fiche ou titre),
+    Statut, Format, Bibliothèques, Ajouté le, ISBN ; en-tête encre, filet
+    rouge, lignes alternées papier, pied de page.
+  - test `collectionPdf.test.ts` (variable `KODEKS_PDF=chemin` pour écrire
+    un PDF d'aperçu). 112 tests, typecheck, lint, build, 8 parcours.
+- **Illustrations** (maquette `phase8`) : signets retirés de toutes les
+  scènes (rendus incohérents malgré trois essais). Un prompt « designer »
+  est préparé pour que Codex réinvente les maquettes.
+
+---
+
 ## 2026-12-02 (undevicies) - Fond en mosaïque corrigé ; signets des illustrations
 
 - **Fond** (retour : « on voit la jonction de l'image répétée, patchwork,
@@ -20,6 +43,12 @@
   (« comme s'ils s'envolaient »). Règle retenue : un signet pend, il sort
   par le bas du livre posé sur l'étagère et tombe devant la planche ; aucun
   sur le livre tombé.
+- Signets revus une 3e fois, d'après l'objet réel (ruban fixé en haut du
+  dos, qui ressort par le bas du livre) : livre couché vu de dos → le
+  ruban sort de son extrémité, à mi-épaisseur, et tombe par-dessus le bord
+  de l'étagère ; livre ouvert → posé sur la page depuis le haut du pli,
+  dépasse dessous ; livre debout → invisible (coincé dessous), donc aucun.
+  Fond publié en production (commit 4eda79b, Vercel success, vérifié).
 
 ---
 
