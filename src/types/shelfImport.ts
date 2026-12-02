@@ -35,6 +35,12 @@ export interface ShelfAnalysisUsage {
   inputTokens: number;
   outputTokens: number;
   totalTokens: number;
+  /** Jetons d'entrée déjà en cache chez OpenAI (facturés moins cher). */
+  cachedTokens?: number;
+  /** Jetons de réflexion du modèle, déjà comptés dans `outputTokens`. */
+  reasoningTokens?: number;
+  /** Durée de l'appel OpenAI, en millisecondes. */
+  durationMs?: number;
   /** Présent seulement si les tarifs OpenAI sont renseignés côté serveur. */
   estimatedCostUsd?: number;
 }

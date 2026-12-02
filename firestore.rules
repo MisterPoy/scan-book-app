@@ -75,6 +75,11 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
+    // Journal des analyses d'étagère : coût et précision, réservé à l'administrateur.
+    match /shelfScanLogs/{logId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

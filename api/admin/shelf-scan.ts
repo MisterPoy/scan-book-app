@@ -43,6 +43,8 @@ interface OpenAIResponseBody {
     input_tokens?: number;
     output_tokens?: number;
     total_tokens?: number;
+    input_tokens_details?: { cached_tokens?: number };
+    output_tokens_details?: { reasoning_tokens?: number };
   };
   error?: { message?: string; code?: string | null; type?: string | null };
 }
@@ -283,6 +285,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
 
   const model = process.env.OPENAI_VISION_MODEL || "gpt-6-luna";
   let openAIResponse: Response;
+  const startedAt = Date.now();
   try {
     openAIResponse = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -347,6 +350,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
 
   try {
     const parsed = JSON.parse(outputText) as { books: unknown[]; warnings: string[] };
+    const durationMs = Date.now() - startedAt;
     response.status(200).json({
       ...parsed,
       model: openAIBody.model || model,
@@ -355,6 +359,9 @@ export default async function handler(request: ApiRequest, response: ApiResponse
             inputTokens: openAIBody.usage.input_tokens || 0,
             outputTokens: openAIBody.usage.output_tokens || 0,
             totalTokens: openAIBody.usage.total_tokens || 0,
+            cachedTokens: openAIBody.usage.input_tokens_details?.cached_tokens || 0,
+            reasoningTokens: openAIBody.usage.output_tokens_details?.reasoning_tokens || 0,
+            durationMs,
             estimatedCostUsd: estimateCostUsd(
               openAIBody.usage.input_tokens || 0,
               openAIBody.usage.output_tokens || 0,

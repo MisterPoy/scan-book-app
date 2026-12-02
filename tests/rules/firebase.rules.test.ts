@@ -63,6 +63,16 @@ describe('Firestore security rules', () => {
     );
   });
 
+  it('keeps the shelf scan log for the admin only', async () => {
+    const adminDb = environment
+      .authenticatedContext('admin', { admin: true })
+      .firestore();
+    const userDb = environment.authenticatedContext('user').firestore();
+    await assertSucceeds(setDoc(doc(adminDb, 'shelfScanLogs/log-1'), { totals: {} }));
+    await assertFails(setDoc(doc(userDb, 'shelfScanLogs/log-2'), { totals: {} }));
+    await assertFails(getDocs(collection(userDb, 'shelfScanLogs')));
+  });
+
   it('lets an owner erase their profile without exposing it to another user', async () => {
     const ownerDb = environment.authenticatedContext('owner').firestore();
     const intruderDb = environment.authenticatedContext('intruder').firestore();

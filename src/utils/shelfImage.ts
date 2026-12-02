@@ -1,5 +1,6 @@
 import type { ShelfSpineBox } from "../types/shelfImport";
 import { measureImageQuality, spineCropRect, type ShelfImageQuality } from "./shelfImageQuality";
+import type { ShelfPhotoOrigin } from "./shelfScanLog";
 
 const SUPPORTED_SHELF_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -27,6 +28,8 @@ export interface PreparedShelfImage {
   sourceUrl?: string;
   sourceWidth?: number;
   sourceHeight?: number;
+  /** D'où vient la photo (journal des analyses). */
+  origin?: ShelfPhotoOrigin;
 }
 
 /** Libère la photo d'origine gardée en mémoire. */
@@ -100,6 +103,19 @@ export async function cropSpineImage(
   }
   context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, drawWidth, drawHeight);
   return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+/** Petite vignette JPEG (journal des analyses). `null` si elle n'a pas pu être faite. */
+export async function makeShelfThumbnail(photoUrl: string, longEdge = 360): Promise<string | null> {
+  const image = await loadDataUrl(photoUrl);
+  const ratio = Math.min(1, longEdge / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.6);
 }
 
 function loadImage(objectUrl: string): Promise<HTMLImageElement> {

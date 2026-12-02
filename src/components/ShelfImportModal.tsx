@@ -21,6 +21,7 @@ import type {
 } from "../types/shelfImport";
 import {
   cropSpineImage,
+  makeShelfThumbnail,
   prepareShelfImage,
   releaseShelfImage,
   type PreparedShelfImage,
@@ -45,6 +46,19 @@ import {
   searchShelfCatalogCandidates,
 } from "../utils/shelfCatalog";
 import { getCameraErrorMessage, stopMediaStream } from "../utils/camera";
+import {
+  addTokens,
+  computeShelfOutcome,
+  emptyTokens,
+  photoTokens,
+  tokensFromUsage,
+  type ShelfPhotoOrigin,
+  type ShelfScanLog,
+  type ShelfScanPhotoLog,
+  type ShelfScanReviewCounts,
+} from "../utils/shelfScanLog";
+import { saveShelfScanLog, saveShelfScanOutcome } from "../services/shelfScanLogs";
+import ShelfScanLogPanel from "./ShelfScanLogPanel";
 
 type ImportPhase = "capture" | "analyzing" | "review" | "submitting";
 
@@ -87,6 +101,11 @@ function storeTorch(enabled: boolean): void {
   } catch {
     // Préférence non mémorisée : sans conséquence.
   }
+}
+
+interface SavedScanLog {
+  id: string;
+  photos: ShelfScanPhotoLog[];
 }
 
 type DetectedOnPhoto = ShelfAnalysisResponse["books"][number];
@@ -210,6 +229,11 @@ export default function ShelfImportModal({
   });
   const [analyzedPhotoCount, setAnalyzedPhotoCount] = useState(0);
   const [searchingRows, setSearchingRows] = useState<Set<string>>(new Set());
+  const [logStatus, setLogStatus] = useState<"saved" | "failed" | null>(null);
+  const [showScanLog, setShowScanLog] = useState(false);
+  const scanLogRef = useRef<Promise<SavedScanLog | null>>(Promise.resolve(null));
+  const initialIsbnsRef = useRef<Map<string, string | null>>(new Map());
+  const touchedRowsRef = useRef<Set<string>>(new Set());
 
   const photosRef = useRef<PreparedShelfImage[]>([]);
   photosRef.current = photos;
@@ -258,12 +282,16 @@ export default function ShelfImportModal({
   useBackButtonClose(isOpen && cameraOpen && phase === "capture", closeCamera);
 
   const handleScreenClose = useCallback(() => {
+    if (showScanLog) {
+      setShowScanLog(false);
+      return;
+    }
     if (cameraOpen) {
       closeCamera();
       return;
     }
     if (phase !== "analyzing" && phase !== "submitting") requestClose();
-  }, [cameraOpen, closeCamera, phase, requestClose]);
+  }, [cameraOpen, closeCamera, phase, requestClose, showScanLog]);
 
   useEffect(() => {
     if (!cameraOpen || !isOpen || phase !== "capture") return;
@@ -350,7 +378,7 @@ export default function ShelfImportModal({
 
   if (!isOpen) return null;
 
-  const prepareFiles = async (files: File[]) => {
+  const prepareFiles = async (files: File[], origin: ShelfPhotoOrigin) => {
     if (files.length === 0) return;
     const remainingSlots = MAX_PHOTOS - photos.length;
     if (remainingSlots <= 0) {
@@ -362,7 +390,7 @@ export default function ShelfImportModal({
     const prepared: PreparedShelfImage[] = [];
     for (const file of files.slice(0, remainingSlots)) {
       try {
-        prepared.push(await prepareShelfImage(file));
+        prepared.push({ ...(await prepareShelfImage(file)), origin });
       } catch (preparationError) {
         setError(
           preparationError instanceof Error
@@ -376,8 +404,10 @@ export default function ShelfImportModal({
 
   const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
+    const origin: ShelfPhotoOrigin =
+      event.target === nativeCameraInputRef.current ? "appareil-telephone" : "fichier";
     event.target.value = "";
-    await prepareFiles(files);
+    await prepareFiles(files, origin);
   };
 
   const startCamera = () => {
@@ -415,10 +445,13 @@ export default function ShelfImportModal({
     setError(null);
     try {
       const track = cameraStreamRef.current?.getVideoTracks()[0];
-      const { file } = await captureShelfShot(video, track);
+      const { file, mode } = await captureShelfShot(video, track);
       // Certains téléphones éteignent la torche pendant la vraie photo.
       if (torchEnabled) void setTorch(cameraStreamRef.current?.getVideoTracks()[0], true);
-      const prepared = await prepareShelfImage(file);
+      const prepared: PreparedShelfImage = {
+        ...(await prepareShelfImage(file)),
+        origin: mode === "photo" ? "kodeks-photo" : "kodeks-apercu",
+      };
       if (qualityWarning(prepared.quality)) {
         setPendingShot(prepared);
         return;
@@ -475,6 +508,8 @@ export default function ShelfImportModal({
     setProgressValue(0);
     setUsage({ inputTokens: 0, outputTokens: 0, totalTokens: 0 });
     setAnalyzedPhotoCount(0);
+    setLogStatus(null);
+    scanLogRef.current = Promise.resolve(null);
 
     const detections: ShelfDetectedBook[] = [];
     const collectedWarnings: string[] = [];
@@ -482,6 +517,30 @@ export default function ShelfImportModal({
     const collectedUsage: ShelfAnalysisUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
     let analyzedCount = 0;
     let rereadTotal = 0;
+
+    // Journal des analyses : une fiche par photo, remplie au fil de l'analyse.
+    const analysisStartedAt = Date.now();
+    const analyzedPhotos = [...photos];
+    const photoLogs: ShelfScanPhotoLog[] = analyzedPhotos.map((photo, index) => ({
+      index,
+      name: photo.name,
+      origin: photo.origin,
+      sourceWidth: photo.sourceWidth,
+      sourceHeight: photo.sourceHeight,
+      width: photo.width,
+      height: photo.height,
+      encodedBytes: photo.encodedBytes,
+      sharpness: photo.quality?.sharpness,
+      brightness: photo.quality?.brightness,
+      firstPass: emptyTokens(),
+      detected: 0,
+      uncertain: 0,
+      unreadable: 0,
+    }));
+    let logModel: string | undefined;
+    let catalogDurationMs: number | undefined;
+    let reviewCounts: ShelfScanReviewCounts | undefined;
+    let stopError: string | undefined;
 
     try {
       for (let index = 0; index < photos.length; index += 1) {
@@ -491,6 +550,8 @@ export default function ShelfImportModal({
         try {
           const result = await analyzeShelfPhoto(photo.dataUrl, user);
           addUsage(collectedUsage, result.usage);
+          logModel = result.model || logModel;
+          photoLogs[index].firstPass = tokensFromUsage(result.usage);
           analyzedCount += 1;
           let photoBooks = result.books;
           if (photoBooks.some((book) => book.status === "uncertain" && book.spineBox)) {
@@ -500,10 +561,19 @@ export default function ShelfImportModal({
               photoBooks = closeupPass.books;
               rereadTotal += closeupPass.rereadCount;
               addUsage(collectedUsage, closeupPass.usage);
+              if (closeupPass.rereadCount > 0) {
+                photoLogs[index].closeupPass = {
+                  ...tokensFromUsage(closeupPass.usage),
+                  rereadCount: closeupPass.rereadCount,
+                };
+              }
             } catch {
               collectedWarnings.push("La relecture en gros plan n'a pas abouti pour une photo : la première lecture est conservée.");
             }
           }
+          photoLogs[index].detected = photoBooks.length;
+          photoLogs[index].uncertain = photoBooks.filter((book) => book.status === "uncertain").length;
+          photoLogs[index].unreadable = photoBooks.filter((book) => book.status === "unreadable").length;
           photoBooks.forEach((book, bookIndex) => {
             detections.push({
               ...book,
@@ -514,6 +584,10 @@ export default function ShelfImportModal({
           });
           collectedWarnings.push(...result.warnings);
         } catch (analysisError) {
+          photoLogs[index].error =
+            analysisError instanceof ShelfImportApiError
+              ? analysisError.code || `HTTP_${analysisError.status ?? "?"}`
+              : "ERREUR_INCONNUE";
           if (analysisError instanceof ShelfImportApiError) {
             if (analysisError.code === "OPENAI_NOT_CONFIGURED") {
               throw new Error(
@@ -546,7 +620,15 @@ export default function ShelfImportModal({
 
       setProgressLabel("Recherche des éditions dans les catalogues");
       setProgressValue(85);
+      const catalogStartedAt = Date.now();
       const rows = await buildShelfReviewBooks(uniqueDetections, existingBooks);
+      catalogDurationMs = Date.now() - catalogStartedAt;
+      initialIsbnsRef.current = new Map(rows.map((row) => [row.id, row.selectedIsbn]));
+      touchedRowsRef.current = new Set();
+      reviewCounts = rows.reduce<ShelfScanReviewCounts>(
+        (counts, row) => ({ ...counts, [row.status]: counts[row.status] + 1 }),
+        { ready: 0, review: 0, unresolved: 0, duplicate: 0 },
+      );
       if (failedPhotos.length > 0) {
         collectedWarnings.push(
           `${failedPhotos.length} photo${failedPhotos.length > 1 ? "s n'ont" : " n'a"} pas pu être analysée${failedPhotos.length > 1 ? "s" : ""}.`,
@@ -564,6 +646,12 @@ export default function ShelfImportModal({
       setProgressValue(100);
       setPhase("review");
     } catch (analysisError) {
+      stopError =
+        analysisError instanceof ShelfImportApiError
+          ? analysisError.code || `HTTP_${analysisError.status ?? "?"}`
+          : analysisError instanceof Error
+            ? analysisError.message
+            : "ERREUR_INCONNUE";
       setError(
         analysisError instanceof Error
           ? analysisError.message
@@ -572,6 +660,56 @@ export default function ShelfImportModal({
       setPhase("capture");
       setProgressLabel("");
       setProgressValue(0);
+    }
+
+    scanLogRef.current = recordScanLog(analyzedPhotos, photoLogs, {
+      model: logModel,
+      catalogDurationMs,
+      totalDurationMs: Date.now() - analysisStartedAt,
+      review: reviewCounts,
+      error: stopError,
+    });
+  };
+
+  /** Enregistre la fiche du journal ; un échec ne gêne jamais l'import. */
+  const recordScanLog = async (
+    analyzedPhotos: PreparedShelfImage[],
+    photoLogs: ShelfScanPhotoLog[],
+    details: Pick<ShelfScanLog, "model" | "catalogDurationMs" | "totalDurationMs" | "review" | "error">,
+  ): Promise<SavedScanLog | null> => {
+    // Aucun appel OpenAI facturé et aucune erreur : rien à tracer.
+    if (photoLogs.every((photo) => photo.firstPass.calls === 0 && !photo.error)) return null;
+    try {
+      for (const [index, photo] of analyzedPhotos.entries()) {
+        photoLogs[index].thumbnail = (await makeShelfThumbnail(photo.dataUrl).catch(() => null)) ?? undefined;
+      }
+      const log: ShelfScanLog = {
+        createdAtIso: new Date().toISOString(),
+        photos: photoLogs,
+        totals: photoLogs.reduce((total, photo) => addTokens(total, photoTokens(photo)), emptyTokens()),
+        ...details,
+      };
+      const id = await saveShelfScanLog(log, user.uid);
+      setLogStatus("saved");
+      return { id, photos: photoLogs };
+    } catch (logError) {
+      console.warn("[shelf-scan] Trace de l'analyse non enregistrée", logError);
+      setLogStatus("failed");
+      return null;
+    }
+  };
+
+  /** Complète la fiche du journal avec ce que l'administrateur a gardé ou corrigé. */
+  const recordScanOutcome = async (added: number) => {
+    // La fiche peut encore être en cours d'écriture : on l'attend.
+    const scanLog = await scanLogRef.current;
+    if (!scanLog) return;
+    try {
+      const { total, perPhoto } = computeShelfOutcome(reviewBooks, initialIsbnsRef.current, touchedRowsRef.current);
+      const photos = scanLog.photos.map((photo) => ({ ...photo, outcome: perPhoto.get(photo.index) }));
+      await saveShelfScanOutcome(scanLog.id, { ...total, added, atIso: new Date().toISOString() }, photos);
+    } catch (logError) {
+      console.warn("[shelf-scan] Bilan de l'analyse non enregistré", logError);
     }
   };
 
@@ -585,6 +723,7 @@ export default function ShelfImportModal({
     const candidate = row.candidates.find((item) => item.isbn === isbn);
     if (!candidate) return;
     const duplicateReason = getShelfDuplicateReason(candidate, existingBooks);
+    touchedRowsRef.current.add(row.id);
     updateRow(row.id, {
       selectedIsbn: isbn,
       duplicateReason,
@@ -600,6 +739,7 @@ export default function ShelfImportModal({
       return;
     }
     setError(null);
+    touchedRowsRef.current.add(row.id);
     setSearchingRows((current) => new Set(current).add(row.id));
     try {
       const candidates = await searchShelfCatalogCandidates(
@@ -638,6 +778,7 @@ export default function ShelfImportModal({
     setError(null);
     try {
       await onConfirm(isbns, selectedLibraries.length > 0 ? selectedLibraries : undefined);
+      void recordScanOutcome(isbns.length);
     } catch (submissionError) {
       setError(
         submissionError instanceof Error
@@ -652,11 +793,22 @@ export default function ShelfImportModal({
   const inReview = phase === "review" || phase === "submitting";
 
   return (
-    <AdminScreen title="Importer une étagère" onClose={handleScreenClose}>
+    <AdminScreen title={showScanLog ? "Journal des analyses" : "Importer une étagère"} onClose={handleScreenClose}>
+      {showScanLog ? (
+        <ShelfScanLogPanel onBack={() => setShowScanLog(false)} />
+      ) : (
+      <>
       <div className="grid gap-6 pb-28">
-        <p className="max-w-2xl font-text text-[15.5px] leading-relaxed text-ink-2">
-          Photographiez une tablette : Kodeks lit les dos, retrouve les éditions, puis vous vérifiez avant tout ajout.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <p className="max-w-2xl font-text text-[15.5px] leading-relaxed text-ink-2">
+            Photographiez une tablette : Kodeks lit les dos, retrouve les éditions, puis vous vérifiez avant tout ajout.
+          </p>
+          {!busy && (
+            <Button variant="link" size="sm" onClick={() => setShowScanLog(true)}>
+              Journal des analyses
+            </Button>
+          )}
+        </div>
 
         {error && <Notice tone="error">{error}</Notice>}
 
@@ -1011,6 +1163,13 @@ export default function ShelfImportModal({
                   ))}
               </p>
             )}
+            {logStatus && (
+              <p className="font-ui text-xs text-ink-3" role="status">
+                {logStatus === "saved"
+                  ? "Analyse enregistrée dans le journal des analyses."
+                  : "Cette analyse n'a pas pu être enregistrée dans le journal."}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -1064,6 +1223,8 @@ export default function ShelfImportModal({
           </span>
         </div>
       </div>
+      </>
+      )}
 
       {phase === "capture" && cameraOpen && (
         <section className="k-ui fixed inset-0 z-[120] flex flex-col bg-black text-white" aria-label="Appareil photo plein écran">
