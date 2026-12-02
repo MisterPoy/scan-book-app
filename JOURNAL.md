@@ -4,6 +4,34 @@
 
 ---
 
+## 2026-12-02 (nonies) - Incident : couvertures disparues, corrigé
+
+Retour de l'utilisateur : beaucoup de couvertures ne s'affichaient plus
+après la mise en production des optimisations (commit `e057c08`).
+
+- **Cause** : le cache des couvertures du service worker (`sw.ts`) refait
+  les requêtes lui-même ; or le service worker ne peut joindre que les
+  adresses de `connect-src` (en-tête CSP de `vercel.json`), qui ne listait
+  qu'Open Library. Les images BnF (`openapi.bnf.fr`), Google Books et la
+  redirection d'Open Library vers `archive.org` échouaient, repli compris.
+  Vérifié en ligne : même image BnF affichée hors de l'app, en erreur dans
+  l'app. Effet secondaire : des « pas de couverture » notés à tort dans la
+  mémoire de l'appareil.
+- **Correction** :
+  - `vercel.json` : `connect-src` + `https://archive.org`,
+    `https://*.archive.org`, `https://openapi.bnf.fr` (images seulement).
+  - `sw.ts` : gestion manuelle (cache, sinon CORS, sinon chargement
+    ordinaire) limitée à Open Library, archive.org et BnF (CORS vérifié).
+    Google Books (pas de CORS) n'est plus intercepté. Avertissement en
+    commentaire : tout hôte ajouté doit être dans `connect-src`.
+  - `coverResolver.ts` : mémoire `kodeks_cover_cache_v2` ; reprise de la v1
+    en gardant les couvertures trouvées et en oubliant les absences.
+- Leçon : un changement de service worker qui fait des requêtes doit être
+  vérifié sur l'adresse de production (en-têtes Vercel), pas seulement en
+  aperçu local (sans ces en-têtes).
+
+---
+
 ## 2026-12-02 (octies) - Séries repérées aussi par le titre
 
 Retour de l'utilisateur : l'onglet Séries ne voyait pas « True Beauty »,

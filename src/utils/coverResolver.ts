@@ -14,7 +14,10 @@ import { fetchBookMetadata } from "./bookApi";
  *   qu'après quelques heures, pas à chaque affichage.
  */
 
-const CACHE_KEY = "kodeks_cover_cache_v1";
+// v2 (02/12/2026) : oublie les « pas de couverture » notés à tort pendant
+// l'incident du cache des couvertures (connect-src trop étroit).
+const CACHE_KEY = "kodeks_cover_cache_v2";
+const OLD_CACHE_KEYS = ["kodeks_cover_cache_v1"];
 const FOUND_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISSING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RETRY_TTL_MS = 6 * 60 * 60 * 1000;
@@ -38,6 +41,17 @@ function loadCache(): CoverCache {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     memory = raw ? (JSON.parse(raw) as CoverCache) : {};
+    // Reprise de l'ancienne mémoire : on garde les couvertures trouvées,
+    // on oublie les absences (peut-être notées à tort).
+    for (const key of OLD_CACHE_KEYS) {
+      const old = localStorage.getItem(key);
+      if (!old) continue;
+      for (const [isbn, entry] of Object.entries(JSON.parse(old) as CoverCache)) {
+        if (entry.url && !memory[isbn]) memory[isbn] = entry;
+      }
+      localStorage.removeItem(key);
+      scheduleSave();
+    }
   } catch {
     memory = {};
   }
