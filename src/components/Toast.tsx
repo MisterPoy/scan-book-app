@@ -1,80 +1,87 @@
-import { useEffect } from 'react';
-import { CheckCircle, XCircle, Warning, X } from 'phosphor-react';
-import ToastProgressBar from './ToastProgressBar';
+import { useEffect, useRef } from "react";
+import { AlertIcon, CheckIcon, CloseIcon } from "./ui/icons";
 
 export interface ToastProps {
   message: string;
-  type: 'success' | 'error' | 'warning' | 'info';
+  type: "success" | "error" | "warning" | "info";
   isVisible: boolean;
   onClose: () => void;
   duration?: number;
 }
 
-export default function Toast({ message, type, isVisible, onClose, duration = 5000 }: ToastProps) {
+/**
+ * Notification courte en haut de l'écran. Neutre par défaut ; seule une
+ * erreur passe au rouge, toujours avec son icône. Un fin trait indique le
+ * temps avant fermeture automatique.
+ */
+export default function Toast({ message, type, isVisible, onClose, duration }: ToastProps) {
+  const error = type === "error";
+  // Les erreurs restent un peu plus longtemps à l'écran.
+  const shownFor = duration ?? (error ? 7000 : 5000);
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    if (isVisible && duration > 0) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, duration);
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible, duration, onClose]);
+    onCloseRef.current = onClose;
+  });
+
+  // Le délai repart à chaque nouveau message, pas à chaque rendu de la page.
+  useEffect(() => {
+    if (!isVisible || shownFor <= 0) return;
+    const timer = setTimeout(() => onCloseRef.current(), shownFor);
+    return () => clearTimeout(timer);
+  }, [isVisible, message, type, shownFor]);
 
   if (!isVisible) return null;
 
-  const styles = {
-    success: {
-      bg: 'bg-green-50',
-      border: 'border-green-200',
-      text: 'text-green-800',
-      icon: <CheckCircle size={24} weight="bold" className="text-green-600" aria-hidden="true" />
-    },
-    error: {
-      bg: 'bg-red-50',
-      border: 'border-red-200',
-      text: 'text-red-800',
-      icon: <XCircle size={24} weight="bold" className="text-red-600" aria-hidden="true" />
-    },
-    warning: {
-      bg: 'bg-orange-50',
-      border: 'border-orange-200',
-      text: 'text-orange-800',
-      icon: <Warning size={24} weight="bold" className="text-orange-600" aria-hidden="true" />
-    },
-    info: {
-      bg: 'bg-blue-50',
-      border: 'border-blue-200',
-      text: 'text-blue-800',
-      icon: <CheckCircle size={24} weight="bold" className="text-blue-600" aria-hidden="true" />
-    }
-  };
-
-  const style = styles[type];
-
-  const ariaLive = type === "error" ? "assertive" : "polite";
+  const icon =
+    type === "success" ? (
+      <CheckIcon className="size-[18px]" />
+    ) : type === "info" ? (
+      <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.75" />
+        <path d="M12 11v6M12 7.5v.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    ) : (
+      <AlertIcon className="size-[18px]" />
+    );
 
   return (
     <div
-      className="fixed top-4 right-4 z-[60] animate-slideIn"
-      role="status"
-      aria-live={ariaLive}
+      key={`${type}:${message}`}
+      className="k-ui k-toast fixed inset-x-3 top-3 z-[60] mx-auto max-w-md sm:left-auto sm:right-4 sm:top-4 sm:mx-0 sm:w-[24rem]"
+      role={error ? "alert" : "status"}
+      aria-live={error ? "assertive" : "polite"}
       aria-atomic="true"
     >
-      <div className={`${style.bg} ${style.border} border-2 rounded-lg shadow-lg p-4 min-w-[320px] max-w-md flex items-start gap-3 relative overflow-hidden`}>
-        <div className="flex-shrink-0 mt-0.5">
-          {style.icon}
-        </div>
-        <div className={`flex-1 ${style.text} font-medium text-sm`}>
+      <div
+        className={`relative flex items-start gap-3 overflow-hidden rounded-[12px] border bg-surface py-3 pl-3.5 pr-2 shadow-raised ${
+          error ? "border-danger/50" : "border-rule"
+        }`}
+      >
+        <span
+          className={`mt-px grid size-7 shrink-0 place-items-center rounded-full ${
+            error ? "bg-danger/10 text-danger" : "bg-info text-ink"
+          }`}
+        >
+          {icon}
+        </span>
+        <p className={`min-w-0 flex-1 self-center font-ui text-[14px] leading-snug ${error ? "text-danger" : "text-ink"}`}>
           {message}
-        </div>
+        </p>
         <button
+          type="button"
           onClick={onClose}
-          className={`flex-shrink-0 p-1 rounded-full hover:bg-white/50 transition-colors cursor-pointer ${style.text}`}
+          className="grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-select hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
           aria-label="Fermer la notification"
         >
-          <X size={18} weight="bold" aria-hidden="true" />
+          <CloseIcon className="size-4" />
         </button>
-        {duration > 0 && <ToastProgressBar duration={duration} isVisible={isVisible} type={type} />}
+        {shownFor > 0 && (
+          <span
+            aria-hidden="true"
+            className={`k-toast-timer absolute inset-x-0 bottom-0 h-[2px] ${error ? "bg-danger/60" : "bg-ink/25"}`}
+            style={{ animationDuration: `${shownFor}ms` }}
+          />
+        )}
       </div>
     </div>
   );

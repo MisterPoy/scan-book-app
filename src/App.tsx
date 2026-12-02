@@ -24,6 +24,7 @@ import AnnouncementDisplay from "./components/AnnouncementDisplay";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
+import UpdateNotice from "./components/UpdateNotice";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
 import { useBookFilters } from "./hooks/useBookFilters";
@@ -46,7 +47,7 @@ import BookFormDialog from "./features/books/BookFormDialog";
 import PostScanDialog from "./features/scan/PostScanDialog";
 import Dialog from "./components/ui/Dialog";
 import { EMPTY_BOOK_FORM, fieldsToForm, formToFields, type BookFormValues } from "./utils/bookForm";
-import { Notice } from "./components/ui/Display";
+import { EmptyState, Notice } from "./components/ui/Display";
 import { HaveItDialog, ScanChoiceDialog, type ScanMode } from "./features/scan/ScanDialogs";
 import {
   addWish,
@@ -61,7 +62,6 @@ import {
 } from "./services/wishlist";
 import { haveIt, type HaveItAnswer, type Loan } from "./utils/shelfChecks";
 import Button from "./components/ui/Button";
-import { EmptyState } from "./components/ui/Display";
 import { detectIsbn } from "./utils/searchQuery";
 import { auth, db } from "./firebase";
 import {
@@ -309,15 +309,13 @@ function App() {
 
   const showOfflineMessage = (action: string) => {
     setAddMessage({
-      text: `Vous êtes hors ligne - ${action} nécessite une connexion.`,
+      text: `Vous êtes hors ligne : ${action} nécessite une connexion.`,
       type: "warning",
     });
-    setTimeout(() => setAddMessage(null), 3000);
   };
 
   const showCatalogLimitMessage = (text: string) => {
     setAddMessage({ text, type: "warning" });
-    setTimeout(() => setAddMessage(null), 6000);
   };
 
   const requireOnline = (action: string) => {
@@ -331,18 +329,16 @@ function App() {
     const handleOnline = () => {
       setIsOffline(false);
       setAddMessage({
-        text: "Connexion rétablie - Vous êtes de nouveau en ligne.",
+        text: "Connexion rétablie, vous êtes de nouveau en ligne.",
         type: "success",
       });
-      setTimeout(() => setAddMessage(null), 3000);
     };
     const handleOffline = () => {
       setIsOffline(true);
       setAddMessage({
-        text: "Vous êtes hors ligne - Mode lecture seule.",
+        text: "Vous êtes hors ligne : votre collection reste consultable ; les ajouts et modifications demandent une connexion.",
         type: "warning",
       });
-      setTimeout(() => setAddMessage(null), 3000);
     };
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
@@ -444,10 +440,9 @@ function App() {
 
     if (!isOnline()) {
       setAddMessage({
-        text: "Hors ligne: details indisponibles. Vous pouvez ajouter le livre manuellement.",
-        type: "error",
+        text: "Hors ligne : la fiche du livre n'est pas disponible. Vous pouvez l'ajouter à la main.",
+        type: "warning",
       });
-      setTimeout(() => setAddMessage(null), 5000);
       setScannedBookData({
         isbn: code,
         title: "Titre inconnu",
@@ -694,10 +689,9 @@ function App() {
       console.error("Erreur récupération collection:", err);
       if (isOfflineRef.current) {
         setAddMessage({
-          text: "Hors ligne: impossible de charger la collection.",
+          text: "Hors ligne : impossible de charger la collection.",
           type: "error",
         });
-        setTimeout(() => setAddMessage(null), 4000);
       }
     }
   }, []);
@@ -726,10 +720,9 @@ function App() {
       }
       if (isOfflineRef.current) {
         setAddMessage({
-          text: "Hors ligne: impossible de charger les bibliotheques.",
+          text: "Hors ligne : impossible de charger les bibliothèques.",
           type: "error",
         });
-        setTimeout(() => setAddMessage(null), 4000);
       }
     }
   }, []);
@@ -1210,7 +1203,6 @@ function App() {
         text: "Erreur lors de l'ajout des livres",
         type: "error",
       });
-      setTimeout(() => setAddMessage(null), 5000);
     }
   };
 
@@ -1293,7 +1285,6 @@ function App() {
           : "Aucun livre à exporter",
         type: "error",
       });
-      setTimeout(() => setAddMessage(null), 3000);
       return;
     }
 
@@ -1445,7 +1436,6 @@ function App() {
             } exporté${booksToExport.length > 1 ? "s" : ""}`,
       type: "success",
     });
-    setTimeout(() => setAddMessage(null), 3000);
     setShowExportMenu(false); // Fermer le menu après export
   };
 
@@ -1465,7 +1455,6 @@ function App() {
           : "Aucun livre à exporter",
         type: "error",
       });
-      setTimeout(() => setAddMessage(null), 3000);
       return;
     }
 
@@ -1719,7 +1708,6 @@ function App() {
       });
     }
 
-    setTimeout(() => setAddMessage(null), 3000);
     setShowExportMenuPdf(false);
   };
 
@@ -2126,19 +2114,8 @@ function App() {
 
       {/* Auth Message */}
       {authMessage && (
-        <div className="max-w-4xl mx-auto px-2 sm:px-4 lg:px-8 pt-4">
-          <div
-            className={`p-3 rounded-lg text-sm font-medium text-center ${
-              authMessage.type === "success"
-                ? "bg-green-100 text-green-800 border border-green-200"
-                : "bg-blue-100 text-blue-800 border border-blue-200"
-            }`}
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {authMessage.text}
-          </div>
+        <div className="mx-auto max-w-4xl px-4 pt-4 lg:px-8" aria-live="polite" aria-atomic="true">
+          <Notice>{authMessage.text}</Notice>
         </div>
       )}
 
@@ -2748,6 +2725,7 @@ function App() {
       {/* Boutons flottants empilés au-dessus des onglets ; masqués quand une
           barre d'action (.k-action-bar) est à l'écran, voir index.css. */}
       <div className="k-float-dock pointer-events-none fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-30 flex flex-col items-end gap-2 md:bottom-5">
+        <UpdateNotice />
         <ScrollToTop />
         <PWAInstallPrompt />
       </div>

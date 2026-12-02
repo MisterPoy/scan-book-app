@@ -39,27 +39,22 @@ const statusConfig = {
   lu: {
     icon: Check,
     label: "Lu",
-    className: "bg-emerald-100 text-emerald-800",
   },
   non_lu: {
     icon: Circle,
     label: "Non lu",
-    className: "bg-slate-100 text-slate-700",
   },
   a_lire: {
     icon: Book,
     label: "À lire",
-    className: "bg-blue-100 text-blue-800",
   },
   en_cours: {
     icon: Clock,
     label: "En cours",
-    className: "bg-amber-100 text-amber-800",
   },
   abandonne: {
     icon: X,
     label: "Abandonné",
-    className: "bg-rose-100 text-rose-800",
   },
 } satisfies Record<ReadingStatus, object>;
 
@@ -67,17 +62,14 @@ const typeConfig = {
   physique: {
     icon: Books,
     label: "Physique",
-    className: "bg-orange-100 text-orange-800",
   },
   numerique: {
     icon: DeviceMobile,
     label: "Numérique",
-    className: "bg-indigo-100 text-indigo-800",
   },
   audio: {
     icon: Headphones,
     label: "Audio",
-    className: "bg-violet-100 text-violet-800",
   },
 } satisfies Record<BookType, object>;
 
@@ -93,7 +85,7 @@ export function ReadingStatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${config.className}`}
+      className="inline-flex items-center gap-1 rounded-full border border-rule bg-info px-2 py-1 font-ui text-xs font-semibold text-ink-2"
       title={config.label}
     >
       <Icon size={14} weight={status === "lu" ? "bold" : "regular"} />
@@ -116,7 +108,7 @@ export function BookTypeBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${config.className}`}
+      className="inline-flex items-center gap-1 rounded-full border border-rule bg-info px-2 py-1 font-ui text-xs font-semibold text-ink-2"
       title={config.label}
     >
       <Icon size={14} weight="regular" />

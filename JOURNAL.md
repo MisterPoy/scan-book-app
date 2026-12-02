@@ -4,6 +4,42 @@
 
 ---
 
+## 2026-12-02 (sexies) - Ancien habillage retiré, derniers points de l'inventaire
+
+- **Correctif boutons flottants publié** en production (commit `f1586c1`,
+  Vercel success, CSS en ligne vérifiée).
+- **`legacy-skin.css` supprimé**, et le pont du thème sombre d'`index.css`
+  avec lui (anciennes couleurs bleu/gris remappées). `index.css` réécrit :
+  règles de base dans `@layer base` (titres Gloock, interface Albert Sans,
+  champs Literata, focus encre, bordure par défaut = filet), `.kodeks-field`
+  sur les jetons, classes mortes retirées (`kodeks-modal`, `-panel`,
+  `-summary`, `-library-badge`, `animate-fadeIn`, `animate-slideIn`…).
+- Composants refaits : **Toast** (neutre, rouge seulement en erreur, durée
+  gérée par le toast : les 12 `setTimeout` d'App.tsx qui fermaient aussi les
+  messages suivants sont retirés ; le délai ne repart plus à chaque rendu),
+  **ConfirmDialog** (sur `Dialog`), **ErrorBoundary** (nouvel écran ;
+  recharge seule une fois si un morceau de l'ancienne version manque après
+  une mise à jour), **GenreSelector**, pastilles de statut/format neutres,
+  message de connexion (`Notice`). `ToastProgressBar` supprimé.
+- **Pages légales** sur `pages/LegalPage.tsx` (en-tête Retour + logo vers
+  l'accueil, pied de page, retour en haut). Confidentialité **corrigée** :
+  la liste d'envies partagée par lien est publique (le texte disait « aucune
+  donnée accessible publiquement »), connexion Google mentionnée, prêts
+  (prénom de l'emprunteur) ajoutés aux données collectées. Date : 2 déc. 2026.
+- **Hors ligne** : messages exacts (les actions sont refusées, pas mises en
+  attente), accents corrigés, pastille lue par les lecteurs d'écran sur
+  téléphone.
+- **Mise à jour** : `components/UpdateNotice.tsx` dans la pile flottante :
+  « Nouvelle version prête · Recharger » quand le service worker change ;
+  recherche de mise à jour à chaque retour sur l'app.
+- Reste à l'ancien style mais jamais affiché : `ThemeSelector` (seulement
+  dans `ThemeProvider.test.tsx`).
+- Vérifié : typecheck, lint, 105 tests, build, 8 parcours Playwright ; aperçu
+  mobile clair et sombre (Confidentialité, pied de page, notification hors
+  ligne au-dessus de l'en-tête).
+
+---
+
 ## 2026-12-02 (quinquies) - Refonte mise en production
 
 - Sur accord de l'utilisateur (« continue et mets en prod »), `main` avancé

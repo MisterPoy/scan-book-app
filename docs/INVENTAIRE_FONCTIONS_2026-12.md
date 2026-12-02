@@ -91,15 +91,15 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
-| Hors ligne | Bandeau « Hors ligne », actions qui demandent le réseau bloquées avec message | 0 | ☐ |
+| Hors ligne | Bandeau « Hors ligne », actions qui demandent le réseau bloquées avec message | 0 | ✔ (02/12 : pastille « Hors ligne » lue aussi sur téléphone, messages exacts et neutres) |
 | Installation PWA | « Installer l'app » | 2 | ✔ (bouton discret + Réglages) |
-| Mise à jour du service worker | `sw.ts` | 0 | ☐ |
+| Mise à jour du service worker | `sw.ts` | 0 | ✔ (02/12 : « Nouvelle version prête · Recharger », recherche de mise à jour au retour sur l'app, rechargement auto si un morceau de l'ancienne version manque) |
 | Consentement | Bandeau, « Refuser les statistiques » / « Accepter », « Gérer mes choix » ; statistiques seulement après accord | 1 (bandeau compact) | ✔ (bandeau compact) |
-| Pied de page | GregDev, mentions légales, confidentialité, version | 6 | ☐ |
+| Pied de page | GregDev, mentions légales, confidentialité, version | 6 | ✔ (refait plus tôt ; pages légales au même style, avec Retour et logo vers l'accueil) |
 | Pages légales | Mentions légales, Confidentialité | 0 (vraies pages) | ✔ (routeur) |
-| Notifications | Toasts avec barre de temps, messages en ligne (`InlineNotice`) | 0 (composants communs) | ☐ |
+| Notifications | Toasts avec barre de temps, messages en ligne (`InlineNotice`) | 0 (composants communs) | ✔ (02/12 : notification neutre, rouge seulement en erreur avec icône, durée qui ne repart plus à chaque rendu ; messages en ligne = `Notice`) |
 | Retour en haut | Page et fenêtres | 0 | ✔ |
-| Gestion d'erreur | « Oups, une erreur s'est produite », recharger / réessayer | 0 | ☐ |
+| Gestion d'erreur | « Oups, une erreur s'est produite », recharger / réessayer | 0 | ✔ (02/12 : écran « Un écran a planté », Réessayer / Recharger, rassure sur les livres) |
 
 ## Vérification à chaque phase
 

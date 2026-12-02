@@ -129,7 +129,7 @@ export default function AppHeader(props: AppHeaderProps) {
           {props.isOffline && (
             <span className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-rule px-2.5 py-1 font-ui text-xs font-semibold text-ink-2" role="status">
               <CloudOffIcon size={15} />
-              <span className="hidden sm:inline">Hors ligne</span>
+              <span className="sr-only sm:not-sr-only">Hors ligne</span>
             </span>
           )}
           {props.signedIn ? (

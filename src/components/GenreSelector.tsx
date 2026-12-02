@@ -106,8 +106,8 @@ export default function GenreSelector({
       )}
 
       {suggestions.length > 0 && (
-        <div className="rounded-xl border border-blue-100 bg-blue-50 p-2.5">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-blue-800">
+        <div className="rounded-xl border border-rule bg-info p-2.5">
+          <p className="mb-2 flex items-center gap-1.5 font-ui text-xs font-semibold text-ink-2">
             <Lightbulb size={14} aria-hidden="true" />
             Suggestions de la fiche
           </p>
@@ -120,7 +120,7 @@ export default function GenreSelector({
                   setCustomMode(false);
                   onChange(suggestion);
                 }}
-                className="rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 transition hover:bg-blue-100 cursor-pointer"
+                className="min-h-8 rounded-full border border-rule bg-raised px-3 py-1 font-ui text-xs font-medium text-ink transition-colors hover:border-ink"
               >
                 {suggestion}
               </button>
@@ -129,7 +129,7 @@ export default function GenreSelector({
         </div>
       )}
 
-      <p className="text-xs text-gray-500">
+      <p className="font-ui text-xs text-ink-3">
         Choisissez une proposition ou créez explicitement un genre personnalisé.
       </p>
     </div>

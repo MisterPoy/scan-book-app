@@ -1,69 +1,89 @@
 @import "tailwindcss";
 @import "./styles/design-tokens.css";
-@import "./styles/legacy-skin.css";
+
+/*
+ * Socle commun. Tous les écrans sont à l'identité Kodeks (refonte 2026-12) :
+ * l'ancien habillage (legacy-skin.css, pont du thème sombre) est retiré.
+ * Les règles de base sont dans @layer base : les classes Tailwind passent
+ * toujours devant.
+ */
 
 :root {
   color-scheme: light;
-  --kodeks-page: #f8fafc;
-  --kodeks-surface: #ffffff;
-  --kodeks-surface-raised: #ffffff;
-  --kodeks-surface-muted: #f1f5f9;
-  --kodeks-surface-hover: #e2e8f0;
-  --kodeks-border: #d1d5db;
-  --kodeks-border-subtle: #e5e7eb;
-  --kodeks-text: #111827;
-  --kodeks-text-secondary: #475569;
-  --kodeks-text-muted: #64748b;
-  --kodeks-primary: #2563eb;
-  --kodeks-focus: #3b82f6;
-  --kodeks-overlay: rgb(15 23 42 / 55%);
-  --kodeks-shadow: rgb(15 23 42 / 12%);
+  /* Anciens noms encore lus par .kodeks-field, ramenés aux jetons */
+  --kodeks-surface: var(--k-raised);
+  --kodeks-border: var(--k-rule);
+  --kodeks-text: var(--k-ink);
+  --kodeks-focus: var(--k-ink);
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --kodeks-page: #0b1120;
-  --kodeks-surface: #111827;
-  --kodeks-surface-raised: #182235;
-  --kodeks-surface-muted: #172033;
-  --kodeks-surface-hover: #202d43;
-  --kodeks-border: #334155;
-  --kodeks-border-subtle: #263247;
-  --kodeks-text: #f3f6fa;
-  --kodeks-text-secondary: #bdc8d8;
-  --kodeks-text-muted: #93a1b5;
-  --kodeks-primary: #60a5fa;
-  --kodeks-focus: #93c5fd;
-  --kodeks-overlay: rgb(2 6 23 / 78%);
-  --kodeks-shadow: rgb(0 0 0 / 38%);
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
-  background: var(--kodeks-page);
+@layer base {
+  /* Bordure sans couleur précisée : le filet de l'identité, pas le texte. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    border-color: var(--k-rule);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background: var(--k-paper);
+  }
+
+  body {
+    margin: 0;
+    color: var(--k-ink);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  button,
+  label,
+  select {
+    font-family: var(--font-ui);
+  }
+
+  input,
+  textarea {
+    font-family: var(--font-text);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--k-ink-3);
+    opacity: 1;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--k-ink);
+  }
+
+  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href], summary) {
+    cursor: pointer;
+  }
+
+  :where(button, [role="button"], a[href], input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--k-ink);
+    outline-offset: 3px;
+  }
 }
 
-body {
-  margin: 0;
-  color: var(--kodeks-text);
-  transition: background-color 180ms ease, color 180ms ease;
-}
-
-.kodeks-modal {
-  background: color-mix(in srgb, var(--kodeks-surface-raised) 96%, transparent);
-  color: var(--kodeks-text);
-  box-shadow: 0 24px 80px var(--kodeks-shadow);
-}
-
-.kodeks-panel {
-  border: 1px solid var(--kodeks-border-subtle);
-  border-radius: 1rem;
-  background: var(--kodeks-surface);
-  box-shadow: 0 8px 28px rgb(15 23 42 / 7%);
-}
-
+/* Champ simple (listes de choix des formulaires de livre) */
 .kodeks-field {
   width: 100%;
   min-height: 2.75rem;
@@ -72,288 +92,25 @@ body {
   background: var(--kodeks-surface);
   color: var(--kodeks-text);
   padding: 0.625rem 0.75rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease,
-    background-color 160ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .kodeks-field:hover {
-  border-color: color-mix(in srgb, var(--kodeks-primary) 45%, var(--kodeks-border));
+  border-color: color-mix(in srgb, var(--k-ink) 45%, var(--k-rule));
 }
 
 .kodeks-field:focus {
   border-color: var(--kodeks-focus);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--kodeks-focus) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-ink) 14%, transparent);
   outline: none;
-}
-
-.kodeks-section-title {
-  color: var(--kodeks-text);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.kodeks-summary {
-  border: 1px solid
-    color-mix(in srgb, var(--kodeks-primary) 34%, var(--kodeks-border-subtle));
-  background: color-mix(
-    in srgb,
-    var(--kodeks-primary) 9%,
-    var(--kodeks-surface)
-  );
-}
-
-.kodeks-summary-title {
-  color: var(--kodeks-text);
-}
-
-.kodeks-summary-text {
-  color: var(--kodeks-text-secondary);
-}
-
-.kodeks-summary-action {
-  color: var(--kodeks-primary);
-}
-
-.kodeks-summary-action:hover {
-  color: color-mix(in srgb, var(--kodeks-primary) 78%, var(--kodeks-text));
-}
-
-.kodeks-library-badge {
-  border: 1px solid
-    color-mix(in srgb, var(--library-accent) 38%, var(--kodeks-border));
-  background: color-mix(
-    in srgb,
-    var(--library-accent) 9%,
-    var(--kodeks-surface-raised)
-  );
-  color: var(--kodeks-text);
-}
-
-.kodeks-library-badge-icon {
-  background: color-mix(in srgb, var(--library-accent) 15%, transparent);
-  color: var(--library-accent);
-}
-
-.kodeks-library-badge-accent {
-  background: var(--library-accent);
-}
-
-.kodeks-library-badge-remove {
-  background: color-mix(in srgb, var(--kodeks-text) 8%, transparent);
-  color: var(--kodeks-text-secondary);
-}
-
-:where(.fixed.inset-0.bg-black, .fixed.inset-0.bg-black\/50) {
-  background-color: var(--kodeks-overlay) !important;
-}
-
-/*
- * Pont de compatibilité pour les composants existants. Les couleurs restent
- * centralisées ici pendant que les écrans utilisent encore les utilitaires
- * Tailwind historiques.
- */
-html[data-theme="dark"] .bg-slate-50 {
-  background-color: var(--kodeks-page) !important;
-}
-
-html[data-theme="dark"] .bg-white {
-  background-color: var(--kodeks-surface) !important;
-}
-
-html[data-theme="dark"] .bg-white\/95 {
-  background-color: color-mix(in srgb, var(--kodeks-surface-raised) 95%, transparent) !important;
-}
-
-html[data-theme="dark"] .kodeks-logo {
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-html[data-theme="dark"] [role="dialog"].bg-white {
-  background-color: var(--kodeks-surface-raised) !important;
-}
-
-html[data-theme="dark"] :where(.bg-gray-50, .bg-gray-100, .bg-slate-100) {
-  background-color: var(--kodeks-surface-muted) !important;
-}
-
-html[data-theme="dark"] :where(.bg-gray-200, .bg-gray-300) {
-  background-color: var(--kodeks-surface-hover) !important;
-}
-
-html[data-theme="dark"] :where(.text-gray-900, .text-gray-800) {
-  color: var(--kodeks-text) !important;
-}
-
-html[data-theme="dark"] .text-slate-950 {
-  color: var(--kodeks-text) !important;
-}
-
-html[data-theme="dark"] :where(.text-gray-700, .text-gray-600) {
-  color: var(--kodeks-text-secondary) !important;
-}
-
-html[data-theme="dark"] :where(.text-gray-500, .text-gray-400) {
-  color: var(--kodeks-text-muted) !important;
-}
-
-html[data-theme="dark"] :where(.border:not(.k-ui), .border-gray-100, .border-gray-200, .border-gray-300, .divide-gray-200) {
-  border-color: var(--kodeks-border) !important;
-}
-
-html[data-theme="dark"] :where(.bg-blue-50, .bg-blue-100) {
-  background-color: rgb(30 64 175 / 24%) !important;
-}
-
-html[data-theme="dark"] :where(.border-blue-100, .border-blue-200, .border-blue-300) {
-  border-color: rgb(96 165 250 / 48%) !important;
-}
-
-html[data-theme="dark"] :where(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900) {
-  color: #93c5fd !important;
-}
-
-html[data-theme="dark"] :where(.bg-red-50, .bg-red-100) {
-  background-color: rgb(127 29 29 / 30%) !important;
-}
-
-html[data-theme="dark"] :where(.border-red-100, .border-red-200, .border-red-300) {
-  border-color: rgb(248 113 113 / 45%) !important;
-}
-
-html[data-theme="dark"] :where(.text-red-600, .text-red-700, .text-red-800, .text-red-900) {
-  color: #fca5a5 !important;
-}
-
-html[data-theme="dark"] :where(.bg-green-50, .bg-green-100) {
-  background-color: rgb(6 78 59 / 34%) !important;
-}
-
-html[data-theme="dark"] :where(.border-green-100, .border-green-200, .border-green-300) {
-  border-color: rgb(52 211 153 / 42%) !important;
-}
-
-html[data-theme="dark"] :where(.text-green-600, .text-green-700, .text-green-800, .text-green-900) {
-  color: #6ee7b7 !important;
-}
-
-html[data-theme="dark"] :where(.bg-yellow-50, .bg-yellow-100, .bg-amber-50, .bg-amber-100, .bg-orange-50, .bg-orange-100) {
-  background-color: rgb(120 53 15 / 34%) !important;
-}
-
-html[data-theme="dark"] :where(.border-yellow-200, .border-amber-200, .border-orange-200) {
-  border-color: rgb(251 191 36 / 46%) !important;
-}
-
-html[data-theme="dark"] :where(.text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-600, .text-orange-700, .text-orange-800, .text-orange-900) {
-  color: #fcd34d !important;
-}
-
-html[data-theme="dark"] :where(.bg-purple-50, .bg-purple-100) {
-  background-color: rgb(88 28 135 / 32%) !important;
-}
-
-html[data-theme="dark"] :where(.text-purple-600, .text-purple-700, .text-purple-800, .text-purple-900) {
-  color: #d8b4fe !important;
-}
-
-html[data-theme="dark"] :where(.bg-indigo-50, .bg-indigo-100) {
-  background-color: rgb(49 46 129 / 34%) !important;
-}
-
-html[data-theme="dark"] :where(.text-indigo-600, .text-indigo-700, .text-indigo-800, .text-indigo-900) {
-  color: #a5b4fc !important;
-}
-
-html[data-theme="dark"] :where(.text-pink-600, .text-pink-700, .text-pink-800, .text-pink-900) {
-  color: #f9a8d4 !important;
-}
-
-html[data-theme="dark"] :where(input:not([type="checkbox"]):not([type="radio"]):not(.k-ui), textarea:not(.k-ui), select:not(.k-ui)) {
-  background-color: var(--kodeks-surface-muted);
-  border-color: var(--kodeks-border);
-  color: var(--kodeks-text);
-}
-
-html[data-theme="dark"] :where(input:not(.k-ui), textarea:not(.k-ui))::placeholder {
-  color: var(--kodeks-text-muted);
-  opacity: 1;
-}
-
-html[data-theme="dark"] :where(input:not(.k-ui), textarea:not(.k-ui), select:not(.k-ui)):disabled {
-  background-color: #111827;
-  color: #718096;
 }
 
 html[data-theme="dark"] input:-webkit-autofill,
 html[data-theme="dark"] input:-webkit-autofill:hover,
 html[data-theme="dark"] input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--kodeks-text);
-  box-shadow: 0 0 0 1000px var(--kodeks-surface-muted) inset;
-  caret-color: var(--kodeks-text);
-}
-
-html[data-theme="dark"] :where(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
-  --tw-shadow-color: var(--kodeks-shadow);
-}
-
-html[data-theme="dark"] :where(.hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, .hover\:bg-gray-200:hover) {
-  background-color: var(--kodeks-surface-hover) !important;
-}
-
-html[data-theme="dark"] .bg-white\/95 {
-  background-color: rgb(17 24 39 / 95%) !important;
-}
-
-html[data-theme="dark"] .from-white {
-  --tw-gradient-from: var(--kodeks-surface) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(17 24 39 / 0%) var(--tw-gradient-to-position) !important;
-}
-
-html[data-theme="dark"] .to-gray-50 {
-  --tw-gradient-to: var(--kodeks-page) var(--tw-gradient-to-position) !important;
-}
-
-/*
- * Socle d'interaction commun (ancienne interface). Les composants de la
- * refonte portent la classe `k-ui` et gèrent eux-mêmes leurs états.
- *
- * Les composants peuvent conserver leurs couleurs de survol propres, tandis
- * que ces règles garantissent qu'un contrôle cliquable réagit toujours à la
- * souris et reste clairement repérable au clavier. `:where()` garde une
- * spécificité nulle afin de ne pas lutter contre les variantes Tailwind.
- */
-:where(button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href]) {
-  cursor: pointer;
-}
-
-:where(button, [role="button"], a[href], input, select, textarea):focus-visible {
-  outline: 3px solid rgb(59 130 246 / 45%);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :where(button:not(:disabled):not(.k-ui), [role="button"]:not([aria-disabled="true"])):hover {
-    filter: brightness(0.96);
-    box-shadow: 0 4px 12px rgb(15 23 42 / 14%);
-    transform: translateY(-1px);
-  }
-
-  :where(button:not(:disabled):not(.k-ui), [role="button"]:not([aria-disabled="true"])):active {
-    filter: brightness(0.92);
-    transform: translateY(0) scale(0.98);
-  }
-
-  :where(a[href]):hover {
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
-  }
-
-  :where(label:has(input[type="checkbox"]:not(:disabled)), label:has(input[type="radio"]:not(:disabled))):hover {
-    color: rgb(29 78 216);
-  }
+  -webkit-text-fill-color: var(--k-ink);
+  box-shadow: 0 0 0 1000px var(--k-raised) inset;
+  caret-color: var(--k-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -362,36 +119,40 @@ html[data-theme="dark"] .to-gray-50 {
   }
 }
 
-/* Animation pour les livres scannés */
-@keyframes fadeIn {
+/* Notification : arrivée par le haut, durée restante */
+@keyframes k-toast-in {
   from {
     opacity: 0;
-    transform: scale(0.9);
+    transform: translateY(-8px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0);
   }
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out;
+.k-toast {
+  animation: k-toast-in 0.22s ease-out;
 }
 
-/* Animation pour les toasts */
-@keyframes slideIn {
-  from {
+@keyframes k-toast-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.k-toast-timer {
+  transform-origin: left;
+  animation: k-toast-timer linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-toast {
+    animation: none;
+  }
+  .k-toast-timer {
+    animation: none;
     opacity: 0;
-    transform: translateX(100%);
   }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.animate-slideIn {
-  animation: slideIn 0.3s ease-out;
 }
 
 /* Animation spinner */
@@ -498,12 +259,6 @@ html[data-theme="dark"] .to-gray-50 {
     width: 100%;
     opacity: 0.5;
   }
-}
-
-/* Une barre d'action (sélection, lot, fiche) prend le bas de l'écran :
-   les boutons flottants s'effacent pour ne pas la recouvrir. */
-html:has(.k-action-bar) .k-float-dock {
-  display: none;
 }
 
 /* Une barre d'action (sélection, lot, fiche) prend le bas de l'écran :
