@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-12-02 (quaterdecies) - URGENT : le scanner ne s'ouvrait pas
+
+Retour de l'utilisateur (prioritaire, publication directe demandée) : après
+« Scanner » puis « Ajouter un livre » / « Ajouter plusieurs livres », la
+caméra ne se lançait pas, on restait sur l'écran de la bibliothèque.
+
+- Cause : dans `App.tsx`, le scanner était une branche de l'écran
+  principal placée après la collection, la liste d'envies et la fiche :
+  depuis ces écrans (dont l'onglet Scanner sur la Collection), `scanning`
+  passait à vrai mais l'écran restait celui de la collection.
+- Correction : le scanner est testé en premier dans `<main>` (devant tous
+  les écrans) ; page remontée en haut à l'ouverture ; changer d'écran
+  (onglet, Retour, lien) ferme le scanner.
+- Vérifié : 110 tests, typecheck, lint, build, 8 parcours ; aperçu : scanner
+  ouvert depuis l'accueil (caméra bloquée dans le navigateur de test).
+  Ouverture depuis la Collection : à confirmer sur téléphone (compte réel).
+
+---
+
 ## 2026-12-02 (terdecies) - Nouveau logo partout, bouton clair/sombre visible
 
 Demandes de l'utilisateur : le nouveau logo partout (icônes, chargement,

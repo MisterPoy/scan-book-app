@@ -1149,10 +1149,17 @@ function App() {
   };
 
   // Handler pour sélection du mode de scan
+  // Changer d'écran (onglet, Retour, lien) ferme le scanner : il ne reste
+  // pas affiché par-dessus la page demandée.
+  useEffect(() => {
+    setScanning(false);
+  }, [location.pathname]);
+
   const handleScanModeSelect = (mode: ScanMode) => {
     setScanMode(mode);
     setScanning(true);
     setShowScanModeModal(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   // Handlers pour le mode multi-scan
@@ -2186,7 +2193,29 @@ function App() {
 
       {/* Contenu principal : accueil, recherche, fiche */}
       <main id="contenu" className={`mx-auto max-w-6xl px-4 sm:px-6 ${user && !book ? "pb-28 md:pb-16" : "pb-16"}`}>
-        {location.pathname === "/envies" ? (
+        {/* Le scanner passe devant tous les écrans (accueil, collection, fiche,
+            envies) : avant, il ne s'affichait que depuis l'accueil. */}
+        {scanning ? (
+          <div className="mx-auto max-w-2xl pt-6">
+            <Suspense
+              fallback={
+                <p className="py-16 text-center font-ui text-sm text-ink-3" role="status">
+                  Ouverture de la caméra…
+                </p>
+              }
+            >
+              <ISBNScanner
+                mode={scanMode === "batch" ? "batch" : "single"}
+                onDetected={
+                  scanMode === "single" ? handleDetected : scanMode === "check" ? handleCheckDetected : undefined
+                }
+                onBulkScanComplete={scanMode === "batch" ? handleBulkScanComplete : undefined}
+                onClose={() => setScanning(false)}
+                existingIsbns={existingIsbnsSet}
+              />
+            </Suspense>
+          </div>
+        ) : location.pathname === "/envies" ? (
           user ? (
             <WishlistPage
               books={wishlist}
@@ -2342,26 +2371,6 @@ function App() {
               ? "Aucun catalogue ne connaît cet ISBN. Vous pouvez chercher par titre ou ajouter le livre à la main."
               : bookLookupError}
           </EmptyState>
-        ) : scanning ? (
-          <div className="mx-auto max-w-2xl pt-6">
-            <Suspense
-              fallback={
-                <p className="py-16 text-center font-ui text-sm text-ink-3" role="status">
-                  Ouverture de la caméra…
-                </p>
-              }
-            >
-              <ISBNScanner
-                mode={scanMode === "batch" ? "batch" : "single"}
-                onDetected={
-                  scanMode === "single" ? handleDetected : scanMode === "check" ? handleCheckDetected : undefined
-                }
-                onBulkScanComplete={scanMode === "batch" ? handleBulkScanComplete : undefined}
-                onClose={() => setScanning(false)}
-                existingIsbns={existingIsbnsSet}
-              />
-            </Suspense>
-          </div>
         ) : showSearchResults ? (
           <div className="mx-auto max-w-2xl pt-5">
             <SearchBox
