@@ -4,6 +4,27 @@
 
 ---
 
+## 2026-12-02 (bis) - Étape 6 : ajout à la main, modification et bibliothèques refaits
+
+- `features/books/BookFormDialog.tsx` + `utils/bookForm.ts` (+ tests) :
+  formulaire commun à l'ajout à la main et à la modification (titre
+  obligatoire, auteurs, **série et tome**, éditeur, année, pages, statut,
+  format, genre, bibliothèques, résumé, tags, note, couverture) ; erreurs à
+  côté du champ, focus et défilement, espaces retirés. L'ajout à la main
+  ajoute directement à la collection ; un visiteur se connecte d'abord, sa
+  saisie est gardée.
+- `features/libraries/LibrariesDialog.tsx` remplace `LibraryManager` :
+  liste avec nombre de livres, créer / modifier (nom unique, description,
+  couleur accordée à l'identité, icône, aperçu), supprimer avec confirmation.
+- Supprimés : `EditBookModal`, `LibraryManager`. Commit `8600334` envoyé
+  (une construction de l'adresse de test).
+- Vérifié : 107 tests, lint, build, 8 parcours ; atelier en vue mobile.
+- `OPENAI_API_KEY` : l'utilisateur coche Preview sur Vercel (code par
+  e-mail) pour la photo d'étagère sur l'adresse de test (admin seulement) ;
+  effective à la prochaine construction.
+
+---
+
 ## 2026-12-02 - Réflexion migration VPS, version 2 (aucune modification)
 
 - Réflexion seulement : aucun code, aucune action sur un serveur ni sur le DNS,
