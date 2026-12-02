@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import BookCover from "../../components/BookCover";
 import BookShelf from "../../components/brand/BookShelf";
+import PageBackdrop from "../../illustrations/PageBackdrop";
+import { Illustration, SceneEmptyCollection, SceneNoSeries } from "../../illustrations/scenes";
 import type { ReadingStatus } from "../../components/BookMetadata";
 import Button from "../../components/ui/Button";
 import { EmptyState, Kicker, SeriesLabel, StatusTag } from "../../components/ui/Display";
@@ -110,7 +112,14 @@ function SeriesView({
   const loose = books.length - groups.reduce((total, group) => total + group.books.length, 0);
   if (!groups.length) {
     return (
-      <EmptyState title="Aucune série repérée">
+      <EmptyState
+        title="Aucune série repérée"
+        illustration={
+          <Illustration>
+            <SceneNoSeries />
+          </Illustration>
+        }
+      >
         Kodeks reconnaît une série grâce à la fiche du catalogue, ou à un titre numéroté comme « Naruto, tome 3 » ou «
         True Beauty. 16 » (au moins deux tomes). Vous pouvez aussi indiquer la série et le tome en modifiant la fiche
         d'un livre.
@@ -272,6 +281,11 @@ export default function CollectionPage(props: CollectionPageProps) {
     return (
       <div className="mx-auto max-w-2xl pt-8">
         <EmptyState
+          illustration={
+            <Illustration>
+              <SceneEmptyCollection />
+            </Illustration>
+          }
           title="Votre collection est vide"
           action={
             <div className="grid justify-items-center gap-1">
@@ -292,6 +306,7 @@ export default function CollectionPage(props: CollectionPageProps) {
 
   return (
     <div className="mx-auto max-w-6xl pt-5">
+      <PageBackdrop motif={view === "series" ? "tower" : "ladder"} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Kicker>

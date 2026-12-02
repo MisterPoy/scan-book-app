@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — maquette : fonds graphiques</title>
+<style>
+  @font-face { font-family: "Gloock"; font-weight: 400; font-display: swap; src: url(@@FONT:gloock@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(@@FONT:literata@@) format("woff2"); }
+  @font-face { font-family: "Albert Sans"; font-weight: 400 700; font-display: swap; src: url(@@FONT:albert-sans@@) format("woff2"); }
+  :root { --serif: "Gloock", Georgia, serif; --text: "Literata", Georgia, serif; --sans: "Albert Sans", system-ui, sans-serif; }
+  [data-theme="light"] {
+    color-scheme: light;
+    --paper: #f3f0e8; --surface: #fbfaf6; --raised: #fff; --ink: #121110; --ink-2: #4a4640; --ink-3: #69645b; --rule: #dcd6ca; --accent: #c2331a;
+    --shadow-m: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .06 0 0 0 0 .05 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* Teintes des grandes formes : couleurs des couvertures, fondues dans le papier */
+    --bg-a: #1f3a33; --bg-b: #1e2b45; --bg-c: #8a6420; --bg-d: #5a2330; --bg-e: #d2c7b1;
+    --bg-alpha: .075; --bg-alpha-soft: .05;
+    --il-dark: #1f1d1a; --il-cream: #e6dfcf; --il-sand: #d2c7b1; --il-green: #1f3a33; --il-navy: #1e2b45; --il-ochre: #8a6420; --il-wine: #5a2330; --il-board: #121110;
+    --scene-alpha: .085;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f0f0e; --surface: #171715; --raised: #1f1e1c; --ink: #eeeae2; --ink-2: #bdb7ac; --ink-3: #959086; --rule: #2e2c28; --accent: #ff6a47;
+    --shadow-m: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --bg-a: #4f8a7a; --bg-b: #5a76b0; --bg-c: #c4953f; --bg-d: #a8536a; --bg-e: #d9d1bf;
+    --bg-alpha: .07; --bg-alpha-soft: .045;
+    --il-dark: #3b3833; --il-cream: #d9d1bf; --il-sand: #b3a990; --il-green: #2f5248; --il-navy: #2f4166; --il-ochre: #a57a2c; --il-wine: #7a3343; --il-board: #eeeae2;
+    --scene-alpha: .075;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); background-image: var(--grain); color: var(--ink); font: 400 15px/1.6 var(--text); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px 100px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--ink); position: sticky; top: 0; z-index: 9; background: var(--paper); }
+  .doc-brand { display: flex; align-items: center; gap: 10px; font: 400 24px/1 var(--serif); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--sans); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .label { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .intro { padding: 44px 0 20px; max-width: 74ch; }
+  .intro h1 { font: 400 clamp(38px, 7vw, 70px)/.95 var(--serif); letter-spacing: -.03em; margin: 10px 0 14px; }
+  .intro p { color: var(--ink-2); font-size: 17px; margin: 0 0 10px; }
+  section { padding-top: 50px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 4px 16px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
+  .sec-no { font: italic 400 40px/1 var(--text); color: var(--accent); grid-row: span 2; }
+  .sec-head h2 { font: 400 32px/1.05 var(--serif); letter-spacing: -.02em; margin: 0; }
+  .sec-head p { margin: 0; color: var(--ink-2); max-width: 75ch; }
+  .row { display: grid; gap: 26px; align-items: start; }
+  @media (min-width: 1100px) { .row { grid-template-columns: 340px 1fr; } }
+  figure { margin: 0; }
+  figcaption { margin-top: 10px; text-align: center; font: 600 11px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+
+  /* Écrans */
+  .screen-frame { position: relative; overflow: hidden; background: var(--paper); background-image: var(--grain); border: 1px solid var(--rule); box-shadow: var(--shadow-m); isolation: isolate; }
+  .phone { border-radius: 34px; width: 340px; max-width: 100%; height: 700px; margin: 0 auto; }
+  .desk { border-radius: 14px; height: 520px; }
+  .decor { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .decor svg { position: absolute; }
+  .content { position: relative; }
+  .status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font: 600 12px var(--sans); }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px 10px; border-bottom: 1px solid var(--rule); font: 400 21px/1 var(--serif); background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(6px); }
+  .bar span { display: flex; align-items: center; gap: 8px; }
+  .bar nav { display: flex; gap: 18px; font: 600 13px var(--sans); color: var(--ink-2); }
+  .body { padding: 18px 18px; }
+  .desk .body { padding: 26px 24px; max-width: 600px; margin: 0 auto; }
+  .desk .grid { grid-template-columns: repeat(5, 1fr); }
+  .kicker { font: 600 10.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .h1 { font: 400 36px/1.02 var(--serif); letter-spacing: -.02em; margin: 8px 0 10px; }
+  .desk .h1 { font-size: 48px; }
+  .search { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--raised); color: var(--ink-3); font: 400 14px var(--text); margin: 14px 0 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 600 14px var(--sans); }
+  .card { margin-top: 18px; display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-m); }
+  .cov { aspect-ratio: 2/3; border-radius: 2px 4px 4px 2px; }
+  .card b { display: block; font: 400 19px/1.1 var(--serif); }
+  .card small { font: 400 13px var(--text); color: var(--ink-2); }
+  .strip { display: flex; gap: 10px; margin-top: 16px; }
+  .strip .cov { width: 64px; flex: none; }
+  .row-t { display: flex; justify-content: space-between; margin-top: 20px; font: 600 13px var(--sans); }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 16px; }
+  .stats { display: flex; gap: 22px; padding: 10px 0; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+  .stats b { font: 500 24px/1 var(--text); display: block; }
+  .stats span { font: 400 11px var(--sans); color: var(--ink-2); }
+
+  .motifs { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .motif-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); padding: 14px; display: grid; gap: 8px; justify-items: center; }
+  .motif-card svg { width: 100%; max-width: 240px; height: auto; }
+  .motif-card span { font: 600 12px var(--sans); color: var(--ink-2); }
+  .pages { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); justify-items: center; }
+  .phone.small { width: 300px; height: 620px; }
+  .phone.small .h1 { font-size: 30px; }
+  .desks { display: grid; gap: 26px; }
+  .desk.wide { height: 560px; max-width: 1000px; margin: 0 auto; }
+  .notes { margin-top: 26px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+  .notes h3 { font: 400 22px/1.1 var(--serif); margin: 0 0 8px; }
+  .notes ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+  .notes li { margin: 5px 0; }
+  .notes b { color: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="21" style="fill:var(--ink)"/>
+    <svg x="12" y="11.6" width="76" height="76" viewBox="0 0 440 440"><g style="fill:var(--paper)">
+      <rect x="58" y="92" width="72" height="266" rx="12"/><rect x="150" y="44" width="82" height="314" rx="12"/>
+      <rect x="289" y="82" width="72" height="266" rx="12" transform="rotate(-14 325 215)"/><rect x="18" y="372" width="404" height="28" rx="14"/></g></svg>
+    <path d="M77.5 0h8.5v20l-4.25-4L77.5 20z" style="fill:var(--accent)"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="doc-brand"><svg width="34" height="34"><use href="#logo"/></svg>Kodeks</div>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true">Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+
+  <div class="intro">
+    <span class="label">Maquette · fonds graphiques · 02/12/2026</span>
+    <h1>Un décor de fond, présent mais discret</h1>
+    <p>Cinq façons d'habiller le fond de toute l'application avec de <b>grandes formes en aplats découpés, très estompées</b>, dans la langue des illustrations et de l'étagère. Chaque décor est <b>unique et fixe</b> : rien n'est répété, donc aucune jointure possible.</p>
+    <p>Les formes restent derrière le contenu (cartes et champs gardent leur fond plein), à 5 à 8 % d'intensité. Le bouton en haut à droite passe tout en sombre.</p>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">0</span><h2>Les motifs du fond</h2><p>Neuf motifs, réservés au fond : même style que les illustrations des pages vides, mais aucun n'est repris. Montrés ici en couleurs pleines pour juger le dessin ; dans l'app, ils sont très estompés.</p></div>
+    <div class="motifs" id="motifs"></div>
+  </section>
+  <section>
+    <div class="sec-head"><span class="sec-no">1</span><h2>Toutes les pages, sur téléphone</h2><p>La proposition complète, pensée d'abord pour le téléphone : chaque page a son motif, posé en bas ou dans un coin, loin du contenu principal. Certains sont plus discrets que d'autres (la fiche d'un livre surtout, pour laisser la couverture respirer).</p></div>
+    <div class="pages" id="pages"></div>
+  </section>
+  <section>
+    <div class="sec-head"><span class="sec-no">2</span><h2>Sur ordinateur</h2><p>Le même esprit, adapté : le contenu reste au centre, les motifs occupent les grandes marges vides de chaque côté et ne passent jamais derrière le texte.</p></div>
+    <div class="desks">
+      <figure><div class="screen-frame desk wide" id="desk-home"></div><figcaption>Accueil</figcaption></figure>
+      <figure><div class="screen-frame desk wide" id="desk-collection"></div><figcaption>Collection</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <div class="sec-head"><span class="sec-no">·</span><h2>Pistes explorées avant</h2><p>Gardées pour comparaison.</p></div>
+  </section>
+  <section id="s-a"></section>
+  <section id="s-b"></section>
+  <section id="s-c"></section>
+  <section id="s-d"></section>
+  <section id="s-e"></section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">·</span><h2>À décider</h2><p>Rien n'est encore dans l'application.</p></div>
+    <div class="notes">
+      <h3>Vos choix</h3>
+      <ul>
+        <li><b>La proposition complète</b> (1 et 2) vous convient-elle, ou préférez-vous une piste A à E ?</li>
+        <li><b>Les motifs</b> : lesquels garder, lesquels changer de page ? <b>Intensité</b> : comme montré, plus présent, plus discret ?</li>
+        <li><b>Où</b> : partout, ou seulement accueil, collection et écrans vides (les fiches de livre restant nues) ?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Toutes les formes sont des aplats découpés, sans contour, teintés par les
+  // variables --bg-* et fondus par --bg-alpha (plus faible en sombre).
+  const F = (fill, soft) => `fill="var(${fill})" fill-opacity="var(${soft ? "--bg-alpha-soft" : "--bg-alpha"})"`;
+
+  // A — Étagère fantôme : de grands dos de livres posés en bas de l'écran.
+  function decorShelf(width, height) {
+    let seed = 11;
+    const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const tones = ["--bg-a", "--bg-b", "--bg-c", "--bg-d", "--bg-e"];
+    const base = height - 22;
+    let x = -6, out = "";
+    while (x < width + 10) {
+      const w = 22 + Math.round(rand() * 26);
+      const h = Math.min(150, height * (0.1 + rand() * 0.09));
+      const tone = tones[Math.floor(rand() * tones.length)];
+      const lean = rand() > 0.88;
+      const band = (y) => `<rect x="${x + 4}" y="${y}" width="${w - 8}" height="3" ${F("--bg-e", true)}/>`;
+      const book = `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="4" ${F(tone)}/>${band(base - h + 12)}${band(base - h + 19)}${band(base - 18)}`;
+      out += lean ? `<g transform="rotate(-9 ${x} ${base})">${book}</g>` : book;
+      x += w + (lean ? 18 : 3);
+    }
+    out += `<rect x="0" y="${base}" width="${width}" height="7" ${F("--bg-b")}/>`;
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="left:0;bottom:0" aria-hidden="true">${out}</svg>`;
+  }
+
+  // B — Deux natures mortes géantes, à moitié hors cadre : un livre ouvert en
+  // haut à droite, une pile de livres et une plante en bas à gauche.
+  function decorCorners(width, height) {
+    const s = Math.min(width, 700) / 340;
+    const open = `<g transform="translate(${width - 190 * s} ${-40 * s}) scale(${1.25 * s}) rotate(14 120 100)">
+      <path d="M120 70c-26-12-62-14-94-6v86c32-8 68-6 94 6 26-12 62-14 94-6V64c-32-8-68-6-94 6z" ${F("--bg-d")}/>
+      <path d="M120 74c-22-10-52-12-80-6v74c28-6 58-4 80 6z" ${F("--bg-e")}/>
+      <path d="M120 74c22-10 52-12 80-6v74c-28-6-58-4-80 6z" ${F("--bg-e", true)}/></g>`;
+    const stack = `<g transform="translate(${-60 * s} ${height - 190 * s}) scale(${1.3 * s})">
+      <rect x="20" y="118" width="170" height="26" rx="5" ${F("--bg-b")}/>
+      <rect x="34" y="92" width="146" height="26" rx="5" ${F("--bg-a")}/>
+      <rect x="26" y="70" width="154" height="22" rx="5" ${F("--bg-c")}/>
+      <path d="M206 144h44l-6 -40h-32z" ${F("--bg-c")}/>
+      <ellipse cx="216" cy="74" rx="11" ry="30" transform="rotate(-24 216 74)" ${F("--bg-a")}/>
+      <ellipse cx="240" cy="70" rx="11" ry="30" transform="rotate(20 240 70)" ${F("--bg-a")}/>
+      <ellipse cx="228" cy="60" rx="10" ry="32" ${F("--bg-a")}/></g>`;
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="left:0;top:0" aria-hidden="true">${open}${stack}</svg>`;
+  }
+
+  // C — Page de garde : une grande bande d'aplats derrière le haut de page,
+  // comme les papiers marbrés d'une reliure, coupée par une courbe douce.
+  function decorEndpaper(width, height) {
+    const h = Math.min(height * 0.42, 300);
+    const curve = `M0 0H${width}V${h * 0.78}C${width * 0.7} ${h * 1.05} ${width * 0.32} ${h * 0.55} 0 ${h * 0.86}Z`;
+    let shapes = "";
+    let seed = 5;
+    const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const tones = ["--bg-a", "--bg-b", "--bg-c", "--bg-d"];
+    for (let i = 0; i < 5; i += 1) {
+      const cx = rand() * width, cy = rand() * h * 0.9, rx = 120 + rand() * 140, ry = 50 + rand() * 50;
+      shapes += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${-30 + rand() * 60} ${cx} ${cy})" ${F(tones[i % 4])}/>`;
+    }
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="left:0;top:0" aria-hidden="true">
+      <defs><clipPath id="clip-${width}"><path d="${curve}"/></clipPath></defs>
+      <g clip-path="url(#clip-${width})"><path d="${curve}" ${F("--bg-e", true)}/>${shapes}</g></svg>`;
+  }
+
+
+  // Scènes de la planche d'illustrations, réutilisées en très grand et estompées.
+  const IL = (v) => `fill="var(${v})"`;
+  const spineIl = (x, w, h, fill, base = 128) =>
+    `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="2.5" ${IL(fill)}/><rect x="${x + 3}" y="${base - h + 8}" width="${w - 6}" height="2.2" fill="rgb(255 255 255 / 55%)"/><rect x="${x + 3}" y="${base - h + 13}" width="${w - 6}" height="2.2" fill="rgb(255 255 255 / 55%)"/>`;
+  const lyingIl = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" ${IL(fill)}/>`;
+  const plantIl = (x) =>
+    `<ellipse cx="${x + 5}" cy="96" rx="5" ry="14" transform="rotate(-28 ${x + 5} 96)" ${IL("--il-green")}/><ellipse cx="${x + 17}" cy="94" rx="5" ry="14" transform="rotate(24 ${x + 17} 94)" ${IL("--il-green")}/><ellipse cx="${x + 11}" cy="88" rx="4.5" ry="14" ${IL("--il-green")}/><path d="M${x} 108h22l-3 20h-16z" ${IL("--il-ochre")}/><rect x="${x - 2}" y="104" width="26" height="6" rx="2" ${IL("--il-ochre")}/>`;
+  const boardIl = (x = 20, w = 200, y = 128) => `<rect x="${x}" y="${y}" width="${w}" height="5" rx="2.5" ${IL("--il-board")}/>`;
+  const SCENE = {
+    shelf: `${spineIl(28, 18, 58, "--il-green")}${spineIl(48, 22, 70, "--il-wine")}${spineIl(72, 16, 52, "--il-cream")}<g transform="rotate(12 96 128)">${spineIl(96, 18, 62, "--il-navy")}</g><path d="M126 128V92h7v29h17v7z" ${IL("--il-dark")}/>${plantIl(176)}${boardIl()}`,
+    pile: `${lyingIl(64, 116, 94, 12, "--il-wine")}${lyingIl(70, 104, 82, 12, "--il-green")}${lyingIl(66, 93, 88, 11, "--il-cream")}<rect x="172" y="102" width="24" height="26" rx="4" ${IL("--il-sand")}/><path d="M196 108h3.5a7 7 0 0 1 0 14H196" fill="none" stroke="var(--il-sand)" stroke-width="4.5"/>${boardIl()}`,
+    open: `<path d="M54 72v56c24-7 48-6 66 4 18-10 42-11 66-4V72z" ${IL("--il-wine")}/><path d="M120 70c-17-9-41-10-62-5v58c21-5 45-4 62 5z" ${IL("--il-cream")}/><path d="M120 70c17-9 41-10 62-5v58c-21-5-45-4-62 5z" ${IL("--il-sand")}/>`,
+    lamp: `${lyingIl(64, 114, 88, 14, "--il-green")}${lyingIl(72, 103, 70, 11, "--il-cream")}<ellipse cx="186" cy="125" rx="17" ry="4.5" ${IL("--il-dark")}/><path d="M186 124V74l-30-20" fill="none" stroke="var(--il-dark)" stroke-width="4.5" stroke-linecap="round"/><g transform="translate(156 54) rotate(38)"><path d="M-6 -2h12l11 24h-34z" ${IL("--il-wine")}/></g>${boardIl()}`,
+  };
+  // Place une scène (repère 240 × 150) : x, y = coin haut gauche, w = largeur affichée.
+  const place = (name, x, y, w, flip = false) =>
+    `<g style="opacity: var(--scene-alpha)" transform="translate(${x} ${y}) scale(${(flip ? -1 : 1) * w / 240} ${w / 240})${flip ? " translate(-240 0)" : ""}"><g transform="translate(0 -26)">${SCENE[name]}</g></g>`;
+
+  // D — Les illustrations en grand : une scène par écran, très grande, estompée,
+  // en partie hors cadre (accueil : l'étagère ; collection : la pile et la tasse).
+  function decorScenes(width, height) {
+    const phone = width < 500;
+    const art = phone
+      ? motif("armchair", -30, height - 360, 440)
+      : motif("ladder", width - 330, height - 360, 460) + motif("tower", -90, -40, 360);
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="left:0;top:0" aria-hidden="true">${art}</svg>`;
+  }
+
+  // E — Marges habillées : sur ordinateur, les grandes marges vides de chaque côté
+  // du contenu accueillent des scènes ; sur téléphone, une seule scène discrète en bas.
+  function decorMargins(width, height) {
+    const phone = width < 500;
+    const art = phone
+      ? motif("tent", 30, height - 230, 290)
+      : motif("tower", -40, height - 300, 260) + motif("window", width - 230, 40, 260);
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="left:0;top:0" aria-hidden="true">${art}</svg>`;
+  }
+
+
+  // Motifs de fond (différents des illustrations des pages vides).
+  const M = (v) => `fill="var(${v})"`;
+  const band = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="2.2" fill="rgb(255 255 255 / 50%)"/>`;
+  const book = (x, base, w, h, tone) => `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="2.5" ${M(tone)}/>${band(x + 3, base - h + 7, w - 6)}${band(x + 3, base - h + 12, w - 6)}`;
+  const MOTIF = {
+    // Échelle de bibliothèque appuyée contre une étagère haute.
+    ladder: `
+      <rect x="10" y="62" width="200" height="5" rx="2" ${M("--il-board")}/><rect x="10" y="145" width="200" height="5" rx="2" ${M("--il-board")}/>
+      ${book(18, 62, 14, 40, "--il-navy")}${book(34, 62, 18, 48, "--il-wine")}${book(54, 62, 12, 36, "--il-cream")}${book(68, 62, 16, 44, "--il-green")}${book(86, 62, 14, 38, "--il-ochre")}${book(102, 62, 18, 50, "--il-navy")}
+      ${book(18, 145, 18, 52, "--il-green")}${book(38, 145, 14, 44, "--il-ochre")}${book(54, 145, 16, 56, "--il-wine")}${book(72, 145, 12, 40, "--il-cream")}${book(86, 145, 18, 50, "--il-navy")}
+      <g transform="rotate(16 170 150)"><rect x="150" y="6" width="5" height="146" rx="2" ${M("--il-ochre")}/><rect x="182" y="6" width="5" height="146" rx="2" ${M("--il-ochre")}/>
+      ${[24, 50, 76, 102, 128].map((y) => `<rect x="150" y="${y}" width="37" height="4" rx="2" ${M("--il-ochre")}/>`).join("")}</g>`,
+    // Fauteuil de lecture, plaid replié, petite table avec deux livres.
+    armchair: `
+      <rect x="40" y="40" width="108" height="78" rx="22" ${M("--il-wine")}/>
+      <rect x="44" y="92" width="100" height="34" rx="10" ${M("--il-wine")}/>
+      <rect x="26" y="70" width="30" height="62" rx="14" ${M("--il-wine")}/><rect x="132" y="70" width="30" height="62" rx="14" ${M("--il-wine")}/>
+      <rect x="40" y="132" width="7" height="18" rx="2" ${M("--il-dark")}/><rect x="141" y="132" width="7" height="18" rx="2" ${M("--il-dark")}/>
+      <path d="M78 46h40v58c-8 6-32 6-40 0z" ${M("--il-cream")}/><path d="M78 92c10 6 30 6 40 0v12c-10 6-30 6-40 0z" ${M("--il-sand")}/>
+      <rect x="180" y="94" width="46" height="6" rx="3" ${M("--il-ochre")}/><rect x="200" y="100" width="6" height="50" ${M("--il-ochre")}/><rect x="188" y="146" width="30" height="4" rx="2" ${M("--il-ochre")}/>
+      <rect x="184" y="84" width="38" height="10" rx="2" ${M("--il-navy")}/><rect x="188" y="76" width="32" height="8" rx="2" ${M("--il-cream")}/>`,
+    // Tour de livres couchés qui penche un peu plus à chaque étage.
+    tower: `${[
+      ["--il-navy", 60, 120, 12, 0], ["--il-ochre", 66, 108, 11, 2], ["--il-wine", 58, 112, 13, 4], ["--il-cream", 70, 100, 10, 7],
+      ["--il-green", 64, 108, 12, 10], ["--il-navy", 74, 96, 11, 14], ["--il-sand", 70, 100, 10, 18], ["--il-wine", 82, 88, 12, 23],
+    ].map(([tone, x, w, h, shift], i, all) => {
+      const y = 150 - all.slice(0, i + 1).reduce((sum, item) => sum + item[3], 0);
+      return `<rect x="${x + shift}" y="${y}" width="${w}" height="${h}" rx="2.5" ${M(tone)}/>`;
+    }).join("")}<rect x="30" y="150" width="190" height="4" rx="2" ${M("--il-board")}/>`,
+    // Livre ouvert posé à l'envers, comme une petite tente, et des lunettes.
+    tent: `
+      <path d="M40 146L112 70l72 76z" ${M("--il-green")}/><path d="M52 146L112 82l60 64z" ${M("--il-cream")}/><path d="M60 146L112 92l52 54z" ${M("--il-green")}/>
+      <circle cx="188" cy="136" r="11" fill="none" stroke="var(--il-dark)" stroke-width="4"/><circle cx="216" cy="136" r="11" fill="none" stroke="var(--il-dark)" stroke-width="4"/>
+      <path d="M199 134q3-4 6 0" fill="none" stroke="var(--il-dark)" stroke-width="4"/>
+      <rect x="20" y="148" width="210" height="4" rx="2" ${M("--il-board")}/>`,
+    // Fenêtre, rideau, livres posés sur le rebord.
+    window: `
+      <rect x="40" y="8" width="150" height="112" rx="4" ${M("--il-sand")}/>
+      <rect x="50" y="18" width="62" height="44" ${M("--il-cream")}/><rect x="118" y="18" width="62" height="44" ${M("--il-cream")}/>
+      <rect x="50" y="68" width="62" height="44" ${M("--il-cream")}/><rect x="118" y="68" width="62" height="44" ${M("--il-cream")}/>
+      <path d="M26 4h30c-4 40 4 86 14 120H26z" ${M("--il-green")}/>
+      <rect x="30" y="120" width="180" height="7" rx="2" ${M("--il-board")}/>
+      ${book(100, 120, 14, 40, "--il-wine")}${book(116, 120, 12, 34, "--il-navy")}<g transform="rotate(14 130 120)">${book(130, 120, 13, 38, "--il-ochre")}</g>`,
+    // Machine à écrire, feuille engagée.
+    typewriter: `
+      <rect x="82" y="26" width="76" height="58" rx="2" ${M("--il-cream")}/>
+      ${[40, 50, 60].map((y) => `<rect x="92" y="${y}" width="56" height="3" rx="1.5" ${M("--il-sand")}/>`).join("")}
+      <rect x="52" y="76" width="136" height="16" rx="6" ${M("--il-ochre")}/>
+      <path d="M40 150L58 90H182L200 150z" ${M("--il-navy")}/>
+      ${[108, 121, 134].map((y, row) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="${72 + row * 4 + i * 13}" cy="${y}" r="4.2" ${M("--il-cream")}/>`).join("")).join("")}`,
+    // Chariot de bibliothèque chargé, sur roulettes.
+    cart: `
+      <rect x="22" y="40" width="6" height="96" rx="3" ${M("--il-dark")}/><rect x="12" y="36" width="22" height="6" rx="3" ${M("--il-dark")}/>
+      <rect x="28" y="78" width="184" height="6" rx="2" ${M("--il-ochre")}/><rect x="28" y="126" width="184" height="8" rx="2" ${M("--il-ochre")}/>
+      <rect x="206" y="78" width="6" height="56" ${M("--il-ochre")}/>
+      ${book(36, 78, 14, 34, "--il-wine")}${book(52, 78, 12, 40, "--il-cream")}${book(66, 78, 16, 30, "--il-green")}<g transform="rotate(18 84 78)">${book(84, 78, 13, 36, "--il-navy")}</g>
+      ${book(40, 126, 16, 38, "--il-ochre")}${book(58, 126, 14, 44, "--il-navy")}${book(74, 126, 18, 34, "--il-wine")}${book(94, 126, 12, 40, "--il-sand")}${book(108, 126, 16, 36, "--il-green")}
+      <circle cx="48" cy="146" r="7" ${M("--il-dark")}/><circle cx="190" cy="146" r="7" ${M("--il-dark")}/>`,
+    // Boîte de bouquiniste des quais, couvercle ouvert.
+    stall: `
+      <path d="M30 98L52 30H214L196 98z" ${M("--il-green")} style="opacity:.75"/>
+      ${book(56, 100, 14, 36, "--il-cream")}${book(72, 100, 18, 30, "--il-wine")}${book(92, 100, 12, 34, "--il-ochre")}${book(106, 100, 16, 28, "--il-navy")}${book(124, 100, 14, 36, "--il-sand")}<g transform="rotate(-14 140 100)">${book(140, 100, 16, 32, "--il-green")}</g>
+      <rect x="30" y="96" width="166" height="50" rx="3" ${M("--il-green")}/>
+      <rect x="40" y="146" width="146" height="6" ${M("--il-dark")}/>`,
+    // Sac en toile d'où dépassent des livres.
+    tote: `
+      <path d="M88 88C88 30 152 30 152 88" fill="none" stroke="var(--il-ochre)" stroke-width="7" stroke-linecap="round"/>
+      <g transform="rotate(-8 100 90)">${book(86, 92, 16, 46, "--il-wine")}</g>${book(106, 90, 14, 40, "--il-navy")}<g transform="rotate(10 130 90)">${book(124, 92, 18, 44, "--il-green")}</g>
+      <path d="M64 82H176L186 150H54z" ${M("--il-cream")}/>
+      <rect x="64" y="112" width="112" height="6" ${M("--il-sand")}/>`,
+  };
+  // Place un motif : x, y = coin haut gauche, w = largeur affichée.
+  const motif = (name, x, y, w) =>
+    `<g style="opacity: var(--scene-alpha)" transform="translate(${x} ${y}) scale(${w / 240})">${MOTIF[name]}</g>`;
+
+  const DECORS = {
+    a: { title: "Étagère fantôme", text: "De grands dos de livres, très estompés, alignés en bas de chaque écran : l'étagère du logo devient le décor. Calme, très « bibliothèque », il ne gêne pas la lecture puisque le contenu est surtout en haut.", fn: decorShelf },
+    b: { title: "Natures mortes géantes", text: "Deux grandes formes à moitié hors cadre : un livre ouvert en haut à droite, une pile de livres et une plante en bas à gauche. Plus illustratif, chaque écran a une petite mise en scène ; c'est le plus « graphique ».", fn: decorCorners },
+    d: { title: "Les illustrations en grand", text: "Votre idée : le même fond papier, avec un grand motif dans le style des illustrations, estompé, à moitié hors cadre. Des motifs propres au fond (fauteuil, échelle, tour de livres…), jamais ceux des pages vides. Un motif différent selon la page.", fn: decorScenes },
+    e: { title: "Marges habillées", text: "Sur ordinateur, le contenu laisse de grandes marges vides à gauche et à droite : elles reçoivent les motifs, qui ne passent jamais derrière le texte. Sur téléphone, un seul motif discret tout en bas. Le plus sûr pour la lisibilité.", fn: decorMargins },
+    c: { title: "Page de garde", text: "Le haut de page reçoit une bande d'aplats fondus, comme le papier marbré qui ouvre un livre relié, coupée par une courbe douce. Le bas reste nu : la plus sobre des trois, très éditoriale.", fn: decorEndpaper },
+  };
+
+  const cover = (color) => `<div class="cov" style="background:${color}"></div>`;
+  const phone = (decor) => `
+    <div class="decor">${decor(340, 700)}</div>
+    <div class="content">
+      <div class="status"><span>09:41</span><span>●●● 5G</span></div>
+      <div class="bar"><span><svg width="26" height="26"><use href="#logo"/></svg>Kodeks</span></div>
+      <div class="body">
+        <span class="kicker">Bonsoir</span>
+        <div class="h1">Votre bibliothèque</div>
+        <div class="search">Titre, auteur ou ISBN</div>
+        <div class="btn">Scanner un livre</div>
+        <div class="card">${cover("#1f3a33")}<div><span class="kicker">En cours</span><b>Dune</b><small>Frank Herbert</small></div></div>
+        <div class="row-t"><span>Derniers ajouts</span><span style="color:var(--ink-2)">Tout voir</span></div>
+        <div class="strip">${["#5a2330", "#e6dfcf", "#1e2b45", "#8a6420"].map(cover).join("")}</div>
+      </div>
+    </div>`;
+  const desk = (decor) => `
+    <div class="decor">${decor(900, 520)}</div>
+    <div class="content">
+      <div class="bar" style="padding:12px 28px"><span><svg width="26" height="26"><use href="#logo"/></svg>Kodeks</span><nav><span>Ma collection</span><span>Envies</span><span>Bibliothèques</span><span>Réglages</span></nav></div>
+      <div class="body">
+        <span class="kicker">144 livres · 7 bibliothèques</span>
+        <div class="h1">Collection</div>
+        <div class="stats"><div><b>10</b><span>lus</span></div><div><b>2</b><span>en cours</span></div><div><b>132</b><span>à lire</span></div></div>
+        <div class="search">Titre, auteur, série ou ISBN</div>
+        <div class="grid">${["#5a2330", "#e6dfcf", "#1e2b45", "#8a6420", "#1f3a33"].map(cover).join("")}</div>
+      </div>
+    </div>`;
+
+
+  // ——— Proposition complète : un motif par page, téléphone d'abord ———
+  const sk = (w, h = 12, extra = "") => `<div style="height:${h}px;width:${w};border-radius:6px;background:var(--rule);margin:8px 0;${extra}"></div>`;
+  const PAGES = [
+    { name: "Accueil", motif: ["armchair", -40, 400, 380], alpha: 1, body: `<span class="kicker">Bonsoir</span><div class="h1">Votre bibliothèque</div><div class="search">Titre, auteur ou ISBN</div><div class="btn">Scanner un livre</div><div class="card">${cover("#1f3a33")}<div><span class="kicker">En cours</span><b>Dune</b><small>Frank Herbert</small></div></div>` },
+    { name: "Collection", motif: ["ladder", 120, 380, 300], alpha: 1, body: `<span class="kicker">144 livres</span><div class="h1">Collection</div><div class="search">Titre, auteur, série ou ISBN</div><div class="strip">${["#5a2330", "#e6dfcf", "#1e2b45", "#8a6420"].map(cover).join("")}</div><div class="strip">${["#1f3a33", "#9e2c17", "#e6dfcf", "#5a2330"].map(cover).join("")}</div>` },
+    { name: "Séries", motif: ["tower", 150, 420, 230], alpha: .8, body: `<span class="kicker">3 séries</span><div class="h1">Séries</div>${[0, 1, 2].map(() => `<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)">${cover("#1e2b45").replace('class="cov"', 'class="cov" style="width:40px;background:#1e2b45"')}<div style="flex:1">${sk("60%", 14)}${sk("40%", 10)}</div></div>`).join("")}` },
+    { name: "Liste d'envies", motif: ["tote", -20, 400, 260], alpha: 1, body: `<span class="kicker">Liste d'envies</span><div class="h1">Envies</div><div class="strip">${["#8a6420", "#1f3a33", "#5a2330"].map(cover).join("")}</div>${sk("70%")}${sk("50%")}` },
+    { name: "Bibliothèques", motif: ["cart", 70, 420, 280], alpha: .9, body: `<span class="kicker">7 bibliothèques</span><div class="h1">Bibliothèques</div>${["Salon", "Mangas", "BD", "Polars"].map((n) => `<div style="padding:12px 0;border-bottom:1px solid var(--rule);font:600 14px var(--sans)">${n}</div>`).join("")}` },
+    { name: "Recherche", motif: ["stall", -30, 430, 300], alpha: .8, body: `<span class="kicker">Recherche</span><div class="h1">Résultats</div><div class="search">Dune</div>${[0, 1, 2].map(() => `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)">${cover("#8a6420").replace('class="cov"', 'class="cov" style="width:40px;background:#8a6420"')}<div style="flex:1">${sk("70%", 14)}${sk("45%", 10)}</div></div>`).join("")}` },
+    { name: "Fiche d'un livre", motif: ["tent", 170, 520, 170], alpha: .6, body: `<div style="display:grid;justify-items:center;padding-top:8px">${cover("#1e2b45").replace('class="cov"', 'class="cov" style="width:120px;background:#1e2b45"')}</div><div class="h1" style="text-align:center;font-size:30px">Dune</div>${sk("50%", 12, "margin:8px auto")}${sk("100%", 40)}${sk("100%", 40)}` },
+    { name: "Connexion", motif: ["typewriter", 60, 420, 260], alpha: .9, body: `<span class="kicker">Compte</span><div class="h1">Se connecter</div><div class="search">Adresse e-mail</div><div class="search">Mot de passe</div><div class="btn">Continuer</div>` },
+    { name: "Réglages", motif: ["window", 110, 400, 240], alpha: .8, body: `<span class="kicker">Réglages</span><div class="h1">Réglages</div>${sk("100%", 44)}${sk("100%", 44)}${sk("100%", 44)}` },
+  ];
+  const pagePhone = (page) => `
+    <div class="decor"><svg width="300" height="620" viewBox="0 0 300 620" style="left:0;top:0" aria-hidden="true"><g style="opacity:${page.alpha}">${motif(...page.motif)}</g></svg></div>
+    <div class="content">
+      <div class="status"><span>09:41</span><span>●●● 5G</span></div>
+      <div class="bar"><span><svg width="24" height="24"><use href="#logo"/></svg>Kodeks</span></div>
+      <div class="body">${page.body}</div>
+    </div>`;
+  document.getElementById("pages").innerHTML = PAGES.map((page) =>
+    `<figure><div class="screen-frame phone small">${pagePhone(page)}</div><figcaption>${page.name}</figcaption></figure>`).join("");
+
+  // Sur ordinateur : le même motif que la page, placé dans les marges.
+  const deskPage = (motifs, body) => `
+    <div class="decor"><svg width="1000" height="560" viewBox="0 0 1000 560" style="left:0;top:0" aria-hidden="true">${motifs.map((m) => motif(...m)).join("")}</svg></div>
+    <div class="content">
+      <div class="bar" style="padding:12px 28px"><span><svg width="26" height="26"><use href="#logo"/></svg>Kodeks</span><nav><span>Ma collection</span><span>Envies</span><span>Bibliothèques</span><span>Réglages</span></nav></div>
+      <div class="body">${body}</div>
+    </div>`;
+  document.getElementById("desk-home").innerHTML = deskPage([["armchair", -40, 300, 300], ["window", 770, 70, 240]], PAGES[0].body);
+  document.getElementById("desk-collection").innerHTML = deskPage([["ladder", 740, 270, 300], ["tower", -30, 330, 230]], PAGES[1].body);
+
+  const MOTIF_NAMES = { ladder: "Échelle de bibliothèque", armchair: "Fauteuil de lecture", tower: "Tour de livres", tent: "Livre posé à l'envers et lunettes", window: "Fenêtre et rebord", typewriter: "Machine à écrire", cart: "Chariot de bibliothèque", stall: "Boîte de bouquiniste", tote: "Sac en toile" };
+  document.getElementById("motifs").innerHTML = Object.entries(MOTIF_NAMES).map(([key, label]) =>
+    `<div class="motif-card"><svg viewBox="0 0 240 160" role="img" aria-label="${label}">${MOTIF[key]}</svg><span>${label}</span></div>`).join("");
+
+  ["a", "b", "c", "d", "e"].forEach((key, index) => {
+    const d = DECORS[key];
+    document.getElementById(`s-${key}`).innerHTML = `
+      <div class="sec-head"><span class="sec-no">${"ABCDE"[index]}</span><h2>${d.title}</h2><p>${d.text}</p></div>
+      <div class="row">
+        <figure><div class="screen-frame phone">${phone(d.fn)}</div><figcaption>Téléphone · accueil</figcaption></figure>
+        <figure><div class="screen-frame desk">${desk(d.fn)}</div><figcaption>Ordinateur · collection</figcaption></figure>
+      </div>`;
+  });
+
+  document.querySelectorAll("[data-set]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.documentElement.dataset.theme = button.dataset.set;
+      document.querySelectorAll("[data-set]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+    });
+  });
+</script>
+</body>
+</html>

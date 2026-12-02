@@ -4,6 +4,130 @@
 
 ---
 
+## 2026-12-02 (tervicies) - Journal des analyses d'étagère (coût, durée, précision)
+
+Demande : tracer chaque analyse de photo d'étagère pour connaître le coût réel
+par photo (crédits OpenAI), la durée et la précision, et fixer un tarif.
+
+Fait :
+- Serveur `api/admin/shelf-scan.ts` : renvoie aussi `cachedTokens`,
+  `reasoningTokens` et `durationMs` (durée de l'appel OpenAI).
+- Nouvelle collection Firestore `shelfScanLogs`, réservée à l'admin
+  (`firestore.rules`, règle publiée en production le 02/12/2026 avec
+  `npx firebase deploy --project scanbook-27440 --only firestore:rules`).
+- Une fiche par analyse (`src/utils/shelfScanLog.ts`,
+  `src/services/shelfScanLogs.ts`) : par photo, origine (caméra Kodeks
+  pleine résolution / aperçu, appareil du téléphone, fichier), tailles, poids,
+  netteté, luminosité, vignette 360 px, jetons et durée de chaque passe, dos
+  lus / incertains / illisibles ; au total, durée catalogues et durée totale ;
+  après « Ajouter », le bilan : gardés tels quels, corrigés, écartés, non
+  trouvés, déjà présents. Un échec d'écriture ne bloque jamais l'import.
+- Écran « Journal des analyses » (lien en haut de l'import d'étagère,
+  `src/components/ShelfScanLogPanel.tsx`) : totaux, coût par photo, jetons
+  et durée par photo, part gardée telle quelle ; tarif modifiable (par défaut
+  gpt-6-luna 0,10 / 0,01 cache / 0,50 $ par million de jetons, relevé sur des
+  comparateurs, à vérifier sur la page OpenAI) ; export CSV (une ligne par
+  photo, « ; » et virgule décimale) et JSON complet avec vignettes.
+- Tests : `src/utils/shelfScanLog.test.ts` (coût, résumé, CSV, bilan) ;
+  cas ajouté aux tests de règles (non lancés : Java absent sur ce poste).
+
+Vérifié : typecheck, 116 tests, lint des fichiers touchés, build.
+Non vérifié : parcours réel sur téléphone (connexion admin requise).
+Les 7-8 photos analysées avant cette version ne sont pas dans le journal.
+
+---
+
+## 2026-12-02 (tervicies) - Illustrations et fonds intégrés
+
+Feu vert de l'utilisateur : intégrer les scènes des pages vides (planche
+sans signet) et les fonds (proposition complète de la maquette phase9), en
+gardant la bibliothèque à part pour la réutiliser.
+
+- Scènes : `EmptyState` reçoit `illustration` ; collection vide, aucune
+  série, envies vides, aucun résultat, fiche indisponible hors ligne, écran
+  d'erreur, bienvenue.
+- Fonds : `src/illustrations/PageBackdrop.tsx` (fixe, derrière le contenu,
+  racine d'App en `isolate`) : accueil fauteuil, collection échelle, vue
+  Séries tour, envies sac, recherche bouquiniste, fiche livre retourné
+  (plus discret). Fenêtres : `Dialog` accepte `motif` (connexion machine à
+  écrire, réglages fenêtre, bibliothèques chariot).
+- Ordinateur : la marge libre est calculée d'après la largeur réelle du
+  contenu de la page (`contentRem`) ; motif centré verticalement dans la
+  marge, masqué si elle est trop étroite.
+- `docs/ILLUSTRATIONS.md` : tableau « où chaque dessin est utilisé ».
+- Vérifié : typecheck, lint (hors `src/utils/shelfScanLog.ts`, fichier d'une
+  autre session en cours), 116 tests, build, 8 parcours ; captures
+  téléphone et ordinateur, clair et sombre (accueil, connexion, collection,
+  séries). Pas encore publié.
+- Attention : fichiers modifiés en parallèle par une autre session (photo
+  d'étagère : `api/admin/shelf-scan.ts`, `firestore.rules`,
+  `ShelfImportModal.tsx`, `types/shelfImport.ts`, `utils/shelfScanLog.ts`) :
+  à ne pas inclure dans l'enregistrement de cette intégration.
+
+---
+
+## 2026-12-02 (duovicies) - Bibliothèque d'illustrations du projet
+
+Demande : réunir dans le projet tous les dessins réutilisables, scènes des
+pages vides et motifs de fond bien séparés, avant l'intégration (la
+planche « sans signet » est validée).
+
+- `src/illustrations/` : `palette.ts` (couleurs `--il-*`), `parts.tsx`
+  (planche, livre debout, livre couché, plante, serre-livre, ombre),
+  `scenes.tsx` (7 scènes + cadre `Illustration`), `motifs.tsx` (9 motifs +
+  cadre `BackgroundMotif` estompé), `catalog.ts` (liste avec usage prévu).
+- `design-tokens.css` : palette `--il-*` claire et sombre, `--il-cut`,
+  `--il-motif-alpha` ; `index.css` : classe `.k-il-cut`.
+- Atelier `/atelier/illustrations` (développement) : tout voir, en clair /
+  sombre, motifs en couleurs pleines ou estompés.
+- `docs/ILLUSTRATIONS.md` : règles (deux familles jamais mélangées, pas de
+  signet, pas de traits rayonnants, pas de mosaïque, objets cohérents, pas
+  de rouge), utilisation, ajout d'un dessin.
+- Rien n'est encore affiché dans les écrans de l'app. Vérifié : 112 tests,
+  typecheck, lint, build, 8 parcours ; atelier capturé en sombre.
+
+---
+
+## 2026-12-02 (unvicies) - Maquette : fonds graphiques (rien dans l'app)
+
+Demande : un vrai décor de fond pour toute l'app, plus graphique que le
+grain mais discret (le grain seul est jugé « hyper discret »). Idée de
+l'utilisateur : grandes formes en aplats découpés, très estompées.
+
+- Maquette `docs/maquettes/phase9-fonds.html` (source `.src.html`,
+  `node docs/maquettes/build.mjs phase9-fonds`), téléphone (accueil) et
+  ordinateur (collection), clair et sombre. Trois décors uniques et fixes
+  (aucune répétition), formes à 5-8 % d'opacité derrière le contenu :
+  A « Étagère fantôme » (dos de livres en bas d'écran, sur une planche),
+  B « Natures mortes géantes » (livre ouvert en haut à droite, pile et
+  plante en bas à gauche, à moitié hors cadre), C « Page de garde » (bande
+  d'aplats fondus en haut, coupée par une courbe).
+- Maquette des illustrations `phase8` : version finale sans signet
+  renvoyée (dernière mention retirée du texte alternatif).
+- Ajout après retour de l'utilisateur (il garde les illustrations des pages
+  vides et veut travailler le fond) : D « Les illustrations en grand » (une
+  scène de la planche par écran, très grande, estompée, à moitié hors
+  cadre) et E « Marges habillées » (scènes dans les marges vides de chaque
+  côté sur ordinateur, une scène discrète en bas sur téléphone).
+- Consigne : le fond ne reprend jamais les illustrations des pages vides.
+  Cinq motifs propres au fond, même style : échelle de bibliothèque,
+  fauteuil de lecture (plaid, petite table), tour de livres (décalage sans
+  inclinaison, sinon les livres flottent), livre posé à l'envers et
+  lunettes (sans barre centrale), fenêtre et rebord. Planche « 0 » en tête
+  de maquette ; D et E les utilisent.
+- Demande suivante : plus de motifs pour habiller toutes les pages, certains
+  très discrets, téléphone d'abord. Quatre motifs ajoutés (machine à écrire,
+  chariot de bibliothèque, boîte de bouquiniste, sac en toile) : neuf au
+  total. Section 1 « Toutes les pages, sur téléphone » : un motif par page
+  (accueil fauteuil, collection échelle, séries tour, envies sac, biblio-
+  thèques chariot, recherche bouquiniste, fiche livre retourné très
+  discret, connexion machine à écrire, réglages fenêtre). Section 2 « Sur
+  ordinateur » : motifs dans les marges, jamais derrière le texte.
+- À décider : décor, intensité, écrans concernés ; intégrer aussi les
+  illustrations des pages vides (planche phase8 sans signet, appréciée).
+
+---
+
 ## 2026-12-02 (vicies) - Export PDF refait ; illustrations sans signet
 
 - **Export PDF** (retour : document « pas joli », catégories interminables,
@@ -6335,3 +6459,26 @@ facturation Firebase. L'application reste volontairement sur le forfait Spark.
 - action explicite `Choisir` / `Réduire`, chevron animé et attributs ARIA ;
 - repli automatique après le choix d'une bibliothèque pour rendre de l'espace
   à la collection.
+
+## 2026-12-02 — Direction artistique des illustrations Kodeks
+
+- Mission : réflexion et proposition de sept illustrations d'écrans vides en papiers découpés, plus trois exemples de fonds mobiles. Direction recommandée : nature morte sobre, fond unique très discret seulement sur certaines pages ; collection remplie laissée au papier et aux couvertures.
+- Fichiers créés : `docs/maquettes/designer-reflexion.md`, `docs/maquettes/phase9-designer.src.html` et `docs/maquettes/phase9-designer.html`. Aucun fichier de l'application modifié intentionnellement ; aucun commit ni publication. Le build a régénéré `dist` localement.
+- Vérifications : `npm run build` réussi ; `node docs/maquettes/build.mjs phase9-designer` réussi (239 Ko avec polices et logo intégrés). Chrome/Playwright en 390 × 844 : sept scènes, trois téléphones, aucun débordement horizontal ni erreur JavaScript, bouton sombre et état ARIA fonctionnels ; capture claire examinée. Les éléments des téléphones sont des exemples non interactifs. L'application compilée n'a pas été parcourue dans cette intervention ; les maquettes et les sources existantes ont été examinées.
+- Reprise : ouvrir `docs/maquettes/phase9-designer.html` ; après modification de la source, relancer `node docs/maquettes/build.mjs phase9-designer`. Le site existant est https://scan-book-app.vercel.app. Aucun nouvel accès ni variable requis pour ouvrir la maquette. Commandes générales et accès du projet : voir `REPRISE.md`.
+- Points ouverts : retour sur les scènes, leur taille et les fonds, contrôle en mode sombre et sur téléphone réel avant intégration. La copie GitHub mentionnée dans `REPRISE.md` ne contient que les changements commités et poussés ; ces nouveaux fichiers locaux n'ont pas encore de copie indépendante connue. Pour restaurer la version publiée sauvegardée, récupérer le dépôt GitHub ; les maquettes non poussées devront être sauvegardées séparément.
+
+## 2026-12-02 — Ouverture de la maquette phase 9 sur téléphone
+
+- Retour : le fichier ouvert sur smartphone n'affichait que le texte explicatif. Les scènes et téléphones étaient créés par JavaScript, susceptible d'être bloqué par l'aperçu du fichier.
+- Correction locale : contenu des sept scènes et trois téléphones inscrit dans `docs/maquettes/phase9-designer.src.html`, puis export `phase9-designer.html` réassemblé avec `node docs/maquettes/build.mjs phase9-designer` (279 Ko). Le sélecteur de thème nécessite toujours JavaScript ; le contenu reste visible sans lui.
+- Vérification Chrome à 390 × 844 avec JavaScript désactivé : sept scènes et trois téléphones présents. À confirmer sur le téléphone et dans son application d'ouverture. Rien publié ni commité ; ces fichiers ne disposent pas de copie indépendante connue.
+
+## 2026-12-02 — Planches images pour consultation sur smartphone
+
+- À la demande de l'utilisateur, captures PNG de la maquette : `docs/maquettes/phase9-scenes-clair.png`, `phase9-ecrans-clair.png`, `phase9-scenes-sombre.png` et `phase9-ecrans-sombre.png`. Les fichiers sont locaux, sans publication ; pas de copie indépendante connue.
+- Captures réalisées avec Chrome via Playwright à partir de la maquette autonome, en modes clair et sombre. À valider visuellement sur le téléphone.
+
+## 2026-12-02 — Grande planche unique
+
+- Création locale de `docs/maquettes/phase9-grande-planche.png`, réunissant les sept illustrations et les trois écrans en clair et sombre, en haute résolution pour zoomer sur téléphone. Capture Chrome/Playwright de la maquette ; aucun changement publié ni commité. Pas de copie indépendante connue pour cette image.

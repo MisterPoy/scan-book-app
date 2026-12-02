@@ -1,3 +1,4 @@
+import { BackgroundMotif, MotifCart } from "../../illustrations/motifs";
 import { useRef, useState } from "react";
 import Button, { IconButton } from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
@@ -218,6 +219,11 @@ export default function LibrariesDialog(props: LibrariesDialogProps) {
       title="Bibliothèques"
       description="Rangez vos livres comme chez vous : un livre peut être dans plusieurs bibliothèques."
       size="md"
+      motif={
+        <BackgroundMotif className="w-full">
+          <MotifCart />
+        </BackgroundMotif>
+      }
       footer={
         <Button icon={<PlusIcon />} onClick={() => openForm(null)}>
           Nouvelle bibliothèque

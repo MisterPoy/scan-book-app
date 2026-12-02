@@ -51,7 +51,7 @@ export default function AtelierCollection() {
   if (typeof window !== "undefined" && window.location.search.includes("accueil")) {
     const recent = [...books].sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? ""));
     return (
-      <div className="k-paper min-h-dvh px-4 pb-28 font-text text-ink">
+      <div className="k-paper relative isolate min-h-dvh px-4 pb-28 font-text text-ink">
         <HomeIntro
           signedIn
           displayName="Greg"
@@ -71,7 +71,7 @@ export default function AtelierCollection() {
   }
 
   return (
-    <div className="k-paper min-h-dvh px-4 pb-28 font-text text-ink">
+    <div className="k-paper relative isolate min-h-dvh px-4 pb-28 font-text text-ink">
       {current ? (
         <OwnedBook
           book={current}

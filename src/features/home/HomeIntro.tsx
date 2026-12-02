@@ -1,6 +1,7 @@
 import { useState } from "react";
 import BookCover from "../../components/BookCover";
 import BookShelf from "../../components/brand/BookShelf";
+import { Illustration, SceneWelcome } from "../../illustrations/scenes";
 import Button from "../../components/ui/Button";
 import { Kicker } from "../../components/ui/Display";
 import { ScanIcon } from "../../components/ui/icons";
@@ -189,6 +190,11 @@ export default function HomeIntro({
 
       {signedIn && collectionCount === 0 && !welcomeSeen && (
         <section className="mt-10 rounded-[14px] border border-rule bg-surface p-5" aria-labelledby="titre-bienvenue">
+          <div className="mb-3 flex justify-center">
+            <Illustration>
+              <SceneWelcome />
+            </Illustration>
+          </div>
           <Kicker>Bienvenue</Kicker>
           <h2 id="titre-bienvenue" className="mt-2 font-display text-[1.7rem] leading-tight text-ink">
             Votre bibliothèque est prête.

@@ -30,14 +30,18 @@ export function EmptyState({
   children,
   action,
   icon,
+  illustration,
 }: {
   title: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
+  /** Scène de src/illustrations (une par situation de page vide). */
+  illustration?: ReactNode;
 }) {
   return (
     <div className="mx-auto grid max-w-md justify-items-center gap-3 px-4 py-12 text-center">
+      {illustration && <div className="mb-1 flex w-full justify-center">{illustration}</div>}
       {icon && <div className="text-ink-3 [&_svg]:size-10">{icon}</div>}
       <h2 className="font-display text-[1.6rem] leading-tight text-ink">{title}</h2>
       {children && <p className="font-text text-[15px] leading-relaxed text-ink-2">{children}</p>}

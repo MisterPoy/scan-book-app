@@ -27,6 +27,8 @@ export interface DialogProps {
   size?: "sm" | "md" | "lg";
   /** Empêche la fermeture pendant une action en cours. */
   busy?: boolean;
+  /** Motif de fond (src/illustrations), estompé dans le coin du panneau. */
+  motif?: ReactNode;
 }
 
 const WIDTHS = { sm: "sm:max-w-md", md: "sm:max-w-xl", lg: "sm:max-w-3xl" };
@@ -36,7 +38,7 @@ const WIDTHS = { sm: "sm:max-w-md", md: "sm:max-w-xl", lg: "sm:max-w-3xl" };
  * focus gardé à l'intérieur, Échap, bouton Retour du téléphone et clic à
  * côté la ferment.
  */
-export default function Dialog({ open, onClose, title, description, children, footer, size = "md", busy = false }: DialogProps) {
+export default function Dialog({ open, onClose, title, description, children, footer, size = "md", busy = false, motif }: DialogProps) {
   const panelRef = useFocusTrap<HTMLDivElement>(open);
   const titleId = useId();
   const descriptionId = useId();
@@ -69,8 +71,13 @@ export default function Dialog({ open, onClose, title, description, children, fo
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-rule bg-surface text-ink shadow-raised sm:rounded-2xl ${WIDTHS[size]}`}
+        className={`relative isolate flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-rule bg-surface text-ink shadow-raised sm:rounded-2xl ${WIDTHS[size]}`}
       >
+        {motif && (
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-3 -right-6 -z-10 w-48 sm:w-56">
+            {motif}
+          </div>
+        )}
         <header className="flex items-start gap-3 border-b border-rule px-5 pb-4 pt-5">
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="font-display text-[1.6rem] leading-tight tracking-[-0.01em]">

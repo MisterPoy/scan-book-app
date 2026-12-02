@@ -288,3 +288,8 @@ html[data-theme="dark"] .k-shelf-spine {
   background-color: var(--k-paper);
   background-image: var(--k-grain), var(--k-mottle);
 }
+
+/* Illustrations (src/illustrations) : ombre « papier découpé » sous chaque forme. */
+.k-il-cut {
+  filter: var(--il-cut);
+}

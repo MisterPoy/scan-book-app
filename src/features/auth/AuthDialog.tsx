@@ -1,3 +1,4 @@
+import { BackgroundMotif, MotifTypewriter } from "../../illustrations/motifs";
 import { useRef, useState, type FormEvent } from "react";
 import { signInWithPopup, signInWithRedirect, type User } from "firebase/auth";
 import { auth, loginWithEmail, provider, registerWithEmail, resetPassword } from "../../firebase";
@@ -162,7 +163,19 @@ export default function AuthDialog({ open, onClose, onLogin, context }: AuthDial
         : "Gratuit, sans publicité. Vos livres restent à vous.";
 
   return (
-    <Dialog open={open} onClose={onClose} title={title} description={description} size="sm" busy={loading}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      size="sm"
+      busy={loading}
+      motif={
+        <BackgroundMotif className="w-full">
+          <MotifTypewriter />
+        </BackgroundMotif>
+      }
+    >
       {mode !== "reset" && (
         <>
           <button

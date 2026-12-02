@@ -35,6 +35,13 @@
      motif répété (une texture en mosaïque laissait voir ses carreaux). */
   --k-mottle: radial-gradient(90% 55% at 10% 0%, rgb(255 255 255 / 38%), transparent 72%),
     radial-gradient(85% 60% at 100% 100%, rgb(120 96 60 / 7%), transparent 72%);
+  /* Illustrations (aplats découpés, src/illustrations) : palette des couvertures. */
+  --il-dark: #1f1d1a; --il-cream: #e6dfcf; --il-sand: #d2c7b1; --il-green: #1f3a33;
+  --il-navy: #1e2b45; --il-ochre: #8a6420; --il-wine: #5a2330; --il-board: #121110;
+  --il-shade: rgb(18 17 16 / 10%);
+  --il-cut: drop-shadow(0 1.5px 0 rgb(18 17 16 / 16%));
+  /* Motifs de fond : intensité (très estompés). */
+  --il-motif-alpha: 0.085;
 }
 
 html[data-theme="dark"] {
@@ -58,6 +65,11 @@ html[data-theme="dark"] {
   --k-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --k-mottle: radial-gradient(90% 55% at 10% 0%, rgb(255 255 255 / 3.5%), transparent 72%),
     radial-gradient(85% 60% at 100% 100%, rgb(0 0 0 / 28%), transparent 72%);
+  --il-dark: #3b3833; --il-cream: #d9d1bf; --il-sand: #b3a990; --il-green: #2f5248;
+  --il-navy: #2f4166; --il-ochre: #a57a2c; --il-wine: #7a3343; --il-board: #eeeae2;
+  --il-shade: rgb(0 0 0 / 40%);
+  --il-cut: drop-shadow(0 1.5px 0 rgb(0 0 0 / 55%));
+  --il-motif-alpha: 0.075;
 }
 
 @theme inline {

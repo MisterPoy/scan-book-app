@@ -1,3 +1,4 @@
+import { BackgroundMotif, MotifWindow } from "../../illustrations/motifs";
 import { useState } from "react";
 import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
@@ -117,7 +118,17 @@ export default function SettingsDialog(props: SettingsDialogProps) {
   }
 
   return (
-    <Dialog open={props.open} onClose={close} title="Réglages" size="sm">
+    <Dialog
+      open={props.open}
+      onClose={close}
+      title="Réglages"
+      size="sm"
+      motif={
+        <BackgroundMotif className="w-full">
+          <MotifWindow />
+        </BackgroundMotif>
+      }
+    >
       <div className="grid gap-7">
         <section className="grid gap-3" aria-labelledby="reglages-apparence">
           <Kicker>

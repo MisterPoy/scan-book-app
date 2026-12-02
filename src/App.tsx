@@ -32,6 +32,8 @@ import { groupSeries, seriesInfo } from "./utils/collectionView";
 import { simplifyStatus } from "./utils/readingStatus";
 import { createCollectionPdf } from "./utils/collectionPdf";
 import { setCoverPersister } from "./utils/coverResolver";
+import { Illustration, SceneOffline } from "./illustrations/scenes";
+import PageBackdrop from "./illustrations/PageBackdrop";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
 import { useBookFilters } from "./hooks/useBookFilters";
@@ -1663,6 +1665,22 @@ function App() {
   }, [location.pathname]);
 
   const ownedBook = ownedIsbn ? collectionBooks.find((item) => item.isbn === ownedIsbn) ?? null : null;
+  // Motif de fond selon la page affichée (la liste de la collection pose le
+  // sien elle-même : échelle, ou tour de livres en vue Séries).
+  const backdropMotif = scanning
+    ? null
+    : location.pathname === "/envies"
+      ? "tote"
+      : ownedIsbn
+        ? "tent"
+        : collectionMatch
+          ? null
+          : book || bookLookup !== "idle"
+            ? "tent"
+            : showSearchResults
+              ? "stall"
+              : "armchair";
+
   // Accueil d'un lecteur connecté : lectures en cours et derniers ajouts.
   const homeRecent = useMemo(
     () => [...collectionBooks].sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? "")).slice(0, 10),
@@ -1977,7 +1995,16 @@ function App() {
   );
 
   return (
-    <div className="k-paper min-h-screen font-text text-ink">
+    <div className="k-paper relative isolate min-h-screen font-text text-ink">
+      {/* Décor de fond de la page (src/illustrations, maquette phase9). */}
+      {backdropMotif && (
+        <PageBackdrop
+          motif={backdropMotif}
+          side={backdropMotif === "tote" || backdropMotif === "stall" || backdropMotif === "armchair" ? "left" : "right"}
+          subtle={backdropMotif === "tent"}
+          contentRem={backdropMotif === "armchair" || backdropMotif === "stall" ? 42 : backdropMotif === "tent" ? 56 : 64}
+        />
+      )}
       {/* Annonces système */}
       <AnnouncementDisplay userEmail={user?.email} isAdmin={isAdmin} />
 
@@ -2178,6 +2205,13 @@ function App() {
           </div>
         ) : bookLookup === "notfound" || bookLookup === "error" ? (
           <EmptyState
+            illustration={
+              bookLookup === "error" && isOffline ? (
+                <Illustration>
+                  <SceneOffline />
+                </Illustration>
+              ) : undefined
+            }
             title={bookLookup === "notfound" ? "Livre introuvable" : "Fiche indisponible"}
             action={
               <Button variant="secondary" onClick={goHome}>

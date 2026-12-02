@@ -164,10 +164,6 @@
     `<ellipse cx="${x + 11}" cy="88" rx="4.5" ry="14" fill="var(--il-green)"/></g>` +
     `<g class="cut"><path d="M${x} 108h22l-3 20h-16z" fill="var(--il-ochre)"/><rect x="${x - 2}" y="104" width="26" height="6" rx="2" fill="var(--il-ochre)"/></g>`;
   const bookend = (x) => `<g class="cut"><path d="M${x} 128V92h7v29h17v7z" fill="var(--il-dark)"/></g>`;
-  const tailRoot = (end, mid) => `<rect x="${end - 4}" y="${mid}" width="6" height="${128 - mid}" fill="var(--il-red)"/>`;
-  const tailFall = (end, to = 146) => `<path d="M${end - 4} 127h6V${to}l-3-3-3 3z" fill="var(--il-red)"/>`;
-  // Signet posé sur la page d'un livre ouvert, attaché en haut du pli et qui dépasse en bas.
-  const onPage = (x, top, bottom) => `<path d="M${x} ${top}h6V${bottom}l-3-3-3 3z" fill="var(--il-red)"/>`;
   const svg = (inner, label) => `<svg class="il" viewBox="0 26 240 124" role="img" aria-label="${label}">${inner}</svg>`;
 
   const SCENES = [
@@ -180,7 +176,7 @@
       where: "Liste d'envies vide", title: "Pas encore d'envie",
       text: "Repérez un livre en librairie ou chez un ami : ajoutez-le ici pour ne pas l'oublier.", action: "Chercher un livre",
       art: svg(`${lying(64, 116, 94, 12, "--il-wine")}${lying(70, 104, 82, 12, "--il-green")}${lying(66, 93, 88, 11, "--il-cream", "rgb(18 17 16 / 30%)")}
-        <g class="cut"><rect x="172" y="102" width="24" height="26" rx="4" fill="var(--il-sand)"/><path d="M196 108h3.5a7 7 0 0 1 0 14H196" fill="none" stroke="var(--il-sand)" stroke-width="4.5"/></g>${board()}`, "Une pile de livres fermés avec un signet rouge, une tasse à côté"),
+        <g class="cut"><rect x="172" y="102" width="24" height="26" rx="4" fill="var(--il-sand)"/><path d="M196 108h3.5a7 7 0 0 1 0 14H196" fill="none" stroke="var(--il-sand)" stroke-width="4.5"/></g>${board()}`, "Une pile de livres fermés, une tasse à côté"),
     },
     {
       where: "Aucune série", title: "Pas encore de série",

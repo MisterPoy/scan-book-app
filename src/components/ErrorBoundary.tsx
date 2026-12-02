@@ -1,6 +1,7 @@
 import React from "react";
 import Button from "./ui/Button";
 import KodeksLogo from "./brand/KodeksLogo";
+import { Illustration, SceneError } from "../illustrations/scenes";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -60,7 +61,12 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
             <KodeksLogo size={32} />
             <span className="font-display text-xl">Kodeks</span>
           </a>
-          <div className="mt-6 flex items-start gap-3">
+          <div className="mt-5 flex justify-center">
+            <Illustration>
+              <SceneError />
+            </Illustration>
+          </div>
+          <div className="mt-4 flex items-start gap-3">
             <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-danger/10 text-danger" aria-hidden="true">
               <svg viewBox="0 0 24 24" className="size-[18px]">
                 <path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17v.01" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

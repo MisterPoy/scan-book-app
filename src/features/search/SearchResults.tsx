@@ -1,3 +1,4 @@
+import { Illustration, SceneNoResults } from "../../illustrations/scenes";
 import BookCover from "../../components/BookCover";
 import Button from "../../components/ui/Button";
 import { EmptyState, Notice, SeriesLabel } from "../../components/ui/Display";
@@ -95,7 +96,14 @@ export default function SearchResults({
         </div>
       ) : results.length === 0 ? (
         <div className="border-t border-ink">
-          <EmptyState title={`Aucun résultat pour « ${query} »`}>
+          <EmptyState
+            title={`Aucun résultat pour « ${query} »`}
+            illustration={
+              <Illustration>
+                <SceneNoResults />
+              </Illustration>
+            }
+          >
             Vérifiez l'orthographe, essayez le nom de l'auteur, ou scannez le code-barres du livre.
           </EmptyState>
         </div>

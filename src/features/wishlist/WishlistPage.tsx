@@ -1,3 +1,4 @@
+import { Illustration, SceneEmptyWishlist } from "../../illustrations/scenes";
 import { useState } from "react";
 import BookCover from "../../components/BookCover";
 import Button, { IconButton } from "../../components/ui/Button";
@@ -88,6 +89,11 @@ export default function WishlistPage(props: WishlistPageProps) {
         </p>
       ) : props.books.length === 0 ? (
         <EmptyState
+          illustration={
+            <Illustration>
+              <SceneEmptyWishlist />
+            </Illustration>
+          }
           title="Aucune envie pour l'instant"
           action={
             <Button icon={<SearchIcon />} onClick={props.onSearch}>
