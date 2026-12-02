@@ -31,7 +31,10 @@
   --k-shadow-cover: 0 1px 1px rgb(18 17 16 / 12%), 0 8px 18px -6px rgb(18 17 16 / 35%);
   /* Grain du papier (habillage validé le 02/12/2026) : fibre fine + légères nuances. */
   --k-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .06 0 0 0 0 .05 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --k-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Nuances du papier : deux dégradés très doux sur toute la page, sans
+     motif répété (une texture en mosaïque laissait voir ses carreaux). */
+  --k-mottle: radial-gradient(90% 55% at 10% 0%, rgb(255 255 255 / 38%), transparent 72%),
+    radial-gradient(85% 60% at 100% 100%, rgb(120 96 60 / 7%), transparent 72%);
 }
 
 html[data-theme="dark"] {
@@ -53,7 +56,8 @@ html[data-theme="dark"] {
   --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
   --k-shadow-cover: 0 1px 1px rgb(0 0 0 / 50%), 0 10px 22px -6px rgb(0 0 0 / 70%);
   --k-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --k-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .85 0 0 0 0 .75 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --k-mottle: radial-gradient(90% 55% at 10% 0%, rgb(255 255 255 / 3.5%), transparent 72%),
+    radial-gradient(85% 60% at 100% 100%, rgb(0 0 0 / 28%), transparent 72%);
 }
 
 @theme inline {

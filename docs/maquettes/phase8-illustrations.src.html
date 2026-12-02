@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — maquette : illustrations en aplats découpés</title>
+<style>
+  @font-face { font-family: "Gloock"; font-weight: 400; font-display: swap; src: url(@@FONT:gloock@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(@@FONT:literata@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: italic; font-weight: 400; font-display: swap; src: url(@@FONT:literata-italic@@) format("woff2"); }
+  @font-face { font-family: "Albert Sans"; font-weight: 400 700; font-display: swap; src: url(@@FONT:albert-sans@@) format("woff2"); }
+  :root { --serif: "Gloock", Georgia, serif; --text: "Literata", Georgia, serif; --sans: "Albert Sans", system-ui, sans-serif; }
+  [data-theme="light"] {
+    color-scheme: light;
+    --paper: #f3f0e8; --surface: #fbfaf6; --raised: #fff; --ink: #121110; --ink-2: #4a4640; --ink-3: #69645b; --rule: #dcd6ca; --accent: #c2331a; --accent-ink: #a82b15;
+    --shadow-m: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .06 0 0 0 0 .05 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --mottle: radial-gradient(90% 55% at 10% 0%, rgb(255 255 255 / 38%), transparent 72%), radial-gradient(85% 60% at 100% 100%, rgb(120 96 60 / 7%), transparent 72%);
+    /* Palette des illustrations : celle des couvertures et de l'étagère */
+    --il-dark: #1f1d1a; --il-cream: #e6dfcf; --il-sand: #d2c7b1; --il-green: #1f3a33; --il-navy: #1e2b45;
+    --il-ochre: #8a6420; --il-wine: #5a2330; --il-red: #b8321a; --il-board: #121110; --il-shade: rgb(18 17 16 / 10%);
+    --il-cut: drop-shadow(0 1.5px 0 rgb(18 17 16 / 16%));
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f0f0e; --surface: #171715; --raised: #1f1e1c; --ink: #eeeae2; --ink-2: #bdb7ac; --ink-3: #959086; --rule: #2e2c28; --accent: #ff6a47; --accent-ink: #ff8669;
+    --shadow-m: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --mottle: radial-gradient(90% 55% at 10% 0%, rgb(255 255 255 / 3.5%), transparent 72%), radial-gradient(85% 60% at 100% 100%, rgb(0 0 0 / 28%), transparent 72%);
+    --il-dark: #3b3833; --il-cream: #d9d1bf; --il-sand: #b3a990; --il-green: #2f5248; --il-navy: #2f4166;
+    --il-ochre: #a57a2c; --il-wine: #7a3343; --il-red: #d24a2c; --il-board: #eeeae2; --il-shade: rgb(0 0 0 / 40%);
+    --il-cut: drop-shadow(0 1.5px 0 rgb(0 0 0 / 55%));
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper) var(--grain); background-image: var(--grain), var(--mottle); color: var(--ink); font: 400 15px/1.6 var(--text); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 100px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--ink); position: sticky; top: 0; z-index: 5; background: var(--paper); }
+  .doc-brand { display: flex; align-items: center; gap: 10px; font: 400 24px/1 var(--serif); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--sans); cursor: pointer; transition: background .2s, color .2s; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .label { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .intro { padding: 44px 0 24px; max-width: 72ch; }
+  .intro h1 { font: 400 clamp(38px, 7vw, 72px)/.95 var(--serif); letter-spacing: -.03em; margin: 10px 0 14px; }
+  .intro p { color: var(--ink-2); font-size: 17px; margin: 0 0 10px; }
+  section { padding-top: 48px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 4px 16px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
+  .sec-no { font: italic 400 40px/1 var(--text); color: var(--accent); grid-row: span 2; }
+  .sec-head h2 { font: 400 32px/1.05 var(--serif); letter-spacing: -.02em; margin: 0; }
+  .sec-head p { margin: 0; color: var(--ink-2); }
+
+  /* Planche des scènes */
+  .board { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { border: 1px solid var(--rule); border-radius: 16px; background: color-mix(in srgb, var(--surface) 70%, transparent); padding: 18px 18px 16px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+  .card .where { justify-self: start; }
+  .card h3 { font: 400 22px/1.1 var(--serif); margin: 6px 0 0; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 32ch; }
+  .il { width: 100%; max-width: 240px; height: auto; display: block; }
+  .il .cut { filter: var(--il-cut); }
+
+  /* Téléphones */
+  .pair { display: grid; gap: 28px; justify-items: center; }
+  @media (min-width: 820px) { .pair { grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; } }
+  figure { margin: 0; width: 100%; max-width: 360px; }
+  figcaption { margin-top: 12px; text-align: center; font: 600 11px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .phone { border-radius: 34px; border: 1px solid var(--rule); box-shadow: var(--shadow-m); overflow: hidden; background-color: var(--paper); background-image: var(--grain), var(--mottle); }
+  .status { height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; font: 600 12.5px var(--sans); }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px 10px; border-bottom: 1px solid var(--rule); font: 400 22px/1 var(--serif); }
+  .appbar span { display: flex; gap: 8px; align-items: center; }
+  .screen { padding: 14px 16px 20px; min-height: 560px; }
+  .kicker { font: 600 10.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .h1 { font: 400 34px/1 var(--serif); letter-spacing: -.02em; margin: 8px 0 4px; }
+  .search { display: flex; align-items: center; min-height: 42px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--raised); color: var(--ink); font: 400 14px var(--text); margin: 12px 0 6px; }
+  .empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 26px 6px 6px; }
+  .empty .il { max-width: 210px; }
+  .empty h4 { font: 400 23px/1.1 var(--serif); margin: 4px 0 0; }
+  .empty p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 30ch; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 600 14px var(--sans); margin-top: 8px; }
+  .btn.sec { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: var(--surface); padding: 10px 0 14px; font: 600 10.5px var(--sans); color: var(--ink-3); text-align: center; }
+  .tabs .on { color: var(--ink); }
+
+  .notes { margin-top: 24px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+  .notes h3 { font: 400 22px/1.1 var(--serif); margin: 0 0 8px; }
+  .notes ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+  .notes li { margin: 5px 0; }
+  .notes b { color: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="21" style="fill:var(--ink)"/>
+    <svg x="12" y="11.6" width="76" height="76" viewBox="0 0 440 440"><g style="fill:var(--paper)">
+      <rect x="58" y="92" width="72" height="266" rx="12"/><rect x="150" y="44" width="82" height="314" rx="12"/>
+      <rect x="289" y="82" width="72" height="266" rx="12" transform="rotate(-14 325 215)"/><rect x="18" y="372" width="404" height="28" rx="14"/></g></svg>
+    <path d="M77.5 0h8.5v20l-4.25-4L77.5 20z" style="fill:var(--accent)"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="doc-brand"><svg width="34" height="34"><use href="#logo"/></svg>Kodeks</div>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true">Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+
+  <div class="intro">
+    <span class="label">Maquette · illustrations · 02/12/2026</span>
+    <h1>Des aplats découpés, autour du livre</h1>
+    <p>Sept petites scènes en formes pleines, sans contour, aux couleurs des couvertures et de l'étagère. Le signet rouge reste le seul accent. Une ombre fine sous chaque forme donne l'effet de papier découpé.</p>
+    <p>Dessinées en SVG : nettes à toutes les tailles, légères (quelques Ko chacune), et adaptées au mode sombre. Le bouton en haut à droite passe tout en sombre.</p>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">1</span><h2>La planche</h2><p>Chaque scène avec le texte qui l'accompagnerait dans l'app.</p></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">2</span><h2>Dans l'application</h2><p>À la taille réelle d'un téléphone : l'illustration reste petite et laisse la place au texte et au bouton.</p></div>
+    <div class="pair">
+      <figure><div class="phone" id="phone-collection"></div><figcaption>Collection vide</figcaption></figure>
+      <figure><div class="phone" id="phone-search"></div><figcaption>Aucun résultat</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">3</span><h2>À décider</h2><p>Rien n'est encore dans l'application.</p></div>
+    <div class="notes">
+      <h3>Vos retours</h3>
+      <ul>
+        <li><b>Le style</b> vous convient-il (aplats, petite ombre, palette des couvertures) ?</li>
+        <li><b>Scène par scène</b> : lesquelles garder, lesquelles revoir ?</li>
+        <li><b>La taille</b> dans l'app : comme montré, plus petite, plus grande ?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Étagère commune : planche à l'encre.
+  const board = (x = 20, w = 200, y = 128) => `<rect x="${x}" y="${y}" width="${w}" height="5" rx="2.5" fill="var(--il-board)"/>`;
+  const shade = (cx, rx, y = 136) => `<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="3.5" fill="var(--il-shade)"/>`;
+  // Dos de livre debout, avec ses filets.
+  const spine = (x, w, h, fill, band = "rgb(255 255 255 / 55%)", base = 128) =>
+    `<g class="cut"><rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="2.5" fill="var(${fill})"/>` +
+    `<rect x="${x + 3}" y="${base - h + 8}" width="${w - 6}" height="2.2" fill="${band}"/>` +
+    `<rect x="${x + 3}" y="${base - h + 13}" width="${w - 6}" height="2.2" fill="${band}"/>` +
+    `<rect x="${x + 3}" y="${base - 14}" width="${w - 6}" height="2.2" fill="${band}"/></g>`;
+  // Livre couché, vu de la tranche.
+  const lying = (x, y, w, h, fill, band = "rgb(255 255 255 / 50%)") =>
+    `<g class="cut"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="var(${fill})"/>` +
+    `<rect x="${x + 6}" y="${y + 2.5}" width="2.2" height="${h - 5}" fill="${band}"/>` +
+    `<rect x="${x + w - 9}" y="${y + 2.5}" width="2.2" height="${h - 5}" fill="${band}"/></g>`;
+  const plant = (x) =>
+    `<g class="cut"><ellipse cx="${x + 5}" cy="96" rx="5" ry="14" transform="rotate(-28 ${x + 5} 96)" fill="var(--il-green)"/>` +
+    `<ellipse cx="${x + 17}" cy="94" rx="5" ry="14" transform="rotate(24 ${x + 17} 94)" fill="var(--il-green)"/>` +
+    `<ellipse cx="${x + 11}" cy="88" rx="4.5" ry="14" fill="var(--il-green)"/></g>` +
+    `<g class="cut"><path d="M${x} 108h22l-3 20h-16z" fill="var(--il-ochre)"/><rect x="${x - 2}" y="104" width="26" height="6" rx="2" fill="var(--il-ochre)"/></g>`;
+  const bookend = (x) => `<g class="cut"><path d="M${x} 128V92h7v29h17v7z" fill="var(--il-dark)"/></g>`;
+  const hang = (x, from = 124, to = 146) => `<path d="M${x} ${from}h6V${to}l-3-3-3 3z" fill="var(--il-red)"/>`;
+  // Signet posé sur la page d'un livre ouvert, attaché en haut du pli et qui dépasse en bas.
+  const onPage = (x, top, bottom) => `<path d="M${x} ${top}h6V${bottom}l-3-3-3 3z" fill="var(--il-red)"/>`;
+  const svg = (inner, label) => `<svg class="il" viewBox="0 26 240 124" role="img" aria-label="${label}">${inner}</svg>`;
+
+  const SCENES = [
+    {
+      where: "Collection vide", title: "Une étagère à remplir",
+      text: "Scannez le code-barres d'un livre ou cherchez-le par son titre : il viendra s'y ranger.", action: "Scanner mon premier livre",
+      art: svg(`${plant(36)}${lying(104, 116, 72, 12, "--il-navy")}${lying(110, 105, 58, 11, "--il-cream", "rgb(18 17 16 / 30%)")}${bookend(186)}${board()}${hang(152)}`, "Une étagère presque vide : une plante, deux livres couchés, un serre-livre"),
+    },
+    {
+      where: "Liste d'envies vide", title: "Pas encore d'envie",
+      text: "Repérez un livre en librairie ou chez un ami : ajoutez-le ici pour ne pas l'oublier.", action: "Chercher un livre",
+      art: svg(`${lying(64, 116, 94, 12, "--il-wine")}${lying(70, 104, 82, 12, "--il-green")}${lying(66, 93, 88, 11, "--il-cream", "rgb(18 17 16 / 30%)")}
+        <g class="cut"><rect x="172" y="102" width="24" height="26" rx="4" fill="var(--il-sand)"/><path d="M196 108h3.5a7 7 0 0 1 0 14H196" fill="none" stroke="var(--il-sand)" stroke-width="4.5"/></g>${board()}${hang(130)}`, "Une pile de livres fermés avec un signet rouge, une tasse à côté"),
+    },
+    {
+      where: "Aucune série", title: "Pas encore de série",
+      text: "Kodeks reconnaît une série grâce à la fiche, ou à un titre numéroté comme « Naruto, tome 3 ».", action: "Voir la collection",
+      art: svg(`${spine(80, 26, 70, "--il-navy")}
+        <rect x="110" y="58" width="26" height="70" rx="2.5" fill="none" stroke="var(--il-sand)" stroke-width="2.4" stroke-dasharray="5 4"/>
+        ${spine(140, 26, 70, "--il-navy")}
+        <text x="93" y="108" text-anchor="middle" font-family="Gloock, Georgia, serif" font-size="16" fill="var(--il-cream)">1</text>
+        <text x="123" y="108" text-anchor="middle" font-family="Gloock, Georgia, serif" font-size="16" fill="var(--il-sand)">2</text>
+        <text x="153" y="108" text-anchor="middle" font-family="Gloock, Georgia, serif" font-size="16" fill="var(--il-cream)">3</text>${board(56, 128)}`, "Trois tomes, le deuxième manque"),
+    },
+    {
+      where: "Aucun résultat", title: "Aucun livre trouvé",
+      text: "Vérifiez l'orthographe, essayez l'auteur ou l'ISBN, ou ajoutez le livre à la main.", action: "Ajouter à la main",
+      art: svg(`${shade(120, 72, 132)}
+        <g class="cut"><path d="M54 72v56c24-7 48-6 66 4 18-10 42-11 66-4V72z" fill="var(--il-wine)"/></g>
+        <g class="cut"><path d="M120 70c-17-9-41-10-62-5v58c21-5 45-4 62 5z" fill="var(--il-cream)"/><path d="M120 70c17-9 41-10 62-5v58c-21-5-45-4-62 5z" fill="var(--il-sand)"/></g>
+        ${onPage(124, 71, 140)}
+        <g class="cut"><circle cx="186" cy="50" r="15" fill="none" stroke="var(--il-dark)" stroke-width="5.5"/><rect x="194" y="58" width="8" height="26" rx="3.5" transform="rotate(-42 198 62)" fill="var(--il-ochre)"/></g>`, "Un livre ouvert aux pages blanches et une loupe"),
+    },
+    {
+      where: "Hors ligne", title: "Pas de connexion",
+      text: "Votre collection reste consultable. Les ajouts reprendront quand le réseau reviendra.", action: "Voir ma collection",
+      art: svg(`${lying(64, 114, 88, 14, "--il-green")}${lying(72, 103, 70, 11, "--il-cream", "rgb(18 17 16 / 30%)")}
+        <g class="cut"><ellipse cx="186" cy="125" rx="17" ry="4.5" fill="var(--il-dark)"/>
+        <path d="M186 124V74l-30-20" fill="none" stroke="var(--il-dark)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(156 54) rotate(38)"><path d="M-6 -2h12l11 24h-34z" fill="var(--il-wine)"/></g></g>${board(20, 200)}`, "Une lampe de lecture éteinte au-dessus de deux livres"),
+    },
+    {
+      where: "Erreur", title: "Un écran a planté",
+      text: "Vos livres ne sont pas perdus : ils sont enregistrés dans votre compte. Réessayez.", action: "Réessayer",
+      art: svg(`${board(30, 150, 92)}${spine(38, 18, 54, "--il-wine", "rgb(255 255 255 / 55%)", 92)}${spine(58, 22, 62, "--il-ochre", "rgb(255 255 255 / 55%)", 92)}${spine(82, 16, 50, "--il-navy", "rgb(255 255 255 / 55%)", 92)}
+        <g transform="rotate(-24 128 92)">${spine(116, 18, 58, "--il-green", "rgb(255 255 255 / 55%)", 92)}</g>${spine(150, 20, 56, "--il-dark", "rgb(255 255 255 / 45%)", 92)}
+        ${shade(150, 50, 134)}<g transform="rotate(-9 158 124)">${lying(120, 118, 70, 12, "--il-cream", "rgb(18 17 16 / 30%)")}</g>`, "Une étagère dont un livre est tombé à terre"),
+    },
+    {
+      where: "Bienvenue", title: "Votre bibliothèque est prête",
+      text: "Ajoutez vos livres, rangez-les dans vos bibliothèques, suivez vos lectures.", action: "Scanner mon premier livre",
+      art: svg(`${spine(28, 18, 58, "--il-green")}${spine(48, 22, 70, "--il-wine")}${spine(72, 16, 52, "--il-cream", "rgb(18 17 16 / 30%)")}
+        <g transform="rotate(12 96 128)">${spine(96, 18, 62, "--il-navy")}</g>${bookend(126)}${plant(176)}${board()}${hang(56)}`, "Une étagère à moitié remplie, un serre-livre, une plante"),
+    },
+  ];
+
+  document.getElementById("board").innerHTML = SCENES.map((scene) => `
+    <article class="card"><span class="label where">${scene.where}</span>${scene.art}<h3>${scene.title}</h3><p>${scene.text}</p></article>`).join("");
+
+  const phone = (kicker, title, extra, scene) => `
+    <div class="status"><span>09:41</span><span>●●● 5G</span></div>
+    <div class="appbar"><span><svg width="28" height="28"><use href="#logo"/></svg>Kodeks</span></div>
+    <div class="screen"><span class="kicker">${kicker}</span><div class="h1">${title}</div>${extra}
+      <div class="empty">${scene.art}<h4>${scene.title}</h4><p>${scene.text}</p><span class="btn">${scene.action}</span></div></div>
+    <div class="tabs"><span>Accueil</span><span>Scanner</span><span class="on">Collection</span><span>Plus</span></div>`;
+  document.getElementById("phone-collection").innerHTML = phone("0 livre", "Collection", "", SCENES[0]);
+  document.getElementById("phone-search").innerHTML = phone("Recherche", "Résultats", '<div class="search">« Le livre introuvable »</div>', SCENES[3]);
+
+  document.querySelectorAll("[data-set]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.documentElement.dataset.theme = button.dataset.set;
+      document.querySelectorAll("[data-set]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+    });
+  });
+</script>
+</body>
+</html>

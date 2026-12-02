@@ -4,6 +4,44 @@
 
 ---
 
+## 2026-12-02 (undevicies) - Fond en mosaïque corrigé ; signets des illustrations
+
+- **Fond** (retour : « on voit la jonction de l'image répétée, patchwork,
+  pas pro », surtout en sombre sur grand écran) : `--k-mottle` était une
+  texture SVG de 600 px répétée en mosaïque, dont les carreaux presque
+  identiques se voyaient. Remplacée par deux dégradés radiaux très doux sur
+  toute la page (aucune répétition), clair et sombre. La fibre fine
+  (`--k-grain`, 220 px, raccord sans jointure) reste. Vérifié : capture
+  1600 × 1000 en sombre, puis amplifiée × 7 : ni jointure ni carreau.
+  Maquettes phase7 et phase8 alignées. **Pas encore publié.**
+- **Maquette des illustrations** (`phase8-illustrations`) : décision de ne
+  pas intégrer pour l'instant. Signets revus deux fois : d'abord ils
+  débordaient ou étaient recouverts, puis ils se dressaient vers le haut
+  (« comme s'ils s'envolaient »). Règle retenue : un signet pend, il sort
+  par le bas du livre posé sur l'étagère et tombe devant la planche ; aucun
+  sur le livre tombé.
+
+---
+
+## 2026-12-02 (duodevicies) - Maquette : illustrations en aplats découpés (rien dans l'app)
+
+Direction artistique choisie par l'utilisateur après réflexion écrite :
+aplats découpés (formes pleines, sans contour, palette des couvertures et
+de l'étagère, signet rouge seul accent, petite ombre « papier découpé »),
+enrichis de quelques objets de nature morte (plante, tasse, lampe), centrés
+sur le livre. Images légères en SVG dessinées à la main (pas d'images
+générées). Le trait continu (première tentative) est abandonné.
+
+- Maquette : `docs/maquettes/phase8-illustrations.html` (source
+  `.src.html`, `node docs/maquettes/build.mjs phase8-illustrations`).
+  Sept scènes : collection vide, liste d'envies vide, aucune série, aucun
+  résultat, hors ligne, erreur, bienvenue ; planche + deux écrans de
+  téléphone ; clair et sombre (palette d'illustration propre à chaque
+  thème : `--il-*`).
+- À décider : style, scènes à garder ou revoir, taille dans l'app.
+
+---
+
 ## 2026-12-02 (septendecies) - Habillage intégré : grain, étagère, accueil connecté
 
 Choix de l'utilisateur sur la maquette `phase7-habillage` : grain
