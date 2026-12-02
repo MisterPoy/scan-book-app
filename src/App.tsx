@@ -69,7 +69,7 @@ import {
   unpublishWishlist,
   type WishBook,
 } from "./services/wishlist";
-import { haveIt, type HaveItAnswer, type Loan } from "./utils/shelfChecks";
+import { daysSince, haveIt, isLoanOverdue, LOAN_REMINDER_CHOICES, type HaveItAnswer, type Loan } from "./utils/shelfChecks";
 import Button from "./components/ui/Button";
 import { detectIsbn } from "./utils/searchQuery";
 import { auth, db } from "./firebase";
@@ -1037,29 +1037,17 @@ function App() {
         return obj;
       };
 
-      // Nettoyer complètement l'objet livre
+      // Toute la fiche est réécrite : on part du livre complet pour ne rien
+      // perdre (prêt, coup de cœur, date de lecture, série, tome…). Avant le
+      // 02/12/2026, une liste fixe de champs effaçait silencieusement le prêt
+      // et d'autres informations à chaque modification.
       const cleanedBook = cleanObject({
-        isbn: updatedBook.isbn,
-        title: updatedBook.title,
+        ...updatedBook,
         authors: updatedBook.authors || [],
-        addedAt: updatedBook.addedAt,
         updatedAt: new Date().toISOString(),
-        isRead: updatedBook.isRead,
         readingStatus:
           updatedBook.readingStatus || (updatedBook.isRead ? "lu" : "a_lire"),
         bookType: updatedBook.bookType || "physique",
-        customCoverUrl: updatedBook.customCoverUrl,
-        publisher: updatedBook.publisher,
-        publishedDate: updatedBook.publishedDate,
-        description: updatedBook.description,
-        pageCount: updatedBook.pageCount,
-        isManualEntry: updatedBook.isManualEntry,
-        genre: updatedBook.genre,
-        tags: updatedBook.tags,
-        libraries: updatedBook.libraries,
-        categories: updatedBook.categories,
-        personalNote: updatedBook.personalNote,
-        notes: updatedBook.notes,
       });
 
       await setDoc(ref, cleanedBook);
@@ -1681,6 +1669,39 @@ function App() {
               ? "stall"
               : "armchair";
 
+  // Prêts : filtre de la collection, carte de l'accueil, rappel du jour.
+  const [collectionOnlyLent, setCollectionOnlyLent] = useState(false);
+  const homeLoans = useMemo(() => {
+    const lent = collectionBooks.filter((item) => item.loan);
+    const due = lent
+      .filter((item) => isLoanOverdue(item.loan))
+      .map((item) => ({ isbn: item.isbn, title: item.title, to: item.loan!.to, days: daysSince(item.loan!.since) }))
+      .sort((a, b) => b.days - a.days);
+    return { total: lent.length, due };
+  }, [collectionBooks]);
+  const openLoans = () => {
+    setCollectionOnlyLent(true);
+    navigate("/collection");
+  };
+  useEffect(() => {
+    if (!homeLoans.due.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      if (localStorage.getItem("kodeks-rappel-prets") === today) return;
+      localStorage.setItem("kodeks-rappel-prets", today);
+    } catch {
+      return;
+    }
+    const first = homeLoans.due[0];
+    setAddMessage({
+      text:
+        homeLoans.due.length === 1
+          ? `Rappel : « ${first.title} » est prêté à ${first.to} depuis ${first.days} jours.`
+          : `Rappel : ${homeLoans.due.length} livres prêtés sont à récupérer (dont « ${first.title} », chez ${first.to}).`,
+      type: "info",
+    });
+  }, [homeLoans]);
+
   // Accueil d'un lecteur connecté : lectures en cours et derniers ajouts.
   const homeRecent = useMemo(
     () => [...collectionBooks].sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? "")).slice(0, 10),
@@ -1839,12 +1860,19 @@ function App() {
     }
   };
 
-  const handleLend = async (isbn: string, to: string | null) => {
+  const handleLend = async (isbn: string, to: string | null, remindDays: number | null = 30) => {
     const target = collectionBooks.find((item) => item.isbn === isbn);
     if (!target) return;
-    await updateBookInFirestore({
-      ...target,
-      loan: to ? { to, since: new Date().toISOString() } : undefined,
+    const loan = to ? { to, since: new Date().toISOString(), remindDays } : undefined;
+    // Affichage immédiat, avant même la réponse du serveur.
+    setCollectionBooks((books) => books.map((item) => (item.isbn === isbn ? { ...item, loan } : item)));
+    await updateBookInFirestore({ ...target, loan });
+    const when = LOAN_REMINDER_CHOICES.find((choice) => choice.days === remindDays)?.label;
+    setAddMessage({
+      text: to
+        ? `« ${target.title} » est noté comme prêté à ${to}.${remindDays === null ? "" : ` Rappel dans ${when ?? `${remindDays} jours`}.`}`
+        : `« ${target.title} » est revenu : le prêt est clos.`,
+      type: "success",
     });
   };
 
@@ -2129,7 +2157,7 @@ function App() {
                 onEdit={() => handleEditBook(ownedBook)}
                 onRemove={() => setBookPendingRemoval(ownedBook)}
                 onUpdateCover={(cover) => updateBookCover(ownedBook.isbn, cover)}
-                onLend={(to) => void handleLend(ownedBook.isbn, to)}
+                onLend={(to, remindDays) => void handleLend(ownedBook.isbn, to, remindDays)}
                 series={ownedSeries}
                 onOpenSeries={openSeriesInCollection}
                 onOpenVolume={openOwnedBook}
@@ -2148,6 +2176,8 @@ function App() {
             )
           ) : (
             <CollectionPage
+              onlyLent={collectionOnlyLent}
+              onOnlyLentChange={setCollectionOnlyLent}
               books={collectionBooks}
               libraries={userLibraries}
               filters={filters}
@@ -2260,6 +2290,8 @@ function App() {
                 )
               }
               onSelectMany={(isbns) => setSelectedSearchResults(isbns)}
+              wishIsbns={wishIsbns}
+              onToggleWish={(target) => void toggleWish(target)}
               onAddSelected={handleAddSelectedBooks}
             />
           </div>
@@ -2276,6 +2308,8 @@ function App() {
             readingNow={homeReading}
             recentlyAdded={homeRecent}
             onOpenBook={(isbn) => navigate(`/collection/${encodeURIComponent(isbn)}`)}
+            loans={homeLoans}
+            onOpenLoans={openLoans}
             search={
               <SearchBox
                 onSearchText={(query) => void handleTextSearch(query)}
@@ -2625,6 +2659,8 @@ function App() {
           onLibraries={() => setShowLibraryManager(true)}
           onSettings={() => setShowSettings(true)}
           onExport={() => setShowExport(true)}
+          loanCount={homeLoans.total}
+          onLoans={openLoans}
           onAdminShelf={() => setShowShelfImport(true)}
           onAdminAnnouncements={() => setShowAnnouncementManager(true)}
           onAdminUsers={() => setShowUserManagement(true)}

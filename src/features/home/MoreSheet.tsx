@@ -13,6 +13,8 @@ interface MoreSheetProps {
   onLibraries: () => void;
   onSettings: () => void;
   onExport: () => void;
+  loanCount: number;
+  onLoans: () => void;
   onAdminShelf: () => void;
   onAdminAnnouncements: () => void;
   onAdminUsers: () => void;
@@ -60,6 +62,16 @@ export default function MoreSheet(props: MoreSheetProps) {
           label="Liste d'envies"
           detail={props.wishCount ? String(props.wishCount) : undefined}
           onClick={run(props.onWishlist)}
+        />
+        <Item
+          icon={
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7.5h10.5M4 7.5 7.5 4M4 7.5 7.5 11M20 16.5H9.5M20 16.5 16.5 13M20 16.5 16.5 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          }
+          label="Mes prêts"
+          detail={props.loanCount ? String(props.loanCount) : undefined}
+          onClick={run(props.onLoans)}
         />
         <Item icon={<DownloadIcon />} label="Exporter ma collection" detail="CSV, PDF" onClick={run(props.onExport)} />
         <Item icon={<GearIcon />} label="Réglages" onClick={run(props.onSettings)} />

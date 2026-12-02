@@ -5,6 +5,27 @@ export interface Loan {
   to: string;
   /** Date du prêt (ISO). */
   since: string;
+  /** Rappel au bout de n jours ; null = pas de rappel ; absent = 30 jours. */
+  remindDays?: number | null;
+}
+
+/** Délais proposés au moment du prêt. */
+export const LOAN_REMINDER_CHOICES: Array<{ days: number | null; label: string }> = [
+  { days: 14, label: "2 semaines" },
+  { days: 30, label: "1 mois" },
+  { days: 60, label: "2 mois" },
+  { days: 90, label: "3 mois" },
+  { days: null, label: "Pas de rappel" },
+];
+
+/** « Rappel dans 1 mois », « Rappel en retard de 4 jours », « Sans rappel ». */
+export function loanReminderLabel(loan: Loan, now: Date = new Date()): string {
+  if (loan.remindDays === null) return "Sans rappel";
+  const remaining = (loan.remindDays ?? LOAN_REMINDER_DAYS) - daysSince(loan.since, now);
+  if (remaining > 1) return `Rappel dans ${remaining} jours`;
+  if (remaining === 1) return "Rappel demain";
+  if (remaining === 0) return "Rappel aujourd'hui";
+  return `Rappel dépassé de ${-remaining} jour${remaining < -1 ? "s" : ""}`;
 }
 
 /** Au-delà, le prêt est signalé dans l'app (pas de notification). */
@@ -25,7 +46,8 @@ export function loanLabel(loan: Loan, now: Date = new Date()): string {
 }
 
 export function isLoanOverdue(loan: Loan | undefined, now: Date = new Date()): boolean {
-  return Boolean(loan && daysSince(loan.since, now) >= LOAN_REMINDER_DAYS);
+  if (!loan || loan.remindDays === null) return false;
+  return daysSince(loan.since, now) >= (loan.remindDays ?? LOAN_REMINDER_DAYS);
 }
 
 interface OwnedLike {

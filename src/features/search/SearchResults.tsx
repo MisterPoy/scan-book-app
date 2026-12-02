@@ -24,6 +24,9 @@ interface SearchResultsProps {
   onToggle: (isbn: string) => void;
   onSelectMany: (isbns: string[]) => void;
   onAddSelected: () => void;
+  /** Liste d'envies : livres déjà notés, et ajout / retrait en un geste. */
+  wishIsbns?: Set<string>;
+  onToggleWish?: (book: SearchBook) => void;
 }
 
 const SOURCE_NAMES: Record<string, string> = { bnf: "BnF", google: "Google Books", openlibrary: "Open Library" };
@@ -66,6 +69,8 @@ export default function SearchResults({
   onToggle,
   onSelectMany,
   onAddSelected,
+  wishIsbns,
+  onToggleWish,
 }: SearchResultsProps) {
   const visible = results.slice(0, visibleCount);
   const selectable = visible.filter((book) => book.isbn && !ownedIsbns.has(book.isbn)).map((book) => book.isbn as string);
@@ -202,15 +207,29 @@ export default function SearchResults({
               }
 
               return (
-                <li key={isbn || `${book.title}-${index}`} className="border-b border-rule">
+                <li key={isbn || `${book.title}-${index}`} className="flex items-center border-b border-rule">
                   <button
                     type="button"
                     onClick={() => onOpen(book)}
-                    className="k-ui grid w-full grid-cols-[52px_1fr_20px] items-center gap-3 px-1.5 py-3 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+                    className="k-ui grid min-w-0 flex-1 grid-cols-[52px_1fr_20px] items-center gap-3 px-1.5 py-3 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                   >
                     {content}
                     <ChevronRightIcon size={18} className="text-ink-3" />
                   </button>
+                  {onToggleWish && isbn && !owned && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleWish(book)}
+                      aria-pressed={Boolean(wishIsbns?.has(isbn))}
+                      aria-label={wishIsbns?.has(isbn) ? `Retirer « ${book.title} » de vos envies` : `Mettre « ${book.title} » dans vos envies`}
+                      title={wishIsbns?.has(isbn) ? "Dans vos envies" : "Mettre dans mes envies"}
+                      className="k-ui ml-1 grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-select hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      <svg viewBox="0 0 24 24" className={`size-[21px] ${wishIsbns?.has(isbn) ? "text-accent" : ""}`} aria-hidden="true">
+                        <path d="M7 4h10v16l-5-4-5 4z" fill={wishIsbns?.has(isbn) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  )}
                 </li>
               );
             })}

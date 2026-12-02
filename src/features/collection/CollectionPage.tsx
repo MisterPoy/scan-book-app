@@ -53,6 +53,9 @@ interface CollectionPageProps {
   /** Chercher dans les catalogues (avec un texte : un tome manquant, par exemple). */
   onSearchCatalog: (query?: string) => void;
   onManageLibraries: () => void;
+  /** Filtre « Prêtés » piloté de l'extérieur (lien « Mes prêts »). */
+  onlyLent?: boolean;
+  onOnlyLentChange?: (value: boolean) => void;
 }
 
 
@@ -206,7 +209,13 @@ export default function CollectionPage(props: CollectionPageProps) {
     });
   const criteriaReady = useRef(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [onlyLent, setOnlyLent] = useState(false);
+  const [onlyLentLocal, setOnlyLentLocal] = useState(false);
+  const onlyLent = props.onlyLent ?? onlyLentLocal;
+  const setOnlyLent = (next: boolean | ((value: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(onlyLent) : next;
+    if (props.onOnlyLentChange) props.onOnlyLentChange(value);
+    else setOnlyLentLocal(value);
+  };
   const longPress = useRef<{ timer: number | null; fired: boolean }>({ timer: null, fired: false });
 
   useEffect(() => {

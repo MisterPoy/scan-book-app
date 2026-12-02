@@ -4,6 +4,46 @@
 
 ---
 
+## 2026-12-02 (quatervicies) - Envies plus visibles ; prêts réparés et complétés
+
+Retours de l'utilisateur : on ne voit pas comment ajouter un livre aux
+envies ; après « Prêter ce livre », impossible de savoir si c'est noté, où
+voir les prêts, et les rappels ne sont pas clairs.
+
+- **Bug grave corrigé** (`App.updateBookInFirestore`) : la sauvegarde d'un
+  livre modifié réécrivait toute la fiche avec une liste fixe de champs,
+  sans `loan`, `isFavorite`, `readAt`, `series`, `volume`, `collection`,
+  `language`… Le prêt n'était donc **jamais enregistré**, et toute
+  modification (statut, format, bibliothèques, coup de cœur) effaçait ces
+  informations. La fiche est maintenant réécrite à partir du livre complet.
+  Conséquence : les coups de cœur, dates de lecture et séries saisies à la
+  main déjà perdus avant le correctif ne reviennent pas.
+- **Envies** : bouton « Envie » / « Dans mes envies » avec texte sur la fiche
+  d'un livre du catalogue ; marque-page sur chaque ligne des résultats de
+  recherche (livres non possédés) ; liste vide qui explique les deux gestes.
+- **Prêts** :
+  - délai de rappel choisi au prêt (2 semaines, 1 mois par défaut, 2 mois,
+    3 mois, pas de rappel) ; `Loan.remindDays`, `isLoanOverdue` et
+    `loanReminderLabel` dans `utils/shelfChecks.ts` (+ tests) ;
+  - confirmation visible : « « Titre » est noté comme prêté à Julie. Rappel
+    dans 2 semaines. », et « est revenu » au retour ; affichage immédiat ;
+  - fiche : « Prêté à Julie depuis… » + « Rappel dans 14 jours », bouton
+    « Il est revenu » ;
+  - « Mes prêts » dans le menu Plus et sur l'accueil (filtre « Prêtés » de
+    la collection, désormais pilotable depuis App) ;
+  - rappel dans l'app : carte « Prêts » sur l'accueil (livres à récupérer
+    en premier) et notification à l'ouverture, une fois par jour, s'il y a
+    un rappel en attente. Aucune notification sur le téléphone ni message à
+    l'emprunteur (décision du 01/12) ; les notifications du téléphone
+    seraient un chantier à part (serveur programmé, permission).
+- Test de bout en bout ajusté (deux boutons par ligne de résultat).
+- Vérifié : 117 tests, typecheck, lint, build, 8 parcours ; captures du
+  parcours de prêt sur téléphone (fenêtre, fiche avec rappel). Non vu : la
+  carte « Prêts » de l'accueil et le bouton « Envie » de la fiche avec un
+  compte réel.
+
+---
+
 ## 2026-12-02 (tervicies) - Journal des analyses d'étagère (coût, durée, précision)
 
 Demande : tracer chaque analyse de photo d'étagère pour connaître le coût réel

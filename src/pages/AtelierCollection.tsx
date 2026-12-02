@@ -93,7 +93,7 @@ export default function AtelierCollection() {
           onEdit={() => {}}
           onRemove={() => {}}
           onUpdateCover={() => {}}
-          onLend={(to) => update(current.isbn, { loan: to ? { to, since: new Date().toISOString() } : undefined })}
+          onLend={(to, remindDays) => update(current.isbn, { loan: to ? { to, since: new Date().toISOString(), remindDays } : undefined })}
         />
       ) : (
         <CollectionPage

@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { compactVolumes, daysSince, haveIt, isLoanOverdue, loanLabel } from "./shelfChecks";
+import { compactVolumes, daysSince, haveIt, isLoanOverdue, loanLabel, loanReminderLabel } from "./shelfChecks";
 
 const now = new Date("2026-12-01T12:00:00Z");
 
 describe("prêts", () => {
+  it("respecte le délai de rappel choisi au moment du prêt", () => {
+    const since = "2026-11-19T12:00:00Z"; // il y a 12 jours
+    expect(isLoanOverdue({ to: "Julie", since, remindDays: 14 }, now)).toBe(false);
+    expect(isLoanOverdue({ to: "Julie", since, remindDays: 7 }, now)).toBe(true);
+    expect(isLoanOverdue({ to: "Julie", since, remindDays: null }, now)).toBe(false);
+    expect(isLoanOverdue({ to: "Julie", since }, now)).toBe(false); // 30 jours par défaut
+    expect(loanReminderLabel({ to: "Julie", since, remindDays: 14 }, now)).toBe("Rappel dans 2 jours");
+    expect(loanReminderLabel({ to: "Julie", since, remindDays: 7 }, now)).toBe("Rappel dépassé de 5 jours");
+    expect(loanReminderLabel({ to: "Julie", since, remindDays: null }, now)).toBe("Sans rappel");
+  });
+
   it("compte les jours et formule le rappel", () => {
     expect(daysSince("2026-11-19T12:00:00Z", now)).toBe(12);
     expect(loanLabel({ to: "Julie", since: "2026-12-01T08:00:00Z" }, now)).toBe("Prêté à Julie aujourd'hui");

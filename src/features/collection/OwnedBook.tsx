@@ -9,7 +9,7 @@ import { resizeImage } from "../../firebase";
 import type { UserLibrary } from "../../types/library";
 import { simplifyStatus } from "../../utils/readingStatus";
 import { languageLabel, yearOf } from "../../utils/searchQuery";
-import { compactVolumes, isLoanOverdue, loanLabel, type Loan } from "../../utils/shelfChecks";
+import { compactVolumes, isLoanOverdue, LOAN_REMINDER_CHOICES, loanLabel, loanReminderLabel, type Loan } from "../../utils/shelfChecks";
 import Dialog from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/Field";
 
@@ -55,8 +55,8 @@ interface OwnedBookProps {
   onEdit: () => void;
   onRemove: () => void;
   onUpdateCover: (cover: string | null) => void;
-  /** Prête le livre (nom) ou le marque comme rendu (null). */
-  onLend: (to: string | null) => void;
+  /** Prête le livre (nom, délai de rappel) ou le marque comme rendu (null). */
+  onLend: (to: string | null, remindDays?: number | null) => void;
   /** Série du livre dans la collection (fiche du catalogue ou titre numéroté). */
   series?: OwnedSeries;
   onOpenSeries?: (name: string) => void;
@@ -204,6 +204,7 @@ export default function OwnedBook({
   onOpenVolume,
 }: OwnedBookProps) {
   const [lendOpen, setLendOpen] = useState(false);
+  const [remindDays, setRemindDays] = useState<number | null>(30);
   const [borrower, setBorrower] = useState("");
   const [borrowerError, setBorrowerError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -339,10 +340,12 @@ export default function OwnedBook({
               >
                 <p className="font-text text-[15px] text-ink">
                   {loanLabel(book.loan)}
-                  {isLoanOverdue(book.loan) && <span className="block font-ui text-xs text-accent-ink">Pensez à le récupérer.</span>}
+                  <span className={`block font-ui text-xs ${isLoanOverdue(book.loan) ? "text-accent-ink" : "text-ink-3"}`}>
+                    {isLoanOverdue(book.loan) ? "Pensez à le récupérer." : loanReminderLabel(book.loan)}
+                  </span>
                 </p>
                 <Button variant="secondary" size="sm" onClick={() => onLend(null)}>
-                  Rendu
+                  Il est revenu
                 </Button>
               </div>
             ) : (
@@ -462,7 +465,7 @@ export default function OwnedBook({
         open={lendOpen}
         onClose={() => setLendOpen(false)}
         title="Prêter ce livre"
-        description={`« ${book.title} » sera noté comme prêté. Après 30 jours, Kodeks vous le rappellera ici (rien n'est envoyé à la personne).`}
+        description={`« ${book.title} » sera noté comme prêté. Kodeks vous le rappellera dans l'app au bout du délai choisi (rien n'est envoyé à la personne).`}
         size="sm"
         footer={
           <>
@@ -476,8 +479,9 @@ export default function OwnedBook({
                   setBorrowerError("Indiquez à qui vous le prêtez.");
                   return;
                 }
-                onLend(name);
+                onLend(name, remindDays);
                 setBorrower("");
+                setRemindDays(30);
                 setBorrowerError(null);
                 setLendOpen(false);
               }}
@@ -497,6 +501,24 @@ export default function OwnedBook({
           error={borrowerError}
           hint="Un prénom suffit."
         />
+        <fieldset className="mt-5 grid gap-2">
+          <legend className="mb-2 font-ui text-sm font-semibold text-ink">Me le rappeler dans</legend>
+          <div className="flex flex-wrap gap-2">
+            {LOAN_REMINDER_CHOICES.map((choice) => (
+              <button
+                key={choice.label}
+                type="button"
+                aria-pressed={remindDays === choice.days}
+                onClick={() => setRemindDays(choice.days)}
+                className={`k-ui inline-flex min-h-10 items-center rounded-full border px-3.5 font-ui text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  remindDays === choice.days ? "border-ink bg-ink text-paper" : "border-rule text-ink-2 hover:border-ink hover:text-ink"
+                }`}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </Dialog>
     </article>
   );

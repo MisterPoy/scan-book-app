@@ -53,7 +53,10 @@ test("un visiteur cherche un titre, ouvre la fiche puis revient aux résultats",
   await expect(page.locator("#search-results li")).toHaveCount(14);
   await expect(page.getByRole("checkbox")).toHaveCount(0);
 
-  await page.locator("#search-results li").first().getByRole("button").click();
+  // Chaque ligne a deux boutons : la fiche, et le marque-page des envies.
+  const firstResult = page.locator("#search-results li").first();
+  await expect(firstResult.getByRole("button", { name: /dans vos envies/ })).toBeVisible();
+  await firstResult.getByRole("button").first().click();
   await expect(page).toHaveURL(/\/livre\/9782266320481$/);
   await expect(page.getByRole("heading", { level: 1, name: "Dune" })).toBeVisible();
   await expect(page.getByText("Français")).toBeVisible();

@@ -101,7 +101,7 @@ export default function WishlistPage(props: WishlistPageProps) {
             </Button>
           }
         >
-          Sur la fiche d'un livre, touchez « Mettre dans mes envies » : il apparaîtra ici.
+          Cherchez un livre, puis touchez le marque-page « Envie » sur sa fiche ou dans les résultats. En librairie : Scanner, puis « Je l'ai déjà ? ».
         </EmptyState>
       ) : (
         <ul className="mt-6 border-t border-ink">

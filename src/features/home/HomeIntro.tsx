@@ -46,6 +46,9 @@ interface HomeIntroProps {
   /** Derniers livres ajoutés à la collection. */
   recentlyAdded?: HomeBook[];
   onOpenBook?: (isbn: string) => void;
+  /** Prêts en cours : nombre, et ceux dont le rappel est passé. */
+  loans?: { total: number; due: Array<{ isbn: string; title: string; to: string; days: number }> };
+  onOpenLoans?: () => void;
 }
 
 const greeting = () => (new Date().getHours() >= 18 ? "Bonsoir" : "Bonjour");
@@ -64,6 +67,8 @@ export default function HomeIntro({
   readingNow = [],
   recentlyAdded = [],
   onOpenBook,
+  loans,
+  onOpenLoans,
 }: HomeIntroProps) {
   const hasBooks = signedIn && collectionCount > 0;
   const [welcomeSeen, setWelcomeSeen] = useState(() => {
@@ -151,6 +156,47 @@ export default function HomeIntro({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {hasBooks && loans && loans.total > 0 && (
+        <section className="mt-9" aria-labelledby="titre-prets">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="titre-prets" className="font-ui text-[15px] font-semibold text-ink">
+              Prêts
+            </h2>
+            <Button variant="link" size="sm" onClick={onOpenLoans}>
+              Mes prêts ({loans.total})
+            </Button>
+          </div>
+          {loans.due.length > 0 ? (
+            <ul className="mt-3 grid gap-2">
+              {loans.due.slice(0, 3).map((loan) => (
+                <li key={loan.isbn}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenBook?.(loan.isbn)}
+                    className="k-ui grid w-full grid-cols-[auto_1fr] items-center gap-3 rounded-[12px] border border-accent/50 bg-surface px-4 py-3 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-5 text-accent-ink" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
+                      <path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                    </svg>
+                    <span className="min-w-0">
+                      <span className="block truncate font-display text-[17px] leading-tight text-ink">{loan.title}</span>
+                      <span className="font-ui text-[13px] text-accent-ink">
+                        Prêté à {loan.to} depuis {loan.days} jours : pensez à le récupérer.
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 font-text text-[14.5px] text-ink-2">
+              {loans.total} livre{loans.total > 1 ? "s" : ""} prêté{loans.total > 1 ? "s" : ""}, aucun rappel en attente.
+            </p>
+          )}
         </section>
       )}
 

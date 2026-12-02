@@ -204,13 +204,15 @@ export default function BookDetail({
                   type="button"
                   onClick={onToggleWish}
                   aria-pressed={wished}
-                  aria-label={wished ? "Retirer de mes envies" : "Mettre dans mes envies"}
-                  title={wished ? "Dans vos envies" : "Mettre dans mes envies"}
-                  className="k-ui grid min-h-12 min-w-12 place-items-center rounded-[10px] border border-ink text-ink transition-colors hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink"
+                  title={wished ? "Toucher pour retirer de vos envies" : "Mettre dans ma liste d'envies"}
+                  className={`k-ui inline-flex min-h-12 items-center gap-2 rounded-[10px] border px-4 font-ui text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink ${
+                    wished ? "border-ink bg-select text-ink hover:bg-ink/[0.1]" : "border-ink text-ink hover:bg-ink hover:text-paper"
+                  }`}
                 >
-                  <svg viewBox="0 0 24 24" className={`size-[22px] ${wished ? "text-accent" : ""}`} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" className={`size-[20px] ${wished ? "text-accent" : ""}`} aria-hidden="true">
                     <path d="M7 4h10v16l-5-4-5 4z" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
                   </svg>
+                  {wished ? "Dans mes envies" : "Envie"}
                 </button>
               )}
             </div>
