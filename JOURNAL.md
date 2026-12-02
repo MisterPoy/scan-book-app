@@ -4,6 +4,27 @@
 
 ---
 
+## 2026-12-02 (decies) - Défilement entre les pages
+
+Retour de l'utilisateur : en touchant un tome dans la collection, la fiche
+s'ouvrait à la hauteur où l'on était dans la liste, pas en haut.
+
+- `components/ScrollManager.tsx` (dans `AppRoutes`, donc pour toutes les
+  pages) : une nouvelle page s'ouvre en haut ; Retour (app ou téléphone)
+  revient à la position quittée, avec nouvel essai pendant 1,5 s le temps
+  que la liste se reconstruise (arrêté si l'utilisateur défile) ; même page
+  avec autre filtre ou recherche : pas de saut. `history.scrollRestoration`
+  passé en manuel, positions gardées pour la session.
+- `CollectionPage` : le nombre de livres affichés (« Voir plus ») est gardé
+  quand on ouvre un livre puis revient ; remis à 40 seulement quand les
+  critères changent.
+- Tests : `ScrollManager.test.tsx` (ouverture en haut, Retour à la même
+  place, pas de saut sur la même page). 110 tests, typecheck, lint, build,
+  8 parcours Playwright. Non vérifié à l'écran avec un compte (collection
+  réelle) : à tester sur téléphone.
+
+---
+
 ## 2026-12-02 (nonies) - Incident : couvertures disparues, corrigé
 
 Retour de l'utilisateur : beaucoup de couvertures ne s'affichaient plus

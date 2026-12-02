@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import App from "./App.tsx";
+import ScrollManager from "./components/ScrollManager";
 import MentionsLegales from "./pages/MentionsLegales.tsx";
 import Confidentialite from "./pages/Confidentialite.tsx";
 import SharedWishlist from "./pages/SharedWishlist.tsx";
@@ -17,6 +18,7 @@ const AtelierEcrans = import.meta.env.DEV ? lazy(() => import("./pages/AtelierEc
 export default function AppRoutes() {
   return (
     <BrowserRouter>
+      <ScrollManager />
       <Routes>
         <Route path="/mentions-legales" element={<MentionsLegales />} />
         <Route path="/confidentialite" element={<Confidentialite />} />

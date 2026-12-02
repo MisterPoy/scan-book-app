@@ -21,6 +21,9 @@ import { compactVolumes, isLoanOverdue } from "../../utils/shelfChecks";
 import type { OwnedBookData } from "./OwnedBook";
 
 const PAGE_SIZE = 40;
+// Nombre de livres affichés, gardé quand on ouvre un livre puis revient :
+// le Retour retombe ainsi à l'endroit quitté, même après « Voir plus ».
+let rememberedVisible = PAGE_SIZE;
 const PREFS_KEY = "kodeks-collection-affichage";
 
 type ViewMode = "grid" | "list" | "series";
@@ -194,7 +197,13 @@ function SeriesView({
 export default function CollectionPage(props: CollectionPageProps) {
   const { books, libraries, filters, query, libraryView, selectionMode, selected } = props;
   const [{ sort, view }, setPrefs] = useState(readPrefs);
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [visible, setVisibleState] = useState(rememberedVisible);
+  const setVisible = (next: number | ((count: number) => number)) =>
+    setVisibleState((count) => {
+      rememberedVisible = typeof next === "function" ? next(count) : next;
+      return rememberedVisible;
+    });
+  const criteriaReady = useRef(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [onlyLent, setOnlyLent] = useState(false);
   const longPress = useRef<{ timer: number | null; fired: boolean }>({ timer: null, fired: false });
@@ -207,8 +216,15 @@ export default function CollectionPage(props: CollectionPageProps) {
     }
   }, [sort, view]);
 
-  // Revenir au début de la liste quand les critères changent.
-  useEffect(() => setVisible(PAGE_SIZE), [filters, query, libraryView, sort, onlyLent]);
+  // Revenir au début de la liste quand les critères changent (pas à l'ouverture).
+  useEffect(() => {
+    if (!criteriaReady.current) {
+      criteriaReady.current = true;
+      return;
+    }
+    rememberedVisible = PAGE_SIZE;
+    setVisibleState(PAGE_SIZE);
+  }, [filters, query, libraryView, sort, onlyLent]);
   const lentCount = books.filter((book) => book.loan).length;
   const overdueCount = books.filter((book) => isLoanOverdue(book.loan)).length;
 
