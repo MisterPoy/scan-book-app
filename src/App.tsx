@@ -2745,11 +2745,12 @@ function App() {
         }}
       />
 
-      {/* PWA Install Prompt */}
-      <PWAInstallPrompt />
-
-      {/* Scroll to Top Button */}
-      <ScrollToTop />
+      {/* Boutons flottants empilés au-dessus des onglets ; masqués quand une
+          barre d'action (.k-action-bar) est à l'écran, voir index.css. */}
+      <div className="k-float-dock pointer-events-none fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-30 flex flex-col items-end gap-2 md:bottom-5">
+        <ScrollToTop />
+        <PWAInstallPrompt />
+      </div>
 
       {/* Toast Notification */}
       <Toast

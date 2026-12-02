@@ -460,7 +460,7 @@ export default function ISBNScanner({ mode = 'single', onDetected, onBulkScanCom
 
       {mode === "batch" && scannedBooks.length > 0 && (
         <div className="grid gap-3">
-          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised md:bottom-4">
+          <div className="k-action-bar sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised md:bottom-4">
             <span className="font-ui text-[13.5px] text-ink-2">
               {scannedBooks.length} livre{scannedBooks.length > 1 ? "s" : ""} scanné{scannedBooks.length > 1 ? "s" : ""}
             </span>

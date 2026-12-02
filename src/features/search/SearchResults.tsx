@@ -220,7 +220,7 @@ export default function SearchResults({
           )}
 
           {selectionMode && selected.length > 0 && (
-            <div className="sticky bottom-3 z-20 mt-4 flex items-center justify-between gap-3 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised">
+            <div className="k-action-bar sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 mt-4 flex md:bottom-4 items-center justify-between gap-3 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised">
               <span className="font-ui text-[13.5px] text-ink-2">
                 {selected.length} livre{selected.length > 1 ? "s" : ""} sélectionné{selected.length > 1 ? "s" : ""}
               </span>

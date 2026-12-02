@@ -167,7 +167,7 @@ export default function BookDetail({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-surface/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <div className="k-action-bar fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-surface/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <div className="mx-auto max-w-3xl">
           {owned ? (
             <div className="grid grid-cols-[1fr_auto] gap-2">

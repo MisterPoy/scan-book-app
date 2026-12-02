@@ -590,7 +590,7 @@ export default function CollectionPage(props: CollectionPageProps) {
       )}
 
       {selectionMode && selected.length > 0 && (
-        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised md:bottom-4">
+        <div className="k-action-bar sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised md:bottom-4">
           <span className="font-ui text-[13.5px] text-ink-2">
             {selected.length} livre{selected.length > 1 ? "s" : ""}
           </span>

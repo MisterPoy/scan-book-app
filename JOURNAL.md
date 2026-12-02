@@ -4,6 +4,32 @@
 
 ---
 
+## 2026-12-02 (quinquies) - Refonte mise en production
+
+- Sur accord de l'utilisateur (« continue et mets en prod »), `main` avancé
+  en avance rapide jusqu'à `refonte-2026-12` (`2683ffb..f2203fe`, 20
+  commits) et envoyé sur GitHub ; Vercel construit la production
+  https://scan-book-app.vercel.app.
+- Règles Firestore : déjà déployées plus tôt (`sharedWishlists`), rien à
+  refaire.
+- Ce journal n'est pas encore envoyé : il partira avec le prochain envoi
+  groupé (limite Vercel gratuite).
+- **Correctif après essai sur téléphone** (non encore publié) : « Installer
+  l'app » et « Retour en haut » recouvraient la barre de sélection de la
+  collection, et « Retour en haut » (resté à l'ancien style, bleu) cachait
+  l'onglet « Plus ». Les deux boutons sont maintenant empilés dans une pile
+  flottante `.k-float-dock` (App.tsx) au-dessus des onglets, et masqués par
+  CSS (`html:has(.k-action-bar)`, index.css) dès qu'une barre d'action est à
+  l'écran : sélection de la collection, sélection des résultats, lot du
+  scanner, barre de la fiche livre. La barre de sélection des résultats
+  remonte aussi au-dessus des onglets (elle était `bottom-3`, donc dessous).
+  « Retour en haut » refait au nouveau style. Vérifié : typecheck, lint,
+  105 tests, build, aperçu mobile (pile visible, masquée en sélection).
+- Restent : retirer de `legacy-skin.css` les règles inutiles, 5 points non
+  cochés de l'inventaire, migration VPS (session `kodeks-vps`).
+
+---
+
 ## 2026-12-02 (quater) - Étape 6 : derniers écrans refaits (scanner, annonces, admin)
 
 Plus aucun écran à l'ancien style. Logique gardée telle quelle (caméra,

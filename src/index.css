@@ -499,3 +499,15 @@ html[data-theme="dark"] .to-gray-50 {
     opacity: 0.5;
   }
 }
+
+/* Une barre d'action (sélection, lot, fiche) prend le bas de l'écran :
+   les boutons flottants s'effacent pour ne pas la recouvrir. */
+html:has(.k-action-bar) .k-float-dock {
+  display: none;
+}
+
+/* Une barre d'action (sélection, lot, fiche) prend le bas de l'écran :
+   les boutons flottants s'effacent pour ne pas la recouvrir. */
+html:has(.k-action-bar) .k-float-dock {
+  display: none;
+}
