@@ -10,11 +10,8 @@ import {
 } from "react";
 import {
   X,
-  Books,
-  PencilSimple,
   Trash,
   Warning,
-  Tag,
 } from "phosphor-react";
 
 const ISBNScanner = lazy(() => import("./components/ISBNScanner"));
@@ -28,9 +25,8 @@ const UserManagement = lazy(() =>
 );
 const ShelfImportModal = lazy(() => import("./components/ShelfImportModal"));
 import PostScanConfirm from "./components/PostScanConfirm";
-import EditBookModal from "./components/EditBookModal";
 import type { FilterState } from "./types/filters";
-import LibraryManager from "./components/LibraryManager";
+import LibrariesDialog from "./features/libraries/LibrariesDialog";
 import LibrarySelector from "./components/LibrarySelector";
 import AnnouncementDisplay from "./components/AnnouncementDisplay";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
@@ -38,7 +34,6 @@ import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
-import GenreSelector from "./components/GenreSelector";
 import { useBookFilters } from "./hooks/useBookFilters";
 import { useFocusTrap } from "./hooks/useFocusTrap";
 import type { UserLibrary } from "./types/library";
@@ -56,6 +51,9 @@ import SettingsDialog from "./features/settings/SettingsDialog";
 import CollectionPage from "./features/collection/CollectionPage";
 import OwnedBook from "./features/collection/OwnedBook";
 import WishlistPage from "./features/wishlist/WishlistPage";
+import BookFormDialog from "./features/books/BookFormDialog";
+import { EMPTY_BOOK_FORM, fieldsToForm, formToFields, type BookFormValues } from "./utils/bookForm";
+import { Notice } from "./components/ui/Display";
 import { HaveItDialog, ScanChoiceDialog, type ScanMode } from "./features/scan/ScanDialogs";
 import {
   addWish,
@@ -88,7 +86,6 @@ import {
   collection,
 } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import { resizeImage } from "./firebase";
 import {
   syncUserProfile,
   updateUserProfileStats,
@@ -105,8 +102,6 @@ import ConfirmDialog from "./components/ConfirmDialog";
 import { deleteCurrentUserAccount } from "./services/accountDeletion";
 import { createCollectionBookDocument } from "./utils/collectionBookDocument";
 import {
-  BookTypeField,
-  ReadingStatusField,
   type BookType,
   type ReadingStatus,
 } from "./components/BookMetadata";
@@ -208,18 +203,7 @@ async function enrichBookBeforeAdd(book: GoogleBook): Promise<GoogleBook> {
 
 const PENDING_ADD_KEY = "kodeks-ajout-en-attente";
 
-const EMPTY_MANUAL_BOOK = {
-  title: "",
-  authors: "",
-  publisher: "",
-  publishedDate: "",
-  description: "",
-  pageCount: "",
-  customCoverUrl: "",
-  readingStatus: "a_lire" as ReadingStatus,
-  bookType: "physique" as BookType,
-  genre: "",
-};
+const EMPTY_MANUAL_BOOK: BookFormValues = EMPTY_BOOK_FORM;
 
 function App() {
   const [book, setBook] = useState<GoogleBook | null>(null);
@@ -283,13 +267,14 @@ function App() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [lastSearchQuery, setLastSearchQuery] = useState("");
   const [showManualAdd, setShowManualAdd] = useState(false);
-  const [manualBook, setManualBook] = useState({ ...EMPTY_MANUAL_BOOK });
-  const [manualFormError, setManualFormError] = useState<string | null>(null);
+  const [manualBook, setManualBook] = useState<BookFormValues>({ ...EMPTY_MANUAL_BOOK });
   const [resumeManualAddAfterAuth, setResumeManualAddAfterAuth] =
     useState(false);
   const [selectedSearchResults, setSelectedSearchResults] = useState<string[]>([]);
   const [showEditModal, setShowEditModal] = useState(false);
   const [bookToEdit, setBookToEdit] = useState<CollectionBook | null>(null);
+  const [editValues, setEditValues] = useState<BookFormValues>(EMPTY_BOOK_FORM);
+  const [manualSaving, setManualSaving] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
     readingStatus: [],
     bookType: [],
@@ -330,12 +315,10 @@ function App() {
   const closeManualAdd = () => {
     setShowManualAdd(false);
     setManualBook({ ...EMPTY_MANUAL_BOOK });
-    setManualFormError(null);
     setResumeManualAddAfterAuth(false);
   };
 
   const openManualAdd = () => {
-    setManualFormError(null);
     setShowManualAdd(true);
   };
 
@@ -665,67 +648,23 @@ function App() {
     setScanning(true); // Reprendre le scan
   };
 
-  const handleManualBookSubmit = () => {
-    if (!manualBook.title.trim()) {
-      setManualFormError("Indiquez le titre du livre.");
-      document.getElementById("manual-title")?.focus();
-      return;
-    }
-
+  // Ajout à la main : un visiteur se connecte d'abord (sa saisie est gardée).
+  const submitManualBook = async (values: BookFormValues) => {
     if (!user) {
-      setManualFormError(
-        "Connectez-vous pour enregistrer ce livre. Votre saisie sera conservée.",
-      );
+      authenticateBeforeManualAdd();
       return;
     }
-
-    setManualFormError(null);
-
-    const book = {
-      title: manualBook.title,
-      authors: manualBook.authors
-        ? manualBook.authors.split(",").map((a) => a.trim())
-        : [],
-      publisher: manualBook.publisher || undefined,
-      publishedDate: manualBook.publishedDate || undefined,
-      description: manualBook.description || undefined,
-      pageCount: manualBook.pageCount
-        ? parseInt(manualBook.pageCount)
-        : undefined,
-      isbn: `manual_${crypto.randomUUID()}`,
-      customCoverUrl: manualBook.customCoverUrl || undefined,
-      readingStatus: manualBook.readingStatus,
-      bookType: manualBook.bookType,
-      genre: manualBook.genre.trim() || undefined,
-    };
-
-    setBook(book);
-    setShowManualAdd(false);
-    setManualBook({ ...EMPTY_MANUAL_BOOK });
-  };
-
-  const handleManualCoverUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setManualFormError("Sélectionnez un fichier image.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setManualFormError("Le fichier doit faire moins de 5 Mo.");
-      return;
-    }
-
+    setManualSaving(true);
     try {
-      setManualFormError(null);
-      const base64Image = await resizeImage(file, 400, 0.8);
-      setManualBook((prev) => ({ ...prev, customCoverUrl: base64Image }));
-    } catch (error) {
-      console.error("Erreur traitement image:", error);
-      setManualFormError("L'image n'a pas pu être traitée.");
+      const fields = formToFields(values);
+      await addToCollection(
+        values.libraries.length ? values.libraries : undefined,
+        { ...fields, isbn: `manual_${crypto.randomUUID()}` },
+        user,
+      );
+      closeManualAdd();
+    } finally {
+      setManualSaving(false);
     }
   };
 
@@ -1130,7 +1069,19 @@ function App() {
 
   const handleEditBook = (book: CollectionBook) => {
     setBookToEdit(book);
+    setEditValues(fieldsToForm(book));
     setShowEditModal(true);
+  };
+
+  const saveEditedBook = (values: BookFormValues) => {
+    if (!bookToEdit) return;
+    const fields = formToFields(values);
+    handleSaveEditedBook({
+      ...bookToEdit,
+      ...fields,
+      isRead: fields.readingStatus === "lu",
+      readAt: fields.readingStatus === "lu" ? bookToEdit.readAt || new Date().toISOString() : undefined,
+    });
   };
 
   const handleSaveEditedBook = (updatedBook: CollectionBook) => {
@@ -2488,350 +2439,48 @@ function App() {
         />
       )}
 
-      {/* Manual Add Modal */}
+      {/* Ajout à la main */}
       {showManualAdd && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 md:p-4 max-md:p-0">
-          <div
-            ref={manualAddModalRef}
-            className="kodeks-modal relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl md:max-h-[90vh] max-md:h-full max-md:max-h-full max-md:rounded-none"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="manual-add-title"
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white/95 p-4 backdrop-blur md:p-6">
-              <h2
-                id="manual-add-title"
-                className="text-2xl font-bold text-gray-900"
-              >
-                <PencilSimple size={16} weight="regular" aria-hidden="true" /> Ajouter un livre
-                manuellement
-              </h2>
-              <button
-                onClick={closeManualAdd}
-                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900 transition-all cursor-pointer"
-                aria-label="Fermer la fenêtre d'ajout manuel"
-                title="Fermer"
-              >
-                <X size={24} weight="bold" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="p-4 md:p-6">
-              {!user && (
-                <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                  <p className="font-semibold">Connexion nécessaire pour enregistrer</p>
-                  <p className="mt-1">
-                    Vous pouvez préparer la fiche maintenant. Votre saisie sera
-                    conservée pendant la connexion.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={authenticateBeforeManualAdd}
-                    className="mt-3 rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-                  >
-                    Se connecter
-                  </button>
-                </div>
-              )}
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
-                {/* Colonne gauche - Informations */}
-                <div className="kodeks-panel space-y-4 p-4 md:p-5">
-                  <div>
-                    <label
-                      htmlFor="manual-title"
-                      className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                      Titre * (obligatoire)
-                    </label>
-                    <input
-                      id="manual-title"
-                      type="text"
-                      value={manualBook.title}
-                      onChange={(e) =>
-                        setManualBook((prev) => ({
-                          ...prev,
-                          title: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="Titre du livre"
-                      aria-invalid={manualFormError ? "true" : undefined}
-                      aria-describedby={manualFormError ? "manual-title-error" : undefined}
-                    />
-                    {manualFormError && (
-                      <p
-                        id="manual-title-error"
-                        role="alert"
-                        className="mt-2 text-sm font-medium text-red-700"
-                      >
-                        {manualFormError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="manual-authors"
-                      className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                      Auteur(s) (séparés par des virgules)
-                    </label>
-                    <input
-                      id="manual-authors"
-                      type="text"
-                      value={manualBook.authors}
-                      onChange={(e) =>
-                        setManualBook((prev) => ({
-                          ...prev,
-                          authors: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="Auteur 1, Auteur 2"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="manual-publisher"
-                      className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                      Éditeur
-                    </label>
-                    <input
-                      id="manual-publisher"
-                      type="text"
-                      value={manualBook.publisher}
-                      onChange={(e) =>
-                        setManualBook((prev) => ({
-                          ...prev,
-                          publisher: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="Nom de l'éditeur"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label
-                        htmlFor="manual-published-date"
-                        className="block text-sm font-medium text-gray-700 mb-2"
-                      >
-                        Année
-                      </label>
-                      <input
-                        id="manual-published-date"
-                        type="text"
-                        value={manualBook.publishedDate}
-                        onChange={(e) =>
-                          setManualBook((prev) => ({
-                            ...prev,
-                            publishedDate: e.target.value,
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                        placeholder="2024"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="manual-page-count"
-                        className="block text-sm font-medium text-gray-700 mb-2"
-                      >
-                        Pages
-                      </label>
-                      <input
-                        id="manual-page-count"
-                        type="number"
-                        value={manualBook.pageCount}
-                        onChange={(e) =>
-                          setManualBook((prev) => ({
-                            ...prev,
-                            pageCount: e.target.value,
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                        placeholder="250"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="manual-description"
-                      className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                      Description
-                    </label>
-                    <textarea
-                      id="manual-description"
-                      value={manualBook.description}
-                      onChange={(e) =>
-                        setManualBook((prev) => ({
-                          ...prev,
-                          description: e.target.value,
-                        }))
-                      }
-                      rows={4}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      placeholder="Résumé du livre..."
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="manual-reading-status"
-                        className="mb-2 block text-sm font-medium text-gray-700"
-                      >
-                        Statut de lecture
-                      </label>
-                      <ReadingStatusField
-                        id="manual-reading-status"
-                        value={manualBook.readingStatus}
-                        onChange={(readingStatus) =>
-                          setManualBook((previous) => ({
-                            ...previous,
-                            readingStatus,
-                          }))
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="manual-book-type"
-                        className="mb-2 block text-sm font-medium text-gray-700"
-                      >
-                        Type de livre
-                      </label>
-                      <BookTypeField
-                        id="manual-book-type"
-                        value={manualBook.bookType}
-                        onChange={(bookType) =>
-                          setManualBook((previous) => ({
-                            ...previous,
-                            bookType,
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="manual-genre"
-                      className="mb-2 block text-sm font-medium text-gray-700"
-                    >
-                      <Tag size={16} weight="regular" className="mr-2 inline" />
-                      Genre principal
-                    </label>
-                    <GenreSelector
-                      id="manual-genre"
-                      value={manualBook.genre}
-                      onChange={(genre) =>
-                        setManualBook((previous) => ({ ...previous, genre }))
-                      }
-                      usedGenres={availableGenres}
-                    />
-                  </div>
-                </div>
-
-                {/* Colonne droite - Couverture */}
-                <div className="kodeks-panel h-fit space-y-4 p-4 md:sticky md:top-24 md:p-5">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Couverture personnalisée
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-                      {manualBook.customCoverUrl ? (
-                        <div className="relative">
-                          <img
-                            src={manualBook.customCoverUrl}
-                            alt="Aperçu couverture"
-                            className="w-32 h-48 object-cover mx-auto rounded"
-                          />
-                          <button
-                            onClick={() =>
-                              setManualBook((prev) => ({
-                                ...prev,
-                                customCoverUrl: "",
-                              }))
-                            }
-                            className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
-                            aria-label="Supprimer la couverture"
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
-                      ) : (
-                        <div>
-                          <div className="text-gray-400 mb-2">
-                            <Books size={64} weight="regular" />
-                          </div>
-                          <p className="text-gray-600 text-sm mb-3">
-                            Aucune couverture
-                          </p>
-                        </div>
-                      )}
-
-                      <label className="inline-block px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 cursor-pointer transition-colors">
-                        {manualBook.customCoverUrl ? "Changer" : "Ajouter"} une
-                        image
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleManualCoverUpload}
-                          className="hidden"
-                        />
-                      </label>
-                      <p className="mt-3 text-xs text-gray-500">
-                        L'image est optimisée automatiquement puis synchronisée avec ce livre.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="sticky bottom-0 -mx-4 mt-6 flex justify-end gap-3 border-t bg-white/95 px-4 py-4 backdrop-blur md:-mx-6 md:px-6">
-                <button
-                  onClick={closeManualAdd}
-                  className="px-6 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={user ? handleManualBookSubmit : authenticateBeforeManualAdd}
-                  className="px-6 py-2 text-sm font-medium text-white bg-purple-600 rounded-md hover:bg-purple-700 transition-colors cursor-pointer"
-                >
-                  {user ? "Créer le livre" : "Se connecter pour continuer"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <BookFormDialog
+          open
+          onClose={closeManualAdd}
+          title="Ajouter un livre à la main"
+          values={manualBook}
+          onChange={setManualBook}
+          onSubmit={submitManualBook}
+          submitLabel={user ? "Ajouter à ma collection" : "Me connecter pour l'enregistrer"}
+          busy={manualSaving}
+          genres={availableGenres}
+          libraries={userLibraries}
+          notice={
+            !user ? (
+              <Notice>Vous pouvez remplir la fiche maintenant : elle est gardée pendant la connexion.</Notice>
+            ) : undefined
+          }
+        />
       )}
 
-      {/* Edit Book Modal */}
-      {bookToEdit && (
-        <EditBookModal
-          book={bookToEdit}
-          isOpen={showEditModal}
+      {/* Modification d'un livre */}
+      {bookToEdit && showEditModal && (
+        <BookFormDialog
+          open
           onClose={() => {
             setShowEditModal(false);
             setBookToEdit(null);
           }}
-          onSave={handleSaveEditedBook}
-          userLibraries={userLibraries}
-          availableGenres={availableGenres}
-          onCreateLibrary={createUserLibrary}
+          title="Modifier le livre"
+          values={editValues}
+          onChange={setEditValues}
+          onSubmit={saveEditedBook}
+          submitLabel="Enregistrer"
+          genres={availableGenres}
+          libraries={userLibraries}
+          identifier={bookToEdit.isManualEntry ? undefined : bookToEdit.isbn}
         />
       )}
 
       {/* Library Manager Modal */}
-      <LibraryManager
+      <LibrariesDialog
         libraries={userLibraries}
         bookCounts={Object.fromEntries(
           userLibraries.map((library) => [

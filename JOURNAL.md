@@ -25,6 +25,12 @@
   Rappel : gregdev.tech expire le 07/09/2027, renouvellement auto désactivé.
 - Point ouvert : choix du domaine par l'utilisateur ; nouveau VPS à inscrire
   dans `Cerveau/outils.md` une fois livré (IP, offre, prix de renouvellement).
+- Complément : laisser expirer kodeks-app.tech pour le racheter moins cher est
+  déconseillé (2 mois sans adresse, risque de rachat par un tiers). Registre
+  public (RDAP) vérifié le 02/12 : **kodeks.fr libre** (environ 10,99 €/an
+  chez Hostinger, à confirmer à la commande), ainsi que kodeksapp.com ;
+  kodeks.com, .app, .net, .org, .io, .co pris. Recommandation révisée :
+  kodeks.fr, et kodeks-app.tech gardé comme adresse d'essai la 1re année.
 
 ## 2026-12-02 - Rappel de prêt personnel, aperçus Vercel en échec, règle « dire les mauvais choix »
 
@@ -44,6 +50,12 @@
   **Règles Firestore déployées** (`firebase-tools deploy --only
   firestore:rules`, « Deploy complete ») : seule nouveauté, `sharedWishlists` ;
   le reste des règles est identique à la production, qui n'est pas affectée.
+- **Adresse de test en ligne** : https://kodeks-git-refonte-2026-12-mrpoys-projects.vercel.app
+  (variables `VITE_FIREBASE_*` et `FIREBASE_PROJECT_ID` cochées aussi pour
+  Preview par l'utilisateur ; construction réussie ; recherche réelle
+  vérifiée, 34 résultats). Domaine ajouté aux domaines autorisés de Firebase
+  Auth (via Claude in Chrome) pour la connexion Google. `OPENAI_API_KEY` reste
+  en Production seulement (pas de photo d'étagère sur l'adresse de test).
 - Nouvelle règle globale (Cerveau/regles.md, section 8) : dire franchement,
   avant d'agir, quand une direction semble mauvaise.
 - Migration VPS : réflexion confiée à la session existante « Kodeks :

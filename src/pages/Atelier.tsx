@@ -12,6 +12,9 @@ import MoreSheet from "../features/home/MoreSheet";
 import SettingsDialog from "../features/settings/SettingsDialog";
 import { HaveItDialog, ScanChoiceDialog } from "../features/scan/ScanDialogs";
 import { haveIt } from "../utils/shelfChecks";
+import BookFormDialog from "../features/books/BookFormDialog";
+import LibrariesDialog from "../features/libraries/LibrariesDialog";
+import { EMPTY_BOOK_FORM } from "../utils/bookForm";
 
 /**
  * Atelier des composants (développement seulement, adresse /atelier) :
@@ -25,6 +28,9 @@ export default function Atelier() {
   const [confirmation, setConfirmation] = useState("");
   const [scanChoice, setScanChoice] = useState(false);
   const [check, setCheck] = useState(false);
+  const [bookForm, setBookForm] = useState(false);
+  const [formValues, setFormValues] = useState(EMPTY_BOOK_FORM);
+  const [libs, setLibs] = useState(false);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { resolvedTheme, setPreference } = useTheme();
@@ -133,6 +139,8 @@ export default function Atelier() {
             <Button variant="secondary" onClick={() => setSettings(true)}>Ouvrir les réglages</Button>
             <Button variant="secondary" onClick={() => setScanChoice(true)}>Choix du scan</Button>
             <Button variant="secondary" onClick={() => setCheck(true)}>« Je l'ai déjà ? »</Button>
+            <Button variant="secondary" onClick={() => setBookForm(true)}>Formulaire de livre</Button>
+            <Button variant="secondary" onClick={() => setLibs(true)}>Bibliothèques</Button>
           </div>
         </section>
 
@@ -152,6 +160,10 @@ export default function Atelier() {
         <SettingsDialog open onClose={() => setSettings(false)} displayName="Greg" email="lecteur@exemple.fr" onSignOut={() => new Promise((resolve) => setTimeout(resolve, 600))} deleteConfirmation={confirmation} onDeleteConfirmationChange={setConfirmation} deleting={false} onDeleteAccount={() => {}} />
       )}
 
+      {bookForm && (
+        <BookFormDialog open onClose={() => setBookForm(false)} title="Ajouter un livre à la main" values={formValues} onChange={setFormValues} onSubmit={() => setBookForm(false)} submitLabel="Ajouter à ma collection" genres={["Roman", "Manga"]} libraries={[{ id: "salon", name: "Salon", color: "#1f3a33", icon: "BK", createdAt: "" }]} />
+      )}
+      <LibrariesDialog isOpen={libs} onClose={() => setLibs(false)} libraries={[{ id: "salon", name: "Salon", color: "#1f3a33", icon: "BK", createdAt: "" }, { id: "mangas", name: "Mangas", color: "#c2331a", icon: "ST", createdAt: "", description: "Étagère du bureau" }]} bookCounts={{ salon: 12, mangas: 34 }} onCreateLibrary={async () => "x"} onUpdateLibrary={async () => {}} onDeleteLibrary={async () => {}} />
       <ScanChoiceDialog open={scanChoice} onClose={() => setScanChoice(false)} onChoose={() => setScanChoice(false)} />
       <HaveItDialog
         open={check}

@@ -47,7 +47,7 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Scan par lot | Pile temporaire, « Déjà scanné ! », retirer de la pile, réinitialiser, valider le lot | 2 | ☐ |
 | Confirmation après scan | « Livre détecté » : auteur, éditeur, ISBN, résumé, Ajouter / Annuler | 2 | ☐ |
 | Confirmation d'ajout groupé | Métadonnées chargées, livres non trouvés signalés, choix de bibliothèques | 2 | ☐ |
-| Ajout manuel | Titre, auteur, ISBN, éditeur, année, pages, description, genre, couverture personnalisée | 2 | ☐ |
+| Ajout manuel | Titre, auteur, ISBN, éditeur, année, pages, description, genre, couverture personnalisée | 2 | ✔ (formulaire commun refait, série et tome en plus, saisie gardée pendant la connexion) |
 | Choix des bibliothèques à l'ajout | « Ajouter à une bibliothèque (optionnel) » | 2 | ☐ |
 | **Import d'une étagère en photo (admin)** | Caméra intégrée ou fichiers, consignes, contrôle flou/sombre, analyse OpenAI, 2e passe en gros plan, statuts Prêt / À vérifier / Non résolu / Déjà présent, choix de l'édition, recherche corrigée, coût par photo, « Reprendre les photos » | 6 (design) — fonction gardée telle quelle | ☐ |
 
@@ -63,10 +63,10 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Fiche d'un livre possédé | Statut de lecture, type (Physique / Numérique / Audio), bibliothèques, note personnelle, tags | 3 | ✔ (`/collection/:isbn`) |
 | Changer le statut / type | Directement depuis la fiche | 3 | ✔ |
 | Favoris | Filtre « Favoris uniquement / Non favoris » | 3 | ✔ (« coup de cœur » désormais réglable sur la fiche) |
-| Modifier un livre | Tous les champs, genre (suggestions ou genre personnalisé), couverture : changer, supprimer, restaurer l'originale | 3 | ✔ (fenêtre de modification encore à l'ancien style, étape 6) |
+| Modifier un livre | Tous les champs, genre (suggestions ou genre personnalisé), couverture : changer, supprimer, restaurer l'originale | 3 | ✔ (formulaire commun refait : tous les champs, série, tome, bibliothèques, couverture) |
 | Retirer de la collection | Avec confirmation | 3 | ✔ (avec confirmation) |
 | Exports | CSV et PDF, toute la collection ou par bibliothèque | 3 | ✔ (fenêtre « Exporter » : CSV et PDF, tout ou par bibliothèque) |
-| Bibliothèques | Créer, modifier, supprimer ; nom, icône, couleur ; badges sur les livres | 3 | ☐ |
+| Bibliothèques | Créer, modifier, supprimer ; nom, icône, couleur ; badges sur les livres | 3 | ✔ (refaites : créer, modifier, supprimer avec confirmation, couleur, icône) |
 | Statuts | Non lu, À lire, En cours, Lu, Abandonné → simplifiés (« Non lu » fusionné à « À lire »), **à valider** | 3 | ✔ (4 statuts affichés, « Non lu » lu comme « À lire », données inchangées) |
 
 ## 5. Administration (réservée à l'admin)
