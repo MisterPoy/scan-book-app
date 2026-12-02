@@ -21,6 +21,8 @@ interface PostScanDialogProps {
   libraries: UserLibrary[];
   selectedLibraries: string[];
   onLibrarySelectionChange: (ids: string[]) => void;
+  /** Crée une bibliothèque sur le moment (renvoie son identifiant). */
+  onCreateLibrary?: (name: string) => Promise<string | undefined>;
 }
 
 /** Livre détecté par le scanner : vérifier, choisir où le ranger, ajouter. */
@@ -65,12 +67,17 @@ export default function PostScanDialog(props: PostScanDialogProps) {
         {props.description && (
           <p className="line-clamp-4 font-text text-[14.5px] leading-relaxed text-ink-2">{props.description}</p>
         )}
-        {props.libraries.length > 0 && (
+        {(props.libraries.length > 0 || props.onCreateLibrary) && (
           <fieldset className="grid gap-2">
             <legend className="mb-2">
               <Kicker>Ranger dans</Kicker>
             </legend>
-            <LibraryChips libraries={props.libraries} selected={props.selectedLibraries} onChange={props.onLibrarySelectionChange} />
+            <LibraryChips
+              libraries={props.libraries}
+              selected={props.selectedLibraries}
+              onChange={props.onLibrarySelectionChange}
+              onCreate={props.onCreateLibrary}
+            />
           </fieldset>
         )}
       </div>

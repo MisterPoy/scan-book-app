@@ -7,6 +7,7 @@ import { PencilIcon, PlusIcon } from "../../components/ui/icons";
 import type { UserLibrary } from "../../types/library";
 import { renderLibraryIcon } from "../../utils/iconRenderer";
 import { focusFirstInvalid } from "../../utils/forms";
+import { LIBRARY_COLORS, LIBRARY_ICONS } from "./libraryPalette";
 
 type LibraryInput = Omit<UserLibrary, "id" | "createdAt">;
 
@@ -20,9 +21,8 @@ interface LibrariesDialogProps {
   onClose: () => void;
 }
 
-/** Couleurs accordées à l'identité (les anciennes couleurs restent affichées telles quelles). */
-const COLORS = ["#121110", "#c2331a", "#1f3a33", "#1e2b45", "#b8862d", "#5a2330", "#3d5a2a", "#2f4f5f", "#8a4b2f", "#69645b"];
-const ICONS = ["BK", "BO", "NB", "ST", "HT", "BM", "TG", "RK", "DM", "PL", "PN", "MH", "GM", "UM", "SP", "GC"];
+const COLORS = LIBRARY_COLORS;
+const ICONS = LIBRARY_ICONS;
 
 type View = { kind: "list" } | { kind: "form"; editing: UserLibrary | null } | { kind: "delete"; library: UserLibrary };
 

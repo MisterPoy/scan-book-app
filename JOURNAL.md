@@ -4,6 +4,30 @@
 
 ---
 
+## 2026-12-02 (quindecies) - Créer une bibliothèque au moment de l'ajout
+
+Retour de l'utilisateur : après un scan (surtout une pile, ex. 3 BD), pas de
+bibliothèque « BD » : il fallait valider, créer la bibliothèque, puis y
+rattacher chaque livre à la main.
+
+- `LibraryChips` : pastille « + Nouvelle bibliothèque » qui ouvre un petit
+  champ (nom, « Créer et cocher », Annuler, Entrée valide, Échap annule
+  sans fermer la fenêtre). Nom vide : message au champ et focus. Nom déjà
+  pris (sans casse ni accents) : la bibliothèque existante est cochée. La
+  nouvelle bibliothèque est créée dans Firestore et cochée d'office.
+- Branché sur l'ajout d'un livre (`PostScanDialog`), d'une pile
+  (`BulkAddConfirmModal`) et la photo d'étagère (`ShelfImportModal`) ; la
+  zone « Ranger dans » s'affiche aussi quand on n'a encore aucune
+  bibliothèque.
+- `App.quickCreateLibrary` : nom seul, première couleur libre
+  (`features/libraries/libraryPalette.ts`, palette partagée avec
+  `LibrariesDialog`), icône par défaut.
+- Vérifié : 110 tests, typecheck, lint, build, 8 parcours ; aperçu mobile
+  (atelier, ajout d'une pile) : message pour nom vide, création de « BD »
+  cochée d'office.
+
+---
+
 ## 2026-12-02 (quaterdecies) - URGENT : le scanner ne s'ouvrait pas
 
 Retour de l'utilisateur (prioritaire, publication directe demandée) : après

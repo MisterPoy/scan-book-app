@@ -26,6 +26,7 @@ import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
 import UpdateNotice from "./components/UpdateNotice";
 import ExportDialog from "./features/collection/ExportDialog";
+import { LIBRARY_ICONS, nextLibraryColor } from "./features/libraries/libraryPalette";
 import { preferSeriesView } from "./features/collection/collectionPrefs";
 import { groupSeries, seriesInfo } from "./utils/collectionView";
 import { setCoverPersister } from "./utils/coverResolver";
@@ -799,6 +800,15 @@ function App() {
       console.error("Erreur création bibliothèque:", err);
     }
   };
+
+  // Création rapide au moment d'un ajout (scan d'un livre, d'une pile,
+  // photo d'étagère) : nom seul, couleur libre suivante, icône par défaut.
+  const quickCreateLibrary = (name: string) =>
+    createUserLibrary({
+      name,
+      color: nextLibraryColor(userLibraries.map((library) => library.color)),
+      icon: LIBRARY_ICONS[0],
+    });
 
   const updateUserLibrary = async (
     libraryId: string,
@@ -2527,6 +2537,7 @@ function App() {
             user={user}
             existingBooks={collectionBooks}
             userLibraries={userLibraries}
+            onCreateLibrary={quickCreateLibrary}
             onClose={() => setShowShelfImport(false)}
             onConfirm={handleShelfImportConfirm}
           />
@@ -2557,6 +2568,7 @@ function App() {
           libraries={userLibraries}
           selectedLibraries={selectedLibrariesForAdd}
           onLibrarySelectionChange={setSelectedLibrariesForAdd}
+          onCreateLibrary={quickCreateLibrary}
         />
       )}
 
@@ -2567,6 +2579,7 @@ function App() {
         onConfirm={handleBulkAddConfirm}
         onCancel={handleBulkAddCancel}
         userLibraries={userLibraries}
+        onCreateLibrary={quickCreateLibrary}
       />
 
       {/* Scan Mode Selector Modal */}

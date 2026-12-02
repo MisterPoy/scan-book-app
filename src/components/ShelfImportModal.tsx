@@ -55,6 +55,8 @@ interface ShelfImportModalProps {
   userLibraries: UserLibrary[];
   onClose: () => void;
   onConfirm: (isbns: string[], libraries?: string[]) => Promise<void>;
+  /** Crée une bibliothèque sur le moment (renvoie son identifiant). */
+  onCreateLibrary?: (name: string) => Promise<string | undefined>;
 }
 
 const MAX_PHOTOS = 5;
@@ -177,6 +179,7 @@ export default function ShelfImportModal({
   userLibraries,
   onClose,
   onConfirm,
+  onCreateLibrary,
 }: ShelfImportModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement>(null);
@@ -976,12 +979,17 @@ export default function ShelfImportModal({
               })}
             </ul>
 
-            {userLibraries.length > 0 && (
+            {(userLibraries.length > 0 || onCreateLibrary) && (
               <fieldset className="grid gap-2">
                 <legend className="mb-2">
                   <Kicker>Ranger les livres cochés dans</Kicker>
                 </legend>
-                <LibraryChips libraries={userLibraries} selected={selectedLibraries} onChange={setSelectedLibraries} />
+                <LibraryChips
+                  libraries={userLibraries}
+                  selected={selectedLibraries}
+                  onChange={setSelectedLibraries}
+                  onCreate={onCreateLibrary}
+                />
               </fieldset>
             )}
 

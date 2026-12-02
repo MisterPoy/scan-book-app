@@ -43,6 +43,7 @@ export default function AtelierEcrans() {
   const [scanner, setScanner] = useState<"single" | "batch" | null>(null);
   const [modal, setModal] = useState<Announcement | null>(null);
   const [bulk, setBulk] = useState(false);
+  const [libraries, setLibraries] = useState<UserLibrary[]>(LIBRARIES);
   const [manager, setManager] = useState(false);
   const [shelf, setShelf] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -102,7 +103,12 @@ export default function AtelierEcrans() {
       <BulkAddConfirmModal
         isOpen={bulk}
         isbns={["9782070612758", "9782723442282", "9780000000002"]}
-        userLibraries={LIBRARIES}
+        userLibraries={libraries}
+        onCreateLibrary={async (name) => {
+          const id = `atelier-${Date.now()}`;
+          setLibraries((list) => [...list, { id, name, color: "#1e2b45", icon: "BK", createdAt: "" }]);
+          return id;
+        }}
         onCancel={() => setBulk(false)}
         onConfirm={async () => setBulk(false)}
       />

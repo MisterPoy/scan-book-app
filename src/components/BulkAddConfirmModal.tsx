@@ -16,12 +16,14 @@ interface BulkAddConfirmModalProps {
   onCancel: () => void;
   isOpen: boolean;
   userLibraries?: UserLibrary[];
+  /** Crée une bibliothèque sur le moment (renvoie son identifiant). */
+  onCreateLibrary?: (name: string) => Promise<string | undefined>;
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
 /** Après un scan par lot : relire la pile, annoter, ranger, puis tout ajouter. */
-export default function BulkAddConfirmModal({ isbns, onConfirm, onCancel, isOpen, userLibraries = [] }: BulkAddConfirmModalProps) {
+export default function BulkAddConfirmModal({ isbns, onConfirm, onCancel, isOpen, userLibraries = [], onCreateLibrary }: BulkAddConfirmModalProps) {
   const [books, setBooks] = useState<ScannedBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -159,12 +161,17 @@ export default function BulkAddConfirmModal({ isbns, onConfirm, onCancel, isOpen
             })}
           </ul>
 
-          {userLibraries.length > 0 && (
+          {(userLibraries.length > 0 || onCreateLibrary) && (
             <fieldset className="grid gap-2">
               <legend className="mb-2">
                 <Kicker>Ranger toute la pile dans</Kicker>
               </legend>
-              <LibraryChips libraries={userLibraries} selected={selectedLibraries} onChange={setSelectedLibraries} />
+              <LibraryChips
+                libraries={userLibraries}
+                selected={selectedLibraries}
+                onChange={setSelectedLibraries}
+                onCreate={onCreateLibrary}
+              />
             </fieldset>
           )}
         </div>
