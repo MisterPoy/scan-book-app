@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-02 (ter) - Étape 6 : confirmation après scan et actions groupées
+
+- `features/scan/PostScanDialog.tsx` remplace `PostScanConfirm` : livre
+  détecté (couverture, auteur, éditeur, année, pages, ISBN, résumé court),
+  « Ranger dans » (bibliothèques), « Ajouter à ma collection » avec
+  chargement, « Scanner un autre » ; cas « ISBN détecté » quand aucun
+  catalogue ne connaît le livre.
+- Retrait groupé et rangement groupé dans des bibliothèques passés au
+  composant `Dialog` (Échap, Retour du téléphone, confirmation claire).
+- Supprimés : `PostScanConfirm`, anciens pièges de focus devenus inutiles.
+- Vérifié : 107 tests, lint, build, 8 parcours. **Pas vu à l'écran** (demande
+  un compte et la caméra) : à confirmer sur l'adresse de test.
+- Envoyé avec `OPENAI_API_KEY` cochée en Preview : la photo d'étagère doit
+  marcher sur l'adresse de test (admin).
+- Restent à l'ancien style, habillés par `legacy-skin.css` : scanner ISBN,
+  ajout groupé (`BulkAddConfirmModal`), photo d'étagère, annonces,
+  utilisateurs (admin).
+
+---
+
 ## 2026-12-02 (bis) - Étape 6 : ajout à la main, modification et bibliothèques refaits
 
 - `features/books/BookFormDialog.tsx` + `utils/bookForm.ts` (+ tests) :

@@ -10,8 +10,6 @@ import {
 } from "react";
 import {
   X,
-  Trash,
-  Warning,
 } from "phosphor-react";
 
 const ISBNScanner = lazy(() => import("./components/ISBNScanner"));
@@ -24,10 +22,8 @@ const UserManagement = lazy(() =>
   })),
 );
 const ShelfImportModal = lazy(() => import("./components/ShelfImportModal"));
-import PostScanConfirm from "./components/PostScanConfirm";
 import type { FilterState } from "./types/filters";
 import LibrariesDialog from "./features/libraries/LibrariesDialog";
-import LibrarySelector from "./components/LibrarySelector";
 import AnnouncementDisplay from "./components/AnnouncementDisplay";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
@@ -52,6 +48,8 @@ import CollectionPage from "./features/collection/CollectionPage";
 import OwnedBook from "./features/collection/OwnedBook";
 import WishlistPage from "./features/wishlist/WishlistPage";
 import BookFormDialog from "./features/books/BookFormDialog";
+import PostScanDialog from "./features/scan/PostScanDialog";
+import Dialog from "./components/ui/Dialog";
 import { EMPTY_BOOK_FORM, fieldsToForm, formToFields, type BookFormValues } from "./utils/bookForm";
 import { Notice } from "./components/ui/Display";
 import { HaveItDialog, ScanChoiceDialog, type ScanMode } from "./features/scan/ScanDialogs";
@@ -302,8 +300,6 @@ function App() {
   const [selectedLibraryView, setSelectedLibraryView] = useState<string | null>(
     null,
   ); // null = tous les livres
-  const manualAddModalRef = useFocusTrap<HTMLDivElement>(showManualAdd);
-  const bulkDeleteModalRef = useFocusTrap<HTMLDivElement>(showBulkDeleteModal);
   const userManagementModalRef =
     useFocusTrap<HTMLDivElement>(showUserManagement);
 
@@ -392,12 +388,6 @@ function App() {
     if (isSearching) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [isSearching]);
 
-  useModalCloseRequest(manualAddModalRef, showManualAdd, closeManualAdd);
-  useModalCloseRequest(
-    bulkDeleteModalRef,
-    showBulkDeleteModal,
-    closeBulkDeleteModal,
-  );
   useModalCloseRequest(
     userManagementModalRef,
     showUserManagement,
@@ -2556,7 +2546,7 @@ function App() {
 
       {/* Post-Scan Confirmation Modal */}
       {showPostScanConfirm && scannedBookData && (
-        <PostScanConfirm
+        <PostScanDialog
           isbn={scannedBookData.isbn}
           title={scannedBookData.title}
           authors={scannedBookData.authors}
@@ -2567,7 +2557,8 @@ function App() {
           coverUrl={scannedBookData.coverUrl}
           onConfirm={handlePostScanConfirm}
           onCancel={handlePostScanCancel}
-          userLibraries={userLibraries}
+          adding={addingToCollection}
+          libraries={userLibraries}
           selectedLibraries={selectedLibrariesForAdd}
           onLibrarySelectionChange={setSelectedLibrariesForAdd}
         />
@@ -2616,51 +2607,21 @@ function App() {
         onWish={() => haveItBook && void toggleWish(haveItBook)}
       />
 
-      {/* Bulk Delete Confirmation Modal */}
-      {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
-          <div
-            ref={bulkDeleteModalRef}
-            className="bg-white rounded-lg shadow-xl max-w-md w-full p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bulk-delete-title"
-          >
-            <div className="flex items-start gap-4 mb-6">
-              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center" aria-hidden="true">
-                <Warning size={24} weight="bold" className="text-red-600" />
-              </div>
-              <div className="flex-1">
-                <h2
-                  id="bulk-delete-title"
-                  className="text-xl font-bold text-red-600 mb-2"
-                >
-                  Supprimer définitivement ?
-                </h2>
-                <p className="text-gray-700">
-                  Vous êtes sur le point de supprimer{" "}
-                  <strong className="text-red-600">
-                    {selectedBooks.length}
-                  </strong>{" "}
-                  livre
-                  {selectedBooks.length > 1 ? "s" : ""} de votre collection.
-                </p>
-                <p className="text-sm font-semibold text-red-600 mt-2">
-                  Cette action est irréversible et ne peut pas être annulée.
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={closeBulkDeleteModal}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
-                aria-label="Annuler la suppression"
-              >
-                Annuler
-              </button>
-              <button
-                aria-label={`Supprimer définitivement ${selectedBooks.length} livre${selectedBooks.length > 1 ? 's' : ''}`}
-                onClick={async () => {
+      {/* Retrait groupé de livres */}
+      <Dialog
+        open={showBulkDeleteModal}
+        onClose={closeBulkDeleteModal}
+        title={`Retirer ${selectedBooks.length} livre${selectedBooks.length > 1 ? "s" : ""} ?`}
+        description="Ils quitteront votre collection, avec leurs notes, statuts et prêts. Cette action est définitive."
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={closeBulkDeleteModal}>
+              Annuler
+            </Button>
+            <Button
+              variant="danger"
+              onClick={async () => {
                   try {
                     if (!user) return;
 
@@ -2709,72 +2670,64 @@ function App() {
                     });
                   }
                 }}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors cursor-pointer flex items-center gap-2"
-              >
-                <Trash size={16} weight="bold" aria-hidden="true" />
-                Supprimer {selectedBooks.length} livre
-                {selectedBooks.length > 1 ? "s" : ""}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Bulk Add to Libraries Modal */}
-      {showBulkLibraryModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div
-            className="bg-white rounded-lg shadow-xl max-w-md w-full p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bulk-library-title"
-          >
-            <h2
-              id="bulk-library-title"
-              className="text-xl font-bold text-gray-900 mb-4"
             >
-              Ajouter à une ou plusieurs bibliothèques
-            </h2>
+              Retirer {selectedBooks.length} livre{selectedBooks.length > 1 ? "s" : ""}
+            </Button>
+          </>
+        }
+      />
 
-            <p className="text-sm text-gray-600 mb-4" role="status">
-              {selectedBooks.length} livre{selectedBooks.length > 1 ? "s" : ""}{" "}
-              sélectionné{selectedBooks.length > 1 ? "s" : ""}
-            </p>
-
-            <div className="mb-6">
-              <LibrarySelector
-                libraries={userLibraries}
-                selectedLibraries={bulkLibrarySelection}
-                onSelectionChange={setBulkLibrarySelection}
-                title="Sélectionnez les bibliothèques"
-                emptyMessage="Aucune bibliothèque disponible"
-              />
-            </div>
-
-            <div className="flex justify-end gap-3">
+      {/* Rangement groupé dans des bibliothèques */}
+      <Dialog
+        open={showBulkLibraryModal}
+        onClose={() => {
+          setShowBulkLibraryModal(false);
+          setBulkLibrarySelection([]);
+        }}
+        title="Ranger dans des bibliothèques"
+        description={`${selectedBooks.length} livre${selectedBooks.length > 1 ? "s" : ""} sélectionné${selectedBooks.length > 1 ? "s" : ""}.`}
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShowBulkLibraryModal(false);
+                setBulkLibrarySelection([]);
+              }}
+            >
+              Annuler
+            </Button>
+            <Button disabled={bulkLibrarySelection.length === 0} onClick={handleBulkAddToLibraries}>
+              Ranger
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          {userLibraries.map((library) => {
+            const selected = bulkLibrarySelection.includes(library.id);
+            return (
               <button
-                onClick={() => {
-                  setShowBulkLibraryModal(false);
-                  setBulkLibrarySelection([]);
-                }}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
-                aria-label="Annuler et fermer"
+                key={library.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() =>
+                  setBulkLibrarySelection((current) =>
+                    selected ? current.filter((id) => id !== library.id) : [...current, library.id],
+                  )
+                }
+                className={`k-ui inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-ui text-sm font-medium transition-colors ${
+                  selected ? "border-ink bg-ink text-paper" : "border-rule text-ink-2 hover:border-ink hover:text-ink"
+                }`}
               >
-                Annuler
+                <span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: library.color }} />
+                {library.name}
               </button>
-              <button
-                onClick={handleBulkAddToLibraries}
-                disabled={bulkLibrarySelection.length === 0}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                aria-label={`Ajouter ${selectedBooks.length} livre${selectedBooks.length > 1 ? 's' : ''} à ${bulkLibrarySelection.length} bibliothèque${bulkLibrarySelection.length > 1 ? 's' : ''}`}
-              >
-                Ajouter à {bulkLibrarySelection.length} bibliothèque
-                {bulkLibrarySelection.length > 1 ? "s" : ""}
-              </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
-      )}
+      </Dialog>
 
       {/* Réglages : apparence, compte (déconnexion confirmée, suppression), application */}
       {showSettings && user && (
