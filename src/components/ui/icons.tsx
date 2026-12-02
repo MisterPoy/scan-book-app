@@ -56,4 +56,5 @@ export const CloudOffIcon = (p: IconProps) => (
 );
 export const TrashIcon = (p: IconProps) => <Icon {...p}><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5" /></Icon>;
 export const AlertIcon = (p: IconProps) => <Icon {...p}><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17v.01" /></Icon>;
+export const DownloadIcon = (p: IconProps) => <Icon {...p}><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></Icon>;
 export const PhoneIcon = (p: IconProps) => <Icon {...p}><path d="M7.5 3h9v18h-9zM11 18h2" /></Icon>;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CollectionPage from "../features/collection/CollectionPage";
 import OwnedBook, { type OwnedBookData } from "../features/collection/OwnedBook";
+import ExportDialog from "../features/collection/ExportDialog";
 import { EMPTY_FILTERS, type FilterState } from "../types/filters";
 import type { UserLibrary } from "../types/library";
 
@@ -22,6 +23,7 @@ const SAMPLE: OwnedBookData[] = [
 ];
 
 export default function AtelierCollection() {
+  const [exportOpen, setExportOpen] = useState(false);
   const [books, setBooks] = useState(SAMPLE);
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [query, setQuery] = useState("");
@@ -76,13 +78,13 @@ export default function AtelierCollection() {
           onOpenBook={(book) => setOpen(book.isbn)}
           onBulkDelete={() => {}}
           onBulkLibraries={() => {}}
-          onExportCsv={() => {}}
-          onExportPdf={() => {}}
+          onExport={() => setExportOpen(true)}
           onScan={() => {}}
           onSearchCatalog={() => {}}
           onManageLibraries={() => {}}
         />
       )}
+      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} books={books} libraries={LIBRARIES} onExportCsv={() => {}} onExportPdf={() => {}} />
     </div>
   );
 }

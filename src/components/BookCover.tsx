@@ -3,6 +3,7 @@ import {
   coverSkin,
   forgetCover,
   isUsableIsbn,
+  peekCover,
   resolveCover,
 } from "../utils/coverResolver";
 
@@ -20,10 +21,24 @@ interface BookCoverProps {
 
 type Status = "searching" | "image" | "none";
 
+interface CoverState {
+  src: string | null;
+  status: Status;
+}
+
+/** Ce qu'on sait sans attendre : image enregistrée, mémoire de l'appareil, ou rien. */
+function knownCover(customCoverUrl: string | undefined, isbn: string | undefined): CoverState {
+  if (customCoverUrl) return { src: customCoverUrl, status: "image" };
+  if (!isUsableIsbn(isbn)) return { src: null, status: "none" };
+  const cached = peekCover(isbn);
+  if (cached !== undefined) return { src: cached, status: cached ? "image" : "none" };
+  return { src: null, status: "searching" };
+}
+
 /**
- * Couverture d'un livre. Tant qu'aucune image n'est confirmée, affiche une
- * couverture composée (titre et auteur), lisible et toujours centrée, avec un
- * fin indicateur pendant la recherche. L'image trouvée apparaît en fondu.
+ * Couverture d'un livre. Une image déjà connue s'affiche tout de suite (sans
+ * fondu si le téléphone l'a déjà). Sinon, couverture composée (titre et
+ * auteur) avec un fin indicateur pendant la recherche, puis l'image en fondu.
  */
 export default function BookCover({
   title,
@@ -35,16 +50,17 @@ export default function BookCover({
 }: BookCoverProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [src, setSrc] = useState<string | null>(customCoverUrl ?? null);
-  const [status, setStatus] = useState<Status>(
-    customCoverUrl ? "image" : isUsableIsbn(isbn) ? "searching" : "none",
-  );
-  const [loaded, setLoaded] = useState(false);
+  const [cover, setCover] = useState<CoverState>(() => knownCover(customCoverUrl, isbn));
+  // Adresse de l'image effectivement affichée, et si elle l'a été sans attendre.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [instantSrc, setInstantSrc] = useState<string | null>(null);
+  const { src, status } = cover;
+  const loaded = src !== null && loadedSrc === src;
 
   // Ne chercher que les couvertures proches de l'écran.
   useEffect(() => {
     const frame = frameRef.current;
-    if (!frame || visible) return;
+    if (!frame || visible || status !== "searching") return;
     if (typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;
@@ -60,29 +76,16 @@ export default function BookCover({
     );
     observer.observe(frame);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [visible, status]);
 
   useEffect(() => {
-    setLoaded(false);
-    if (customCoverUrl) {
-      setSrc(customCoverUrl);
-      setStatus("image");
-      return;
-    }
-    if (!isUsableIsbn(isbn)) {
-      setSrc(null);
-      setStatus("none");
-      return;
-    }
-    setSrc(null);
-    setStatus("searching");
-    if (!visible) return;
+    const next = knownCover(customCoverUrl, isbn);
+    setCover((previous) => (previous.src === next.src && previous.status === next.status ? previous : next));
+    if (next.status !== "searching" || !visible || !isUsableIsbn(isbn)) return;
 
     let cancelled = false;
     resolveCover(isbn).then((url) => {
-      if (cancelled) return;
-      setSrc(url);
-      setStatus(url ? "image" : "none");
+      if (!cancelled) setCover({ src: url, status: url ? "image" : "none" });
     });
     return () => {
       cancelled = true;
@@ -90,20 +93,14 @@ export default function BookCover({
   }, [customCoverUrl, isbn, visible]);
 
   const handleError = () => {
-    setLoaded(false);
     if (src && src === customCoverUrl && isUsableIsbn(isbn)) {
       // L'image enregistrée ne répond plus : on cherche ailleurs.
-      setSrc(null);
-      setStatus("searching");
-      resolveCover(isbn).then((url) => {
-        setSrc(url);
-        setStatus(url ? "image" : "none");
-      });
+      setCover({ src: null, status: "searching" });
+      resolveCover(isbn).then((url) => setCover({ src: url, status: url ? "image" : "none" }));
       return;
     }
     if (isbn) forgetCover(isbn);
-    setSrc(null);
-    setStatus("none");
+    setCover({ src: null, status: "none" });
   };
 
   const skin = coverSkin(title || "Sans titre");
@@ -128,19 +125,27 @@ export default function BookCover({
 
       {src && (
         <img
+          key={src}
+          ref={(image) => {
+            // Déjà sur le téléphone : affichée d'emblée, sans fondu.
+            if (image?.complete && image.naturalWidth > 1 && image.naturalHeight > 1) {
+              setInstantSrc(src);
+              setLoadedSrc(src);
+            }
+          }}
           src={src}
           alt={`Couverture de ${title}`}
           loading="lazy"
           decoding="async"
           onLoad={(event) => {
             const image = event.currentTarget;
-            if (image.naturalWidth > 1 && image.naturalHeight > 1) setLoaded(true);
+            if (image.naturalWidth > 1 && image.naturalHeight > 1) setLoadedSrc(src);
             else handleError();
           }}
           onError={handleError}
-          className={`absolute inset-0 h-full w-full object-cover transition duration-500 ${
-            loaded ? "opacity-100" : "opacity-0"
-          } ${hoverZoom ? "motion-safe:group-hover:scale-[1.025]" : ""}`}
+          className={`absolute inset-0 h-full w-full object-cover duration-300 ${
+            instantSrc === src ? "transition-transform" : "transition-[opacity,transform]"
+          } ${loaded ? "opacity-100" : "opacity-0"} ${hoverZoom ? "motion-safe:group-hover:scale-[1.025]" : ""}`}
         />
       )}
 

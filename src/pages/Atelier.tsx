@@ -155,9 +155,9 @@ export default function Atelier() {
       </main>
 
       <BottomTabs active={tab} collectionCount={93} onSelect={(next) => { setTab(next); if (next === "more") setMore(true); }} />
-      <MoreSheet open={more} onClose={() => { setMore(false); setTab("home"); }} isAdmin libraryCount={4} wishCount={3} onWishlist={() => {}} onLibraries={() => {}} onSettings={() => setSettings(true)} onAdminShelf={() => {}} onAdminAnnouncements={() => {}} onAdminUsers={() => {}} />
+      <MoreSheet open={more} onClose={() => { setMore(false); setTab("home"); }} isAdmin libraryCount={4} wishCount={3} onWishlist={() => {}} onLibraries={() => {}} onSettings={() => setSettings(true)} onExport={() => {}} onAdminShelf={() => {}} onAdminAnnouncements={() => {}} onAdminUsers={() => {}} />
       {settings && (
-        <SettingsDialog open onClose={() => setSettings(false)} displayName="Greg" email="lecteur@exemple.fr" onSignOut={() => new Promise((resolve) => setTimeout(resolve, 600))} deleteConfirmation={confirmation} onDeleteConfirmationChange={setConfirmation} deleting={false} onDeleteAccount={() => {}} />
+        <SettingsDialog open onClose={() => setSettings(false)} displayName="Greg" email="lecteur@exemple.fr" onSignOut={() => new Promise((resolve) => setTimeout(resolve, 600))} deleteConfirmation={confirmation} onDeleteConfirmationChange={setConfirmation} deleting={false} onDeleteAccount={() => {}} onExport={() => {}} />
       )}
 
       {bookForm && (

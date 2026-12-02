@@ -28,6 +28,17 @@ describe("recherche de couverture", () => {
     expect(readCachedCover("inconnu", cache, now)).toBeUndefined();
   });
 
+  it("retente une recherche interrompue après six heures seulement", () => {
+    const now = Date.UTC(2026, 11, 2);
+    const hour = 60 * 60 * 1000;
+    const cache = {
+      recent: { url: null, at: now - 2 * hour, retry: true },
+      old: { url: null, at: now - 7 * hour, retry: true },
+    };
+    expect(readCachedCover("recent", cache, now)).toBeNull();
+    expect(readCachedCover("old", cache, now)).toBeUndefined();
+  });
+
   it("donne toujours les mêmes couleurs à un même titre", () => {
     expect(coverSkin("Dune")).toEqual(coverSkin("Dune"));
     const skins = new Set(["Dune", "Ça", "Les Misérables", "Hypérion", "One Piece", "Astérix"].map((t) => coverSkin(t).background));

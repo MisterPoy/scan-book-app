@@ -4,6 +4,43 @@
 
 ---
 
+## 2026-12-02 (septies) - Export visible, couvertures sans rechargement
+
+Retour de l'utilisateur : l'export était introuvable, et les couvertures
+semblaient se recharger à chaque retour sur la Collection.
+
+- **Export** : fenêtre commune `features/collection/ExportDialog.tsx`
+  (rendue dans App), ouverte depuis la Collection (bouton cadré avec icône),
+  le menu **Plus** (« Exporter ma collection · CSV, PDF ») et les Réglages
+  (partie « Vos données »). Elle se ferme dès l'export lancé : la
+  confirmation n'est plus cachée derrière. Icône `DownloadIcon`.
+- **Couvertures, causes trouvées** : chaque couverture repartait de zéro au
+  retour (couverture composée, attente de l'IntersectionObserver, fondu de
+  500 ms) ; recherche interrompue jamais mémorisée, donc relancée à chaque
+  visite ; mémoire par appareil et par adresse ; cache relu et réécrit en
+  entier pour chaque couverture.
+- **Corrections** :
+  - `coverResolver.ts` : mémoire lue une fois et gardée en mémoire vive,
+    écriture groupée ; `peekCover` (lecture immédiate) ; recherche
+    interrompue retentée après 6 h seulement (`retry`).
+  - `BookCover.tsx` : couverture connue affichée dès le premier rendu, sans
+    fondu si l'image est déjà sur l'appareil ; plus de remise à zéro quand
+    rien ne change.
+  - App : une couverture trouvée pour un livre de la collection qui n'en
+    avait pas est **enregistrée dans le livre** (`customCoverUrl`, une
+    écriture Firestore, une fois) : elle suit le compte sur tous les
+    appareils et adresses.
+  - `sw.ts` : cache `kodeks-covers` (Open Library, archive.org, Google
+    Books, BnF ; 600 images, 120 jours) ; requête refaite en CORS pour ne
+    garder que les vraies images (200), repli sans cache sinon.
+- Vérifié : typecheck, lint, 106 tests, build, 8 parcours Playwright ;
+  aperçu mobile : au retour sur la Collection, 5 couvertures sur 5 affichées
+  dès l'image suivante, sans barre de chargement ; cache des couvertures
+  rempli (5 vraies images) ; export depuis la Collection et le menu Plus,
+  fenêtre fermée après l'export.
+
+---
+
 ## 2026-12-02 (sexies) - Ancien habillage retiré, derniers points de l'inventaire
 
 - **Correctif boutons flottants publié** en production (commit `f1586c1`,

@@ -3,6 +3,7 @@ import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { Kicker, Notice } from "../../components/ui/Display";
 import { TextField } from "../../components/ui/Field";
+import { DownloadIcon } from "../../components/ui/icons";
 import { usePWA } from "../../hooks/usePWA";
 import { useTheme, type ThemePreference } from "../../theme/themeContext";
 
@@ -16,6 +17,8 @@ interface SettingsDialogProps {
   onDeleteConfirmationChange: (value: string) => void;
   deleting: boolean;
   onDeleteAccount: () => void;
+  /** Ouvre la fenêtre d'export de la collection. */
+  onExport: () => void;
 }
 
 type View = "main" | "signout" | "delete";
@@ -166,8 +169,11 @@ export default function SettingsDialog(props: SettingsDialogProps) {
 
         <section className="grid gap-3 border-t border-rule pt-5" aria-labelledby="reglages-zone">
           <Kicker>
-            <span id="reglages-zone">Données</span>
+            <span id="reglages-zone">Vos données</span>
           </Kicker>
+          <Button variant="secondary" block icon={<DownloadIcon />} onClick={props.onExport}>
+            Exporter ma collection
+          </Button>
           <div className="flex flex-wrap gap-x-2">
             <Button
               variant="link"

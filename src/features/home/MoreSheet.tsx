@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Dialog from "../../components/ui/Dialog";
 import { Kicker } from "../../components/ui/Display";
-import { CameraIcon, ChevronRightIcon, GearIcon, LibraryIcon } from "../../components/ui/icons";
+import { CameraIcon, ChevronRightIcon, DownloadIcon, GearIcon, LibraryIcon } from "../../components/ui/icons";
 
 interface MoreSheetProps {
   open: boolean;
@@ -12,6 +12,7 @@ interface MoreSheetProps {
   onWishlist: () => void;
   onLibraries: () => void;
   onSettings: () => void;
+  onExport: () => void;
   onAdminShelf: () => void;
   onAdminAnnouncements: () => void;
   onAdminUsers: () => void;
@@ -60,6 +61,7 @@ export default function MoreSheet(props: MoreSheetProps) {
           detail={props.wishCount ? String(props.wishCount) : undefined}
           onClick={run(props.onWishlist)}
         />
+        <Item icon={<DownloadIcon />} label="Exporter ma collection" detail="CSV, PDF" onClick={run(props.onExport)} />
         <Item icon={<GearIcon />} label="Réglages" onClick={run(props.onSettings)} />
       </ul>
       {props.isAdmin && (

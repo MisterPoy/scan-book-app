@@ -3,7 +3,8 @@ import { clientsClaim } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { NetworkFirst } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst } from 'workbox-strategies';
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -37,6 +38,39 @@ registerRoute(
       new ExpirationPlugin({
         maxEntries: 50,
         maxAgeSeconds: 24 * 60 * 60, // 1 jour
+      }),
+    ],
+  })
+);
+
+// Couvertures des livres : gardées sur l'appareil (affichage immédiat, même
+// hors ligne). La requête est refaite en mode CORS pour connaître le vrai
+// statut : seules les vraies images (200) sont gardées, jamais un 404. Si le
+// service ne permet pas le CORS, l'image est chargée comme avant, sans cache.
+const COVER_HOSTS = [
+  'covers.openlibrary.org',
+  'archive.org',
+  'books.google.com',
+  'books.googleusercontent.com',
+  'openapi.bnf.fr',
+];
+registerRoute(
+  ({ request, url }) =>
+    request.destination === 'image' &&
+    COVER_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`)),
+  new CacheFirst({
+    cacheName: 'kodeks-covers',
+    plugins: [
+      {
+        requestWillFetch: async ({ request }) =>
+          new Request(request.url, { mode: 'cors', credentials: 'omit' }),
+        handlerDidError: async ({ request }) => fetch(request),
+      },
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({
+        maxEntries: 600,
+        maxAgeSeconds: 120 * 24 * 60 * 60,
+        purgeOnQuotaError: true,
       }),
     ],
   })

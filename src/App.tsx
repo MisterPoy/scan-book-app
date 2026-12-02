@@ -25,6 +25,8 @@ import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
 import UpdateNotice from "./components/UpdateNotice";
+import ExportDialog from "./features/collection/ExportDialog";
+import { setCoverPersister } from "./utils/coverResolver";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
 import { useBookFilters } from "./hooks/useBookFilters";
@@ -277,6 +279,31 @@ function App() {
     null,
   ); // null = tous les livres
 
+  // Couverture trouvée sur l'appareil pour un livre de la collection qui
+  // n'en avait pas : on l'enregistre dans le livre, une fois pour toutes
+  // (elle suit alors le compte sur tous les appareils).
+  const collectionBooksRef = useRef(collectionBooks);
+  useEffect(() => {
+    collectionBooksRef.current = collectionBooks;
+  }, [collectionBooks]);
+  const userId = user?.uid;
+  useEffect(() => {
+    if (!userId) return;
+    setCoverPersister((isbn, url) => {
+      const owned = collectionBooksRef.current.find((item) => item.isbn === isbn);
+      if (!owned || owned.customCoverUrl || !/^https:\/\//.test(url)) return false;
+      updateDoc(doc(db, `users/${userId}/collection`, isbn), { customCoverUrl: url })
+        .then(() =>
+          setCollectionBooks((books) =>
+            books.map((item) => (item.isbn === isbn ? { ...item, customCoverUrl: url } : item)),
+          ),
+        )
+        .catch((err) => console.warn("Couverture non enregistrée :", err));
+      return true;
+    });
+    return () => setCoverPersister(null);
+  }, [userId]);
+
   const closeAuthModal = () => {
     setShowAuthModal(false);
     setAuthContext(null);
@@ -388,6 +415,7 @@ function App() {
 
   // État pour le menu d'export CSV
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showExport, setShowExport] = useState(false);
 
   // État pour le menu d'export PDF
   const [showExportMenuPdf, setShowExportMenuPdf] = useState(false);
@@ -2227,8 +2255,7 @@ function App() {
               }
               onBulkDelete={() => setShowBulkDeleteModal(true)}
               onBulkLibraries={() => setShowBulkLibraryModal(true)}
-              onExportCsv={(libraryId) => exportCollectionToCSV(libraryId)}
-              onExportPdf={(libraryId) => exportCollectionToPDF(libraryId)}
+              onExport={() => setShowExport(true)}
               onScan={() => setShowScanModeModal(true)}
               onSearchCatalog={(text) => {
                 goHome();
@@ -2661,6 +2688,21 @@ function App() {
           onDeleteConfirmationChange={setDeleteAccountConfirmation}
           deleting={isDeletingAccount}
           onDeleteAccount={handleDeleteAccount}
+          onExport={() => {
+            closeSettingsModal();
+            window.setTimeout(() => setShowExport(true), 150);
+          }}
+        />
+      )}
+
+      {user && (
+        <ExportDialog
+          open={showExport}
+          onClose={() => setShowExport(false)}
+          books={collectionBooks}
+          libraries={userLibraries}
+          onExportCsv={(libraryId) => exportCollectionToCSV(libraryId)}
+          onExportPdf={(libraryId) => void exportCollectionToPDF(libraryId)}
         />
       )}
 
@@ -2675,6 +2717,7 @@ function App() {
           onWishlist={() => navigate("/envies")}
           onLibraries={() => setShowLibraryManager(true)}
           onSettings={() => setShowSettings(true)}
+          onExport={() => setShowExport(true)}
           onAdminShelf={() => setShowShelfImport(true)}
           onAdminAnnouncements={() => setShowAnnouncementManager(true)}
           onAdminUsers={() => setShowUserManagement(true)}

@@ -3,22 +3,59 @@ import { fetchBookMetadata } from "./bookApi";
 /**
  * Recherche de la couverture d'un livre de la collection quand aucune image
  * n'est enregistrée : Open Library d'abord (image directe, rapide), puis le
- * moteur de catalogue (BnF, Google Books). Le résultat est mémorisé sur
- * l'appareil pour ne pas refaire la recherche à chaque affichage.
+ * moteur de catalogue (BnF, Google Books).
+ *
+ * - Le résultat est mémorisé sur l'appareil (lu une seule fois, gardé en
+ *   mémoire vive) : une couverture déjà connue s'affiche sans attendre.
+ * - Une couverture trouvée est aussi transmise à l'app (setCoverPersister),
+ *   qui l'enregistre dans le livre : la recherche ne se refait plus, sur
+ *   aucun appareil.
+ * - Une recherche interrompue (limite d'usage, réseau) n'est retentée
+ *   qu'après quelques heures, pas à chaque affichage.
  */
 
 const CACHE_KEY = "kodeks_cover_cache_v1";
 const FOUND_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISSING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const RETRY_TTL_MS = 6 * 60 * 60 * 1000;
 const IMAGE_TIMEOUT_MS = 8000;
 const MAX_CATALOG_LOOKUPS = 3;
 
 interface CacheEntry {
   url: string | null;
   at: number;
+  /** Recherche interrompue : on retentera plus tard. */
+  retry?: boolean;
 }
 
 type CoverCache = Record<string, CacheEntry>;
+
+let memory: CoverCache | null = null;
+let saveTimer: number | undefined;
+
+function loadCache(): CoverCache {
+  if (memory) return memory;
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    memory = raw ? (JSON.parse(raw) as CoverCache) : {};
+  } catch {
+    memory = {};
+  }
+  return memory;
+}
+
+/** Écrit la mémoire sur l'appareil, une fois par rafale de résultats. */
+function scheduleSave() {
+  if (saveTimer !== undefined) return;
+  saveTimer = window.setTimeout(() => {
+    saveTimer = undefined;
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(loadCache()));
+    } catch {
+      // Stockage plein ou indisponible : la recherche sera simplement refaite.
+    }
+  }, 400);
+}
 
 export function readCachedCover(
   isbn: string,
@@ -27,38 +64,44 @@ export function readCachedCover(
 ): string | null | undefined {
   const entry = cache[isbn];
   if (!entry) return undefined;
-  const ttl = entry.url ? FOUND_TTL_MS : MISSING_TTL_MS;
+  const ttl = entry.url ? FOUND_TTL_MS : entry.retry ? RETRY_TTL_MS : MISSING_TTL_MS;
   return now - entry.at > ttl ? undefined : entry.url;
 }
 
-function loadCache(): CoverCache {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as CoverCache) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveCover(isbn: string, url: string | null) {
-  try {
-    const cache = loadCache();
-    cache[isbn] = { url, at: Date.now() };
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    // Stockage plein ou indisponible : la recherche sera simplement refaite.
-  }
+function saveCover(isbn: string, url: string | null, retry = false) {
+  loadCache()[isbn] = retry ? { url, at: Date.now(), retry } : { url, at: Date.now() };
+  scheduleSave();
 }
 
 /** À appeler quand une image mémorisée ne s'affiche plus. */
 export function forgetCover(isbn: string) {
-  try {
-    const cache = loadCache();
-    delete cache[isbn];
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    // Rien à faire.
-  }
+  delete loadCache()[isbn];
+  scheduleSave();
+}
+
+/** Renvoie true si la couverture a été prise en charge (livre de la collection). */
+type CoverPersister = (isbn: string, url: string) => boolean;
+let persister: CoverPersister | null = null;
+const persisted = new Set<string>();
+
+/** L'app indique ici comment enregistrer une couverture trouvée dans le livre. */
+export function setCoverPersister(next: CoverPersister | null) {
+  persister = next;
+}
+
+function notifyFound(isbn: string, url: string | null) {
+  if (!url || !persister || persisted.has(isbn)) return;
+  if (persister(isbn, url)) persisted.add(isbn);
+}
+
+/**
+ * Couverture déjà connue sur cet appareil, sans attendre : une adresse,
+ * null (aucune couverture) ou undefined (pas encore cherchée).
+ */
+export function peekCover(isbn: string): string | null | undefined {
+  const cached = readCachedCover(isbn);
+  if (cached) notifyFound(isbn, cached);
+  return cached;
 }
 
 export function isUsableIsbn(isbn: string | undefined): isbn is string {
@@ -113,7 +156,8 @@ async function lookup(isbn: string): Promise<string | null> {
     const thumbnail = metadata?.thumbnail;
     if (thumbnail && (await probeImage(thumbnail))) return thumbnail;
   } catch {
-    // Limite d'usage ou réseau : on n'enregistre pas d'absence définitive.
+    // Limite d'usage ou réseau : pas d'absence définitive, nouvel essai plus tard.
+    saveCover(isbn, null, true);
     throw new Error("COVER_LOOKUP_INTERRUPTED");
   }
   return null;
@@ -124,7 +168,7 @@ async function lookup(isbn: string): Promise<string | null> {
  * Les appels pour un même ISBN sont regroupés.
  */
 export function resolveCover(isbn: string): Promise<string | null> {
-  const cached = readCachedCover(isbn);
+  const cached = peekCover(isbn);
   if (cached !== undefined) return Promise.resolve(cached);
 
   const running = pending.get(isbn);
@@ -133,6 +177,7 @@ export function resolveCover(isbn: string): Promise<string | null> {
   const promise = lookup(isbn)
     .then((url) => {
       saveCover(isbn, url);
+      notifyFound(isbn, url);
       return url;
     })
     .catch(() => null)
