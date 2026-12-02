@@ -9,6 +9,7 @@ import { activeFilterCount, EMPTY_FILTERS, type FilterState } from "../../types/
 import type { UserLibrary } from "../../types/library";
 import {
   groupSeries,
+  seriesInfo,
   matchesCollectionQuery,
   readingStats,
   SORT_LABELS,
@@ -17,6 +18,7 @@ import {
 } from "../../utils/collectionView";
 import { simplifyStatus } from "../../utils/readingStatus";
 import FiltersSheet from "./FiltersSheet";
+import { readPrefs, savePrefs, type ViewMode } from "./collectionPrefs";
 import { compactVolumes, isLoanOverdue } from "../../utils/shelfChecks";
 import type { OwnedBookData } from "./OwnedBook";
 
@@ -24,9 +26,6 @@ const PAGE_SIZE = 40;
 // Nombre de livres affichés, gardé quand on ouvre un livre puis revient :
 // le Retour retombe ainsi à l'endroit quitté, même après « Voir plus ».
 let rememberedVisible = PAGE_SIZE;
-const PREFS_KEY = "kodeks-collection-affichage";
-
-type ViewMode = "grid" | "list" | "series";
 
 interface CollectionPageProps {
   books: OwnedBookData[];
@@ -53,14 +52,6 @@ interface CollectionPageProps {
   onManageLibraries: () => void;
 }
 
-function readPrefs(): { sort: CollectionSort; view: ViewMode } {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<{ sort: CollectionSort; view: ViewMode }>;
-    return { sort: saved.sort ?? "recent", view: saved.view ?? "grid" };
-  } catch {
-    return { sort: "recent", view: "grid" };
-  }
-}
 
 const STATUS_CHIPS: Array<{ value: string | null; label: string }> = [
   { value: null, label: "Tous" },
@@ -209,11 +200,7 @@ export default function CollectionPage(props: CollectionPageProps) {
   const longPress = useRef<{ timer: number | null; fired: boolean }>({ timer: null, fired: false });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ sort, view }));
-    } catch {
-      // Préférence non gardée : sans gravité.
-    }
+    savePrefs({ sort, view });
   }, [sort, view]);
 
   // Revenir au début de la liste quand les critères changent (pas à l'ouverture).
@@ -445,16 +432,15 @@ export default function CollectionPage(props: CollectionPageProps) {
                     key={option.mode}
                     type="button"
                     aria-pressed={view === option.mode}
-                    aria-label={`Affichage : ${option.label}`}
-                    title={option.label}
                     onClick={() => setPrefs((prefs) => ({ ...prefs, view: option.mode }))}
-                    className={`k-ui grid size-10 place-items-center rounded-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-ink ${
+                    className={`k-ui inline-flex h-10 items-center gap-1.5 rounded-[8px] px-2.5 font-ui text-[13.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ink ${
                       view === option.mode ? "bg-ink text-paper" : "text-ink-2 hover:bg-ink/[0.07] hover:text-ink"
                     }`}
                   >
-                    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
                       {option.icon}
                     </svg>
+                    {option.label}
                   </button>
                 ))}
               </div>
@@ -553,9 +539,12 @@ export default function CollectionPage(props: CollectionPageProps) {
                         Prêté
                       </span>
                     )}
-                    {book.volume && (
-                      <span className="absolute bottom-1.5 right-1.5 min-w-5 rounded-full bg-paper px-1.5 text-center font-text text-[13px] italic leading-5 text-ink shadow-sm">
-                        {book.volume}
+                    {seriesInfo(book).volume && (
+                      <span
+                        className="absolute bottom-1.5 right-1.5 min-w-5 rounded-full bg-paper px-1.5 text-center font-ui text-[11.5px] font-semibold leading-5 text-ink shadow-sm"
+                        aria-label={`Tome ${seriesInfo(book).volume}`}
+                      >
+                        T.{seriesInfo(book).volume}
                       </span>
                     )}
                     {book.isFavorite && (
@@ -589,7 +578,9 @@ export default function CollectionPage(props: CollectionPageProps) {
                   <span className="min-w-0">
                     <span className="block truncate font-display text-[16px] leading-tight text-ink">{book.title}</span>
                     <span className="block truncate font-text text-[13px] text-ink-2">{book.authors?.join(", ")}</span>
-                    {(book.series || book.volume) && <SeriesLabel series={book.series} volume={book.volume} />}
+                    {(seriesInfo(book).series || seriesInfo(book).volume) && (
+                      <SeriesLabel series={seriesInfo(book).series} volume={seriesInfo(book).volume} />
+                    )}
                   </span>
                   {checkMark || <StatusTag status={book.readingStatus as ReadingStatus | undefined} isRead={book.isRead} />}
                 </button>

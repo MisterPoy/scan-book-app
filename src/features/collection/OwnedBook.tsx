@@ -3,12 +3,13 @@ import BookCover from "../../components/BookCover";
 import type { BookType, ReadingStatus } from "../../components/BookMetadata";
 import Button from "../../components/ui/Button";
 import { Kicker, Notice, SeriesLabel } from "../../components/ui/Display";
-import { BackIcon, CameraIcon, PencilIcon } from "../../components/ui/icons";
+import { BackIcon, CameraIcon, ChevronRightIcon, PencilIcon } from "../../components/ui/icons";
+import { seriesInfo } from "../../utils/collectionView";
 import { resizeImage } from "../../firebase";
 import type { UserLibrary } from "../../types/library";
 import { simplifyStatus } from "../../utils/readingStatus";
 import { languageLabel, yearOf } from "../../utils/searchQuery";
-import { isLoanOverdue, loanLabel, type Loan } from "../../utils/shelfChecks";
+import { compactVolumes, isLoanOverdue, loanLabel, type Loan } from "../../utils/shelfChecks";
 import Dialog from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/Field";
 
@@ -56,6 +57,69 @@ interface OwnedBookProps {
   onUpdateCover: (cover: string | null) => void;
   /** Prête le livre (nom) ou le marque comme rendu (null). */
   onLend: (to: string | null) => void;
+  /** Série du livre dans la collection (fiche du catalogue ou titre numéroté). */
+  series?: OwnedSeries;
+  onOpenSeries?: (name: string) => void;
+  /** Ouvre un autre tome de la série. */
+  onOpenVolume?: (isbn: string) => void;
+}
+
+export interface OwnedSeries {
+  name: string;
+  volume?: string;
+  count: number;
+  missing: number[];
+  previous?: OwnedBookData;
+  next?: OwnedBookData;
+}
+
+/** Bloc « Série » de la fiche : nom, tome, tomes voisins, lien vers toute la série. */
+function SeriesBlock({
+  series,
+  onOpenSeries,
+  onOpenVolume,
+}: {
+  series: OwnedSeries;
+  onOpenSeries?: (name: string) => void;
+  onOpenVolume?: (isbn: string) => void;
+}) {
+  const neighbour = (book: OwnedBookData | undefined, label: string, side: "prev" | "next") =>
+    book && onOpenVolume ? (
+      <button
+        type="button"
+        onClick={() => onOpenVolume(book.isbn)}
+        className="k-ui inline-flex min-h-11 items-center gap-1 rounded-full border border-rule px-3.5 font-ui text-[13.5px] font-semibold text-ink transition-colors hover:border-ink hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        {side === "prev" && <BackIcon size={16} />}
+        {label}
+        {side === "next" && <ChevronRightIcon size={16} />}
+      </button>
+    ) : null;
+  const volumeOf = (book?: OwnedBookData) => (book ? seriesInfo(book).volume : undefined);
+  return (
+    <section aria-label="Série" className="rounded-[14px] border border-rule bg-surface p-4">
+      <Kicker>Série</Kicker>
+      <p className="mt-2 font-display text-[1.5rem] leading-tight text-ink">
+        {series.name}
+        {series.volume && <span className="ml-2 font-text text-[18px] italic text-accent-ink">tome {series.volume}</span>}
+      </p>
+      <p className="mt-1 font-ui text-[13px] text-ink-2">
+        {series.count} tome{series.count > 1 ? "s" : ""} dans votre collection
+        {series.missing.length > 0 && ` · manque${series.missing.length > 1 ? "nt" : ""} ${compactVolumes(series.missing)}`}
+      </p>
+      {(series.previous || series.next) && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          {neighbour(series.previous, volumeOf(series.previous) ? `Tome ${volumeOf(series.previous)}` : "Précédent", "prev") ?? <span />}
+          {neighbour(series.next, volumeOf(series.next) ? `Tome ${volumeOf(series.next)}` : "Suivant", "next")}
+        </div>
+      )}
+      {onOpenSeries && (
+        <Button variant="secondary" block className="mt-3" onClick={() => onOpenSeries(series.name)}>
+          Voir toute la série
+        </Button>
+      )}
+    </section>
+  );
 }
 
 const STATUSES: Array<{ value: ReadingStatus; label: string }> = [
@@ -135,6 +199,9 @@ export default function OwnedBook({
   onRemove,
   onUpdateCover,
   onLend,
+  series,
+  onOpenSeries,
+  onOpenVolume,
 }: OwnedBookProps) {
   const [lendOpen, setLendOpen] = useState(false);
   const [borrower, setBorrower] = useState("");
@@ -226,12 +293,14 @@ export default function OwnedBook({
             <p className="mt-2 text-center font-text text-[16px] text-ink-2 md:text-left">
               {book.authors?.join(", ") || "Auteur inconnu"}
             </p>
-            {(book.series || book.volume) && (
+            {!series && (book.series || book.volume) && (
               <p className="mt-2 text-center md:text-left">
                 <SeriesLabel series={book.series} volume={book.volume} />
               </p>
             )}
           </header>
+
+          {series && <SeriesBlock series={series} onOpenSeries={onOpenSeries} onOpenVolume={onOpenVolume} />}
 
           <Segmented
             label="Statut de lecture"

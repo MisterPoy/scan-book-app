@@ -3,6 +3,7 @@ import CollectionPage from "../features/collection/CollectionPage";
 import OwnedBook, { type OwnedBookData } from "../features/collection/OwnedBook";
 import ExportDialog from "../features/collection/ExportDialog";
 import { EMPTY_FILTERS, type FilterState } from "../types/filters";
+import { groupSeries, seriesInfo } from "../utils/collectionView";
 import type { UserLibrary } from "../types/library";
 
 /** Collection d'exemple (développement seulement, /atelier/collection). */
@@ -38,6 +39,12 @@ export default function AtelierCollection() {
   const update = (isbn: string, change: Partial<OwnedBookData>) =>
     setBooks((list) => list.map((book) => (book.isbn === isbn ? { ...book, ...change } : book)));
   const current = books.find((book) => book.isbn === open);
+  const group = current ? groupSeries(books).find((item) => item.books.some((book) => book.isbn === current.isbn)) : undefined;
+  const index = group && current ? group.books.findIndex((book) => book.isbn === current.isbn) : -1;
+  const series =
+    group && current
+      ? { name: group.series, volume: seriesInfo(current).volume, count: group.books.length, missing: group.missing, previous: group.books[index - 1], next: group.books[index + 1] }
+      : undefined;
 
   return (
     <div className="min-h-dvh bg-paper px-4 pb-28 font-text text-ink">
@@ -46,6 +53,9 @@ export default function AtelierCollection() {
           book={current}
           libraries={LIBRARIES}
           onBack={() => setOpen(null)}
+          series={series}
+          onOpenSeries={(name) => { setQuery(name); setOpen(null); }}
+          onOpenVolume={setOpen}
           onStatusChange={(readingStatus) => update(current.isbn, { readingStatus, isRead: readingStatus === "lu" })}
           onTypeChange={(bookType) => update(current.isbn, { bookType })}
           onToggleFavorite={() => update(current.isbn, { isFavorite: !current.isFavorite })}

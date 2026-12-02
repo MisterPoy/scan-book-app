@@ -4,6 +4,33 @@
 
 ---
 
+## 2026-12-02 (duodecies) - Séries visibles partout, retour à la collection
+
+Retours de l'utilisateur : la vue Séries est introuvable (trois icônes sans
+texte), la fiche d'un tome ne parle pas de sa série, et l'icône Collection
+ne ramène pas à la liste depuis une fiche.
+
+- **Retour à la collection** (`App.tsx`, `openCollection`) : l'en-tête
+  (« Ma collection ») et l'onglet du bas ramènent à la liste depuis une
+  fiche (Retour à l'endroit quitté si on venait de la liste) ; déjà sur la
+  liste, on remonte en haut. Avant, l'en-tête ne faisait rien sur
+  `/collection/:isbn`.
+- **Sélecteur lisible** : « Grille · Liste · Séries » avec texte et icône.
+- **Fiche d'un tome** (`OwnedBook`, bloc « Série ») : nom de la série et
+  tome (fiche du catalogue ou titre numéroté), nombre de tomes possédés,
+  tomes manquants, boutons « Tome précédent / suivant » (remplacent la
+  fiche : Retour ramène toujours à la liste) et « Voir toute la série »
+  (collection filtrée sur la série, grille triée par tome).
+- **Numéro de tome** sur les couvertures de la grille (« T.15 »), lu aussi
+  dans le titre ; la liste affiche la série déduite.
+- `features/collection/collectionPrefs.ts` : préférences d'affichage
+  partagées (`preferSeriesView`).
+- Vérifié : 110 tests, typecheck, lint, build, 8 parcours ; aperçu mobile
+  (atelier) : sélecteur, T.16/T.15/T.14, bloc Série, tome suivant, « Voir
+  toute la série » (3 tomes). Non vérifié avec un compte réel.
+
+---
+
 ## 2026-12-02 (undecies) - Installation sur ordinateur, connexion Google
 
 Retours de l'utilisateur (Chrome sur ordinateur) : aucune proposition

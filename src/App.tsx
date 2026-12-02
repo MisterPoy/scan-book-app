@@ -26,6 +26,8 @@ import BulkAddConfirmModal from "./components/BulkAddConfirmModal";
 import ScrollToTop from "./components/ScrollToTop";
 import UpdateNotice from "./components/UpdateNotice";
 import ExportDialog from "./features/collection/ExportDialog";
+import { preferSeriesView } from "./features/collection/collectionPrefs";
+import { groupSeries, seriesInfo } from "./utils/collectionView";
 import { setCoverPersister } from "./utils/coverResolver";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
@@ -205,8 +207,19 @@ function App() {
   const wishIsbns = useMemo(() => new Set(wishlist.map((item) => item.isbn)), [wishlist]);
   const collectionMatch = location.pathname.match(/^\/collection(?:\/([^/]+))?\/?$/);
   const ownedIsbn = collectionMatch?.[1] ? decodeURIComponent(collectionMatch[1]) : null;
+  // Aller à la liste de la collection, d'où que l'on soit : depuis la fiche
+  // d'un livre ouverte depuis la liste, on y revient à l'endroit quitté ;
+  // déjà sur la liste, on remonte en haut.
   const openCollection = () => {
-    if (!location.pathname.startsWith("/collection")) navigate("/collection");
+    if (location.pathname === "/collection") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (ownedIsbn && (location.state as { fromList?: boolean } | null)?.fromList) {
+      navigate(-1);
+      return;
+    }
+    navigate("/collection");
   };
   const [scanning, setScanning] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -1837,6 +1850,30 @@ function App() {
   }, [location.pathname]);
 
   const ownedBook = ownedIsbn ? collectionBooks.find((item) => item.isbn === ownedIsbn) ?? null : null;
+  // Série du livre ouvert (fiche du catalogue ou titre) : tomes voisins et manquants.
+  const ownedSeries = useMemo(() => {
+    if (!ownedBook) return undefined;
+    const group = groupSeries(collectionBooks).find((item) => item.books.some((other) => other.isbn === ownedBook.isbn));
+    if (!group) return undefined;
+    const index = group.books.findIndex((other) => other.isbn === ownedBook.isbn);
+    return {
+      name: group.series,
+      volume: seriesInfo(ownedBook).volume,
+      count: group.books.length,
+      missing: group.missing,
+      previous: group.books[index - 1],
+      next: group.books[index + 1],
+    };
+  }, [ownedBook, collectionBooks]);
+  // Tome voisin : remplace la fiche, pour que Retour ramène toujours à la liste.
+  const openOwnedBook = (isbn: string) =>
+    navigate(`/collection/${encodeURIComponent(isbn)}`, { replace: true, state: location.state });
+  const openSeriesInCollection = (name: string) => {
+    preferSeriesView();
+    setCollectionSearchQuery(name);
+    setSelectedLibraryView(null);
+    navigate("/collection");
+  };
   useEffect(() => {
     setSelectedBook(ownedBook);
   }, [ownedBook]);
@@ -2219,6 +2256,9 @@ function App() {
                 onRemove={() => setBookPendingRemoval(ownedBook)}
                 onUpdateCover={(cover) => updateBookCover(ownedBook.isbn, cover)}
                 onLend={(to) => void handleLend(ownedBook.isbn, to)}
+                series={ownedSeries}
+                onOpenSeries={openSeriesInCollection}
+                onOpenVolume={openOwnedBook}
               />
             ) : (
               <EmptyState
@@ -2738,7 +2778,7 @@ function App() {
             } else if (tab === "scan") {
               setShowScanModeModal(true);
             } else if (tab === "collection") {
-              if (location.pathname !== "/collection") navigate("/collection");
+              openCollection();
             } else {
               setShowMore(true);
             }
