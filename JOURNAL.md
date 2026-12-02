@@ -4,6 +4,35 @@
 
 ---
 
+## 2026-12-02 (undecies) - Installation sur ordinateur, connexion Google
+
+Retours de l'utilisateur (Chrome sur ordinateur) : aucune proposition
+d'installation, et « La connexion avec Google n'a pas abouti ».
+
+- **Connexion Google** : son Chrome avait Kodeks ouvert sur une adresse de
+  déploiement (`kodeks-gblurry3q-mrpoys-projects.vercel.app`, prise sur la
+  page Vercel). Ce domaine n'est pas dans les domaines autorisés de Firebase
+  Auth (vérifié via getProjectConfig : l'adresse officielle
+  `scan-book-app.vercel.app` y est). `AuthDialog` : pour
+  `auth/unauthorized-domain`, message clair + bouton « Ouvrir Kodeks à la
+  bonne adresse » ; autres erreurs : le code est affiché.
+- **Installation** : `hooks/usePWA.ts` réécrit. `beforeinstallprompt` n'est
+  envoyé qu'une fois par page ; il était ignoré si le service worker n'était
+  pas encore actif (toujours le cas à la première visite) et chaque
+  composant écoutait de son côté (Réglages ne le recevait jamais). Écoute
+  unique au chargement (import en tête de `main.tsx`), état partagé
+  (`useSyncExternalStore`).
+- **Proposition claire** : `PWAInstallPrompt` affiche une carte « Installer
+  Kodeks » (logo, une phrase, bouton Installer) dans la pile flottante ;
+  la croix « Plus tard » la réduit au bouton « Installer l'app » pendant 14
+  jours. Option toujours dans les Réglages.
+- Vérifié : 110 tests, typecheck, lint, build, 8 parcours ; aperçu mobile
+  et ordinateur avec une proposition simulée (carte visible, logo net).
+  Non vérifiable ici : la vraie proposition de Chrome et la connexion
+  Google complète (compte de l'utilisateur).
+
+---
+
 ## 2026-12-02 (decies) - Défilement entre les pages
 
 Retour de l'utilisateur : en touchant un tome dans la collection, la fiche

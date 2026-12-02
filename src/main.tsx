@@ -1,3 +1,4 @@
+import './hooks/usePWA' // capte la proposition d'installation avant tout rendu
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/gloock'

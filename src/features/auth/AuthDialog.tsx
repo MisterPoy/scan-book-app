@@ -34,6 +34,9 @@ function GoogleLogo() {
   );
 }
 
+/** Adresse officielle : la seule où la connexion Google est autorisée (avec localhost). */
+const OFFICIAL_URL = "https://scan-book-app.vercel.app";
+
 const isMobileDevice = () =>
   /Android|iPhone|iPad|iPod|BlackBerry|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
@@ -49,6 +52,7 @@ export default function AuthDialog({ open, onClose, onLogin, context }: AuthDial
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [wrongAddress, setWrongAddress] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -62,6 +66,7 @@ export default function AuthDialog({ open, onClose, onLogin, context }: AuthDial
 
   const handleGoogle = async () => {
     setFormError(null);
+    setWrongAddress(false);
     try {
       const result = await signInWithPopup(auth, provider);
       onLogin(result.user);
@@ -79,7 +84,14 @@ export default function AuthDialog({ open, onClose, onLogin, context }: AuthDial
         return;
       }
       console.error("Erreur de connexion Google :", error);
-      setFormError("La connexion avec Google n'a pas abouti. Réessayez.");
+      if (code === "auth/unauthorized-domain") {
+        // Adresse d'une version précise (lien pris sur Vercel) : Google n'y est
+        // pas autorisé. On renvoie vers l'adresse officielle.
+        setFormError("La connexion Google ne fonctionne que sur l'adresse officielle de Kodeks.");
+        setWrongAddress(true);
+        return;
+      }
+      setFormError(`La connexion avec Google n'a pas abouti. Réessayez.${code ? ` (code : ${code})` : ""}`);
     }
   };
 
@@ -203,6 +215,14 @@ export default function AuthDialog({ open, onClose, onLogin, context }: AuthDial
           />
         )}
         {formError && <Notice tone="error">{formError}</Notice>}
+        {wrongAddress && (
+          <a
+            href={OFFICIAL_URL}
+            className="k-ui inline-flex min-h-11 items-center justify-center rounded-[10px] bg-action px-4 font-ui text-[15px] font-semibold text-on-action transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            Ouvrir Kodeks à la bonne adresse
+          </a>
+        )}
         {resetSent && <Notice>E-mail envoyé : ouvrez le lien reçu pour choisir un nouveau mot de passe.</Notice>}
         <Button type="submit" block loading={loading}>
           {mode === "reset"
