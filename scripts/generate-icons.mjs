@@ -94,5 +94,24 @@ icoImages.forEach(({ size, data }, index) => {
   offset += data.length;
 });
 writeFileSync("public/favicon.ico", Buffer.concat([header, ...icoImages.map((image) => image.data)]));
+
+// Image d'aperçu des partages (Open Graph, 1200 × 630) : logo, nom, promesse.
+const font = (file) => readFileSync(file).toString("base64");
+const gloock = font("node_modules/@fontsource/gloock/files/gloock-latin-400-normal.woff2");
+const albert = font("node_modules/@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2");
+await page.setViewportSize({ width: 1200, height: 630 });
+await page.setContent(`<html><head><style>
+  @font-face { font-family: Gloock; src: url(data:font/woff2;base64,${gloock}) format("woff2"); }
+  @font-face { font-family: Albert; src: url(data:font/woff2;base64,${albert}) format("woff2"); font-weight: 100 900; }
+  body { margin: 0; width: 1200px; height: 630px; background: ${PAPER}; color: ${INK};
+    display: flex; align-items: center; gap: 72px; padding: 0 110px; box-sizing: border-box; }
+  h1 { font: 400 150px/0.95 Gloock, serif; margin: 0; letter-spacing: -0.02em; }
+  p { font: 500 38px/1.3 Albert, sans-serif; margin: 26px 0 0; color: #4a4640; max-width: 640px; }
+</style></head><body>
+  ${logoSvg.replace("<svg ", '<svg width="250" height="250" ')}
+  <div><h1>Kodeks</h1><p>Votre bibliothèque personnelle. Gratuite, sans publicité.</p></div>
+</body></html>`);
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: "public/og-image.png", clip: { x: 0, y: 0, width: 1200, height: 630 } });
 await browser.close();
 console.log("Icônes générées dans public/ et public/icons/");

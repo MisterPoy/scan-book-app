@@ -10,7 +10,6 @@ import {
   ShieldIcon,
 } from "../../components/ui/icons";
 import { useTheme } from "../../theme/themeContext";
-import type { ThemePreference } from "../../theme/themeContext";
 
 interface AppHeaderProps {
   onHome: () => void;
@@ -30,30 +29,28 @@ interface AppHeaderProps {
   onAdminUsers: () => void;
 }
 
-const THEME_ORDER: ThemePreference[] = ["system", "light", "dark"];
-const THEME_LABEL: Record<ThemePreference, string> = { system: "automatique", light: "clair", dark: "sombre" };
-
+/**
+ * Bouton clair / sombre, toujours visible en haut (téléphone compris) : un
+ * toucher bascule l'affichage tout de suite. Le mode « Automatique » (suivre
+ * l'appareil) reste dans les Réglages.
+ */
 function ThemeButton() {
-  const { preference, resolvedTheme, setPreference } = useTheme();
-  const next = THEME_ORDER[(THEME_ORDER.indexOf(preference) + 1) % THEME_ORDER.length];
+  const { resolvedTheme, setPreference } = useTheme();
+  const dark = resolvedTheme === "dark";
   return (
     <IconButton
-      label={`Thème ${THEME_LABEL[preference]} — passer en ${THEME_LABEL[next]}`}
-      onClick={() => setPreference(next)}
+      label={dark ? "Passer en mode clair" : "Passer en mode sombre"}
+      title={dark ? "Passer en mode clair" : "Passer en mode sombre"}
+      onClick={() => setPreference(dark ? "light" : "dark")}
     >
-      {preference === "system" ? (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.75" />
-          <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
-        </svg>
-      ) : resolvedTheme === "dark" ? (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
-        </svg>
-      ) : (
+      {dark ? (
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.75" />
           <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
         </svg>
       )}
     </IconButton>
@@ -132,6 +129,7 @@ export default function AppHeader(props: AppHeaderProps) {
               <span className="sr-only sm:not-sr-only">Hors ligne</span>
             </span>
           )}
+          {props.signedIn && <ThemeButton />}
           {props.signedIn ? (
             // Sur téléphone, ces actions passent dans la barre d'onglets du bas.
             <div className="hidden items-center gap-0.5 md:flex">
@@ -160,7 +158,6 @@ export default function AppHeader(props: AppHeaderProps) {
                   )}
                 </div>
               )}
-              <ThemeButton />
               <NavButton label="Réglages" onClick={props.onOpenSettings}>
                 <GearIcon />
               </NavButton>

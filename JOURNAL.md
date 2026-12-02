@@ -4,6 +4,40 @@
 
 ---
 
+## 2026-12-02 (terdecies) - Nouveau logo partout, bouton clair/sombre visible
+
+Demandes de l'utilisateur : le nouveau logo partout (icônes, chargement,
+métadonnées, exports) ; le bouton clair/sombre en haut, sans passer par
+Plus > Réglages. Publication directe autorisée (« ne me pose même pas la
+question »).
+
+- **Inventaire** : icônes PWA, favicon, apple-touch-icon, KodeksLogo.png
+  (export PDF) étaient déjà au nouveau logo (régénérés à l'identique par
+  `scripts/generate-icons.mjs`). Manquaient : écran de démarrage, aperçu
+  des partages, mise à jour de l'icône des apps déjà installées.
+- **Écran de démarrage** (`index.html`) : logo + « Kodeks » dans `#root`
+  jusqu'à l'affichage de l'app, fond clair ou sombre selon le thème, logo
+  inversé en sombre.
+- **Métadonnées** : description revue, Open Graph et Twitter (titre,
+  description, `og-image.png` 1200 × 630 générée par le script : logo, nom,
+  promesse).
+- **Icônes versionnées** (`?v=20261202`) dans `index.html` et le manifeste
+  (`vite.config.ts`) : Chrome Android voit le manifeste changer et met à
+  jour l'icône de l'app installée (sous quelques jours). Sur iPhone,
+  l'icône d'écran d'accueil ne change qu'en réinstallant.
+- `public/img/default-cover.png` supprimé (ancien visuel, 788 Ko, plus
+  utilisé, retiré du précache).
+- **Bouton clair/sombre** (`AppHeader`) : visible en haut pour tous, y
+  compris connecté sur téléphone (il était caché sous `md`) ; un toucher
+  bascule clair ↔ sombre (avant : cycle automatique → clair → sombre, sans
+  effet visible au premier toucher). « Automatique » reste dans Réglages.
+- Hors code, à faire par l'utilisateur si souhaité : logo de l'écran de
+  consentement Google (console Google Cloud) et des e-mails Firebase.
+- Vérifié : 110 tests, typecheck, lint, build, 8 parcours ; écran de
+  démarrage vu en clair et en sombre ; image d'aperçu vérifiée.
+
+---
+
 ## 2026-12-02 (duodecies) - Séries visibles partout, retour à la collection
 
 Retours de l'utilisateur : la vue Séries est introuvable (trois icônes sans
