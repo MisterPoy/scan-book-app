@@ -20,6 +20,10 @@ const SAMPLE: OwnedBookData[] = [
   { isbn: "manual_1", title: "Carnet de lectures", authors: ["Moi"], addedAt: "2026-01-05T10:00:00Z", isRead: false, readingStatus: "abandonne", isManualEntry: true },
   { isbn: "9782723488527", title: "One Piece", authors: ["Eiichirō Oda"], series: "One Piece", volume: "5", addedAt: "2026-10-03T10:00:00Z", isRead: false, readingStatus: "a_lire", libraries: ["mangas"] },
   { isbn: "9782253004226", title: "Germinal", authors: ["Émile Zola"], addedAt: "2024-03-01T10:00:00Z", isRead: false, readingStatus: "a_lire", bookType: "numerique" },
+  // Série sans fiche « série » : repérée par le titre.
+  { isbn: "tb-16", title: "True Beauty. 16", authors: ["Yaongyi"], addedAt: "2026-11-20T10:00:00Z", isRead: false, readingStatus: "a_lire" },
+  { isbn: "tb-15", title: "True beauty. [Tome 15]", authors: ["Yaongyi"], addedAt: "2026-11-19T10:00:00Z", isRead: false, readingStatus: "a_lire" },
+  { isbn: "tb-14", title: "True beauty. [Tome 14]", authors: ["Yaongyi"], addedAt: "2026-11-18T10:00:00Z", isRead: false, readingStatus: "a_lire" },
 ];
 
 export default function AtelierCollection() {

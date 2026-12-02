@@ -4,6 +4,29 @@
 
 ---
 
+## 2026-12-02 (octies) - Séries repérées aussi par le titre
+
+Retour de l'utilisateur : l'onglet Séries ne voyait pas « True Beauty »,
+dont les tomes s'appellent « True Beauty. 16 » ou « True beauty. [Tome 15] ».
+
+- Cause : `groupSeries` ne lisait que le champ `series` de la fiche, rempli
+  seulement quand le catalogue (surtout la BnF) le fournit.
+- `utils/collectionView.ts` : `seriesFromTitle` lit série et tome dans le
+  titre (« Tome 15 », « vol. 3 », « T.12 », « n° 2 », ou séparateur . , :
+  suivi d'un nombre de 1 à 3 chiffres ; « Fahrenheit 451 » n'est pas un
+  tome). `seriesInfo` : la fiche d'abord, le titre sinon. Regroupement sans
+  casse ni accents ; une série lue seulement dans les titres doit avoir au
+  moins deux livres. Le tri « Série et tome » en profite aussi.
+- Rien à refaire côté données : la lecture se fait à l'affichage, les livres
+  déjà enregistrés sont concernés (pas besoin de vider la bibliothèque).
+- Onglet plus clair : phrase d'explication en tête, message vide qui dit
+  comment une série est reconnue, tomes manquants en pastilles « Tome 3 » sur
+  une ligne, toucher une série affiche ses tomes triés par numéro.
+- Vérifié : 108 tests (2 nouveaux), typecheck, lint, build, 8 parcours ;
+  aperçu mobile avec trois tomes True Beauty d'exemple (atelier).
+
+---
+
 ## 2026-12-02 (septies) - Export visible, couvertures sans rechargement
 
 Retour de l'utilisateur : l'export était introuvable, et les couvertures

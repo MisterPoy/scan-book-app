@@ -32,6 +32,40 @@ export function sortableTitle(title: string): string {
   return title.trim().replace(/^(le |la |les |l['’]|un |une |des |the |a |an )/i, "");
 }
 
+const VOLUME_WORD = String.raw`(?:tome|t\.|vol\.?|volume|n°|#)`;
+// « True beauty. [Tome 15] », « Dune, tome 2 », « Naruto vol. 3 », « One Piece T.12 ».
+// Un séparateur est exigé avant le mot : « Le Chat. 3 » n'est pas « Le Cha », tome 3.
+const WITH_WORD = new RegExp(String.raw`^(.+?)[\s.,:;\-–—(\[]+${VOLUME_WORD}\s*(\d{1,3})\s*[\])]?\s*$`, "i");
+// « True Beauty. 16 », « One Piece, 12 », « Berserk : 4 » (séparateur obligatoire :
+// « Fahrenheit 451 » n'est pas un tome 451)
+const WITH_SEPARATOR = /^(.+?)\s*[.,:]\s*(\d{1,3})\s*$/;
+
+/**
+ * Série et tome lus dans le titre quand la fiche n'en donne pas :
+ * « True beauty. [Tome 15] » → True beauty, 15. Renvoie null sinon.
+ */
+export function seriesFromTitle(title: string | undefined): { series: string; volume: string } | null {
+  const text = title?.trim();
+  if (!text) return null;
+  const match = text.match(WITH_WORD) ?? text.match(WITH_SEPARATOR);
+  if (!match) return null;
+  const series = match[1].replace(/[\s.,:;\-–—([]+$/, "").trim();
+  const volume = String(Number(match[2]));
+  if (series.length < 2 || Number(volume) < 1) return null;
+  return { series, volume };
+}
+
+/** Série et tome d'un livre : ceux de la fiche, sinon ceux lus dans le titre. */
+export function seriesInfo(book: Pick<ShelfBook, "title" | "series" | "volume">): {
+  series?: string;
+  volume?: string;
+  fromTitle: boolean;
+} {
+  if (book.series) return { series: book.series, volume: book.volume, fromTitle: false };
+  const guess = seriesFromTitle(book.title);
+  return guess ? { ...guess, volume: book.volume ?? guess.volume, fromTitle: true } : { volume: book.volume, fromTitle: false };
+}
+
 function volumeNumber(volume: string | undefined): number {
   const match = volume?.match(/\d+/);
   return match ? Number(match[0]) : Number.POSITIVE_INFINITY;
@@ -55,9 +89,11 @@ export function sortBooks<T extends ShelfBook>(books: T[], sort: CollectionSort)
       return copy.sort((a, b) => collator.compare(lastName(a.authors), lastName(b.authors)) || byTitle(a, b));
     case "series":
       return copy.sort((a, b) => {
-        const seriesA = a.series ?? sortableTitle(a.title);
-        const seriesB = b.series ?? sortableTitle(b.title);
-        return collator.compare(seriesA, seriesB) || volumeNumber(a.volume) - volumeNumber(b.volume) || byTitle(a, b);
+        const infoA = seriesInfo(a);
+        const infoB = seriesInfo(b);
+        const seriesA = infoA.series ?? sortableTitle(a.title);
+        const seriesB = infoB.series ?? sortableTitle(b.title);
+        return collator.compare(seriesA, seriesB) || volumeNumber(infoA.volume) - volumeNumber(infoB.volume) || byTitle(a, b);
       });
     case "year":
       return copy.sort((a, b) => (b.publishedDate ?? "").localeCompare(a.publishedDate ?? "") || byTitle(a, b));
@@ -119,17 +155,28 @@ export interface SeriesGroup<T extends ShelfBook> {
  * repère les trous : avec les tomes 1, 2, 4 et 6, il manque 3 et 5.
  */
 export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
-  const groups = new Map<string, SeriesGroup<T>>();
+  type Draft = { series: string; books: T[]; fromCatalog: boolean; volumeOf: Map<T, string | undefined> };
+  const groups = new Map<string, Draft>();
   for (const book of books) {
-    if (!book.series) continue;
-    const key = normalize(book.series);
-    const group = groups.get(key) ?? { series: book.series, books: [], volumes: [], missing: [] };
+    const info = seriesInfo(book);
+    if (!info.series) continue;
+    const key = normalize(info.series).replace(/\s+/g, " ");
+    const group: Draft = groups.get(key) ?? { series: info.series, books: [], fromCatalog: false, volumeOf: new Map() };
     group.books.push(book);
+    group.volumeOf.set(book, info.volume);
+    // Le nom donné par le catalogue l'emporte sur celui lu dans un titre.
+    if (!info.fromTitle && !group.fromCatalog) {
+      group.series = info.series;
+      group.fromCatalog = true;
+    }
     groups.set(key, group);
   }
   return [...groups.values()]
-    .map((group) => {
-      const volumes = [...new Set(group.books.map((book) => Number(book.volume?.match(/\d+/)?.[0])).filter((n) => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
+    // Une série lue seulement dans les titres doit compter au moins deux livres.
+    .filter((group) => group.fromCatalog || group.books.length >= 2)
+    .map(({ series, books: groupBooks, volumeOf }): SeriesGroup<T> => {
+      const group = { series, books: groupBooks };
+      const volumes = [...new Set(group.books.map((book) => Number(volumeOf.get(book)?.match(/\d+/)?.[0])).filter((n) => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
       const highest = volumes[volumes.length - 1] ?? 0;
       const owned = new Set(volumes);
       const missing: number[] = [];

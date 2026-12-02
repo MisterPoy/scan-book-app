@@ -112,17 +112,22 @@ function SeriesView({
   onSearchVolume: (series: string, volume: number) => void;
 }) {
   const groups = groupSeries(books);
-  const loose = books.filter((book) => !book.series).length;
+  const loose = books.length - groups.reduce((total, group) => total + group.books.length, 0);
   if (!groups.length) {
     return (
       <EmptyState title="Aucune série repérée">
-        Les séries et numéros de tome viennent des catalogues (surtout la BnF) : ils apparaissent pour les livres ajoutés
-        depuis la refonte, ou après une modification de la fiche.
+        Kodeks reconnaît une série grâce à la fiche du catalogue, ou à un titre numéroté comme « Naruto, tome 3 » ou «
+        True Beauty. 16 » (au moins deux tomes). Vous pouvez aussi indiquer la série et le tome en modifiant la fiche
+        d'un livre.
       </EmptyState>
     );
   }
   return (
     <div className="mt-1">
+      <p className="mb-2 font-ui text-[13px] text-ink-3">
+        {groups.length} série{groups.length > 1 ? "s" : ""}, repérée{groups.length > 1 ? "s" : ""} par la fiche du
+        catalogue ou par un titre numéroté. Touchez une série pour voir ses tomes.
+      </p>
       <ul>
         {groups.map((group) => (
           <li key={group.series} className="border-b border-rule py-3">
@@ -159,17 +164,18 @@ function SeriesView({
               <ChevronRightIcon size={18} className="text-ink-3" />
             </button>
             {group.missing.length > 0 && (
-              <div className="mt-1 flex flex-wrap gap-x-1 pl-[88px]">
-                {group.missing.slice(0, 3).map((volume) => (
-                  <Button
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-[88px]">
+                <span className="mr-0.5 font-ui text-[12.5px] text-ink-3">Chercher</span>
+                {group.missing.slice(0, 4).map((volume) => (
+                  <button
                     key={volume}
-                    variant="link"
-                    size="sm"
-                    className="!min-h-9 text-[13px]"
+                    type="button"
+                    aria-label={`Chercher le tome ${volume} de ${group.series}`}
                     onClick={() => onSearchVolume(group.series, volume)}
+                    className="k-ui inline-flex min-h-9 items-center rounded-full border border-rule px-3 font-ui text-[13px] font-semibold text-ink transition-colors hover:border-ink hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                   >
-                    Chercher le tome {volume}
-                  </Button>
+                    Tome {volume}
+                  </button>
                 ))}
               </div>
             )}
@@ -449,7 +455,8 @@ export default function CollectionPage(props: CollectionPageProps) {
           books={shown}
           onOpenSeries={(series) => {
             props.onQueryChange(series);
-            setPrefs((prefs) => ({ ...prefs, view: "grid" }));
+            // Les tomes de la série, dans l'ordre.
+            setPrefs((prefs) => ({ ...prefs, view: "grid", sort: "series" }));
           }}
           onSearchVolume={(series, volume) => props.onSearchCatalog(`${series} ${volume}`)}
         />

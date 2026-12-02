@@ -65,4 +65,32 @@ describe("séries et tomes manquants", () => {
     expect(groups[0].books.map((book) => book.isbn)).toEqual(["1", "2", "4", "6"]);
     expect(groups[1]).toMatchObject({ series: "Cycle de Dune", missing: [] });
   });
+
+  it("lit la série et le tome dans le titre quand la fiche n'en donne pas", async () => {
+    const { seriesFromTitle } = await import("./collectionView");
+    expect(seriesFromTitle("True beauty. [Tome 15]")).toEqual({ series: "True beauty", volume: "15" });
+    expect(seriesFromTitle("True Beauty. 16")).toEqual({ series: "True Beauty", volume: "16" });
+    expect(seriesFromTitle("Dune, tome 2")).toEqual({ series: "Dune", volume: "2" });
+    expect(seriesFromTitle("Naruto vol. 03")).toEqual({ series: "Naruto", volume: "3" });
+    expect(seriesFromTitle("One Piece T.12")).toEqual({ series: "One Piece", volume: "12" });
+    expect(seriesFromTitle("Le Chat. 3")).toEqual({ series: "Le Chat", volume: "3" });
+    expect(seriesFromTitle("Fahrenheit 451")).toBeNull();
+    expect(seriesFromTitle("1984")).toBeNull();
+    expect(seriesFromTitle("Le Petit Prince")).toBeNull();
+  });
+
+  it("regroupe les tomes repérés par le titre, sans tenir compte de la casse", async () => {
+    const { groupSeries } = await import("./collectionView");
+    const shelf = [
+      { isbn: "16", title: "True Beauty. 16" },
+      { isbn: "15", title: "True beauty. [Tome 15]" },
+      { isbn: "13", title: "True beauty. [Tome 13]" },
+      { isbn: "s", title: "Seul. 2" },
+      { isbn: "p", title: "Le Petit Prince" },
+    ];
+    const groups = groupSeries(shelf);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ volumes: [13, 15, 16], missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14] });
+    expect(groups[0].books.map((book) => book.isbn)).toEqual(["13", "15", "16"]);
+  });
 });
