@@ -4,6 +4,62 @@
 
 ---
 
+## 2026-12-02 (sexvicies) - Fonds : chaque dessin dans la zone vide de sa page (en production)
+
+Maquette phase10 validée (« Oui, on intègre », mise en production directe
+demandée, sans serveur local : l'utilisateur vérifie lui-même).
+
+- `src/illustrations/PageBackdrop.tsx` réécrit : prop `page`
+  (accueil, collection, series, envies, recherche, fiche) au lieu de
+  `motif/side/subtle/contentRem`. Table `PLACEMENTS` : dessin, position
+  sur téléphone en unités `--bd-u` = min(1vw, 4,4px) (relevées sur la
+  maquette de 300 de large, dessin plus grand que l'écran), côté et hauteur
+  dans la marge sur grand écran (lg).
+  - Accueil : fauteuil, en bas à gauche.
+  - Collection : tour de livres, en haut à droite, à côté du titre.
+  - Vue Séries : chariot, bord droit, mi-hauteur.
+  - Envies : sac en toile, bord droit.
+  - Recherche : boîte de bouquiniste, bord droit, mi-hauteur.
+  - Fiche : livre ouvert retourné, en haut à gauche, derrière la couverture.
+- Fenêtres : Réglages passe à l'échelle, Bibliothèques à la fenêtre (comme
+  la maquette), dessin des fenêtres plus grand et qui déborde
+  (`Dialog.tsx`). Connexion garde la machine à écrire.
+- Vérifié : typecheck, lint, 117 tests, build ; captures Playwright de
+  l'aperçu (fiche, collection) avant que l'utilisateur demande de ne plus
+  lancer de serveur local. Parcours de bout en bout non relancés.
+- À regarder sur un vrai téléphone : la tour de la Collection peut toucher
+  le côté droit des boutons Exporter / Bibliothèques selon la hauteur de
+  l'en-tête.
+
+---
+
+## 2026-12-02 (quinvicies) - Maquette : fonds, deuxième essai (rien dans l'app)
+
+Retour de l'utilisateur sur les fonds publiés : l'échelle se mêle aux
+filtres, trop présente, mal placée, et pas visible partout. Piste demandée :
+dessins bien plus grands, dont seul un morceau reconnaissable dépasse.
+
+- Maquette `docs/maquettes/phase10-fonds.html` (source `.src.html`,
+  assemblée par `build.mjs` ; en-tête et dessins repris de phase9) :
+  1. trois cadrages sur la Collection (coin, bord, pied de page) ;
+  2. les 9 pages sur téléphone, un dessin chacune, très grand, en bas de
+     l'écran, jamais derrière titre, recherche, filtres ni boutons ;
+  3. deux pages sur ordinateur (dessins sortant des bords, dans les marges).
+- Constat : sur une grille pleine de couvertures, le dessin ne se voit
+  presque qu'entre elles ; il ressort surtout sur les pages peu remplies.
+- Retour de l'utilisateur (même jour) : pourquoi toujours en bas ? Il faut
+  aller là où la vue est ouverte, de façon plus variée. Maquette refaite :
+  chaque dessin va dans la zone vide de sa page (Collection : tour en haut à
+  droite à côté du titre ; Séries, Envies, Recherche : sur le côté droit,
+  derrière la fin des lignes ; Fiche : en haut à gauche, derrière la
+  couverture ; Réglages, Bibliothèques : au milieu de la page vide ;
+  Accueil, Connexion : en bas). Seule interdiction : la recherche, les
+  filtres et les boutons. Section 1 : trois endroits pour la Collection.
+- Vérifié en clair et en sombre (captures Playwright). En attente du choix
+  de l'utilisateur avant toute intégration.
+
+---
+
 ## 2026-12-02 (quatervicies) - Envies plus visibles ; prêts réparés et complétés
 
 Retours de l'utilisateur : on ne voit pas comment ajouter un livre aux

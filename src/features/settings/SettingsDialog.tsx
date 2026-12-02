@@ -1,4 +1,4 @@
-import { BackgroundMotif, MotifWindow } from "../../illustrations/motifs";
+import { BackgroundMotif, MotifLadder } from "../../illustrations/motifs";
 import { useState } from "react";
 import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
@@ -125,7 +125,7 @@ export default function SettingsDialog(props: SettingsDialogProps) {
       size="sm"
       motif={
         <BackgroundMotif className="w-full">
-          <MotifWindow />
+          <MotifLadder />
         </BackgroundMotif>
       }
     >

@@ -1,4 +1,4 @@
-import { BackgroundMotif, MotifCart } from "../../illustrations/motifs";
+import { BackgroundMotif, MotifWindow } from "../../illustrations/motifs";
 import { useRef, useState } from "react";
 import Button, { IconButton } from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
@@ -221,7 +221,7 @@ export default function LibrariesDialog(props: LibrariesDialogProps) {
       size="md"
       motif={
         <BackgroundMotif className="w-full">
-          <MotifCart />
+          <MotifWindow />
         </BackgroundMotif>
       }
       footer={

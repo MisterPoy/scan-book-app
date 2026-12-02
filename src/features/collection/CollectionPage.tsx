@@ -315,7 +315,7 @@ export default function CollectionPage(props: CollectionPageProps) {
 
   return (
     <div className="mx-auto max-w-6xl pt-5">
-      <PageBackdrop motif={view === "series" ? "tower" : "ladder"} />
+      <PageBackdrop page={view === "series" ? "series" : "collection"} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Kicker>

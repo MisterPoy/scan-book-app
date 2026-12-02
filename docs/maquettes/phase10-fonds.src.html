@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodeks — maquette : fonds, deuxième essai</title>
+<style>
+  @font-face { font-family: "Gloock"; font-weight: 400; font-display: swap; src: url(@@FONT:gloock@@) format("woff2"); }
+  @font-face { font-family: "Literata"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(@@FONT:literata@@) format("woff2"); }
+  @font-face { font-family: "Albert Sans"; font-weight: 400 700; font-display: swap; src: url(@@FONT:albert-sans@@) format("woff2"); }
+  :root { --serif: "Gloock", Georgia, serif; --text: "Literata", Georgia, serif; --sans: "Albert Sans", system-ui, sans-serif; }
+  [data-theme="light"] {
+    color-scheme: light;
+    --paper: #f3f0e8; --surface: #fbfaf6; --raised: #fff; --ink: #121110; --ink-2: #4a4640; --ink-3: #69645b; --rule: #dcd6ca; --accent: #c2331a;
+    --shadow-m: 0 1px 2px rgb(18 17 16 / 6%), 0 10px 30px -8px rgb(18 17 16 / 18%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .06 0 0 0 0 .05 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* Teintes des grandes formes : couleurs des couvertures, fondues dans le papier */
+    --bg-a: #1f3a33; --bg-b: #1e2b45; --bg-c: #8a6420; --bg-d: #5a2330; --bg-e: #d2c7b1;
+    --bg-alpha: .075; --bg-alpha-soft: .05;
+    --il-dark: #1f1d1a; --il-cream: #e6dfcf; --il-sand: #d2c7b1; --il-green: #1f3a33; --il-navy: #1e2b45; --il-ochre: #8a6420; --il-wine: #5a2330; --il-board: #121110;
+    --scene-alpha: .085;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f0f0e; --surface: #171715; --raised: #1f1e1c; --ink: #eeeae2; --ink-2: #bdb7ac; --ink-3: #959086; --rule: #2e2c28; --accent: #ff6a47;
+    --shadow-m: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 40px -10px rgb(0 0 0 / 60%);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --bg-a: #4f8a7a; --bg-b: #5a76b0; --bg-c: #c4953f; --bg-d: #a8536a; --bg-e: #d9d1bf;
+    --bg-alpha: .07; --bg-alpha-soft: .045;
+    --il-dark: #3b3833; --il-cream: #d9d1bf; --il-sand: #b3a990; --il-green: #2f5248; --il-navy: #2f4166; --il-ochre: #a57a2c; --il-wine: #7a3343; --il-board: #eeeae2;
+    --scene-alpha: .075;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); background-image: var(--grain); color: var(--ink); font: 400 15px/1.6 var(--text); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px 100px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--ink); position: sticky; top: 0; z-index: 9; background: var(--paper); }
+  .doc-brand { display: flex; align-items: center; gap: 10px; font: 400 24px/1 var(--serif); }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--sans); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .label { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .intro { padding: 44px 0 20px; max-width: 74ch; }
+  .intro h1 { font: 400 clamp(38px, 7vw, 70px)/.95 var(--serif); letter-spacing: -.03em; margin: 10px 0 14px; }
+  .intro p { color: var(--ink-2); font-size: 17px; margin: 0 0 10px; }
+  section { padding-top: 50px; }
+  .sec-head { display: grid; grid-template-columns: 56px 1fr; gap: 4px 16px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
+  .sec-no { font: italic 400 40px/1 var(--text); color: var(--accent); grid-row: span 2; }
+  .sec-head h2 { font: 400 32px/1.05 var(--serif); letter-spacing: -.02em; margin: 0; }
+  .sec-head p { margin: 0; color: var(--ink-2); max-width: 75ch; }
+  .row { display: grid; gap: 26px; align-items: start; }
+  @media (min-width: 1100px) { .row { grid-template-columns: 340px 1fr; } }
+  figure { margin: 0; }
+  figcaption { margin-top: 10px; text-align: center; font: 600 11px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+
+  /* Écrans */
+  .screen-frame { position: relative; overflow: hidden; background: var(--paper); background-image: var(--grain); border: 1px solid var(--rule); box-shadow: var(--shadow-m); isolation: isolate; }
+  .phone { border-radius: 34px; width: 340px; max-width: 100%; height: 700px; margin: 0 auto; }
+  .desk { border-radius: 14px; height: 520px; }
+  .decor { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .decor svg { position: absolute; }
+  .content { position: relative; }
+  .status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font: 600 12px var(--sans); }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px 10px; border-bottom: 1px solid var(--rule); font: 400 21px/1 var(--serif); background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(6px); }
+  .bar span { display: flex; align-items: center; gap: 8px; }
+  .bar nav { display: flex; gap: 18px; font: 600 13px var(--sans); color: var(--ink-2); }
+  .body { padding: 18px 18px; }
+  .desk .body { padding: 26px 24px; max-width: 600px; margin: 0 auto; }
+  .desk .grid { grid-template-columns: repeat(5, 1fr); }
+  .kicker { font: 600 10.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .h1 { font: 400 36px/1.02 var(--serif); letter-spacing: -.02em; margin: 8px 0 10px; }
+  .desk .h1 { font-size: 48px; }
+  .search { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--raised); color: var(--ink-3); font: 400 14px var(--text); margin: 14px 0 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 600 14px var(--sans); }
+  .card { margin-top: 18px; display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-m); }
+  .cov { aspect-ratio: 2/3; border-radius: 2px 4px 4px 2px; }
+  .card b { display: block; font: 400 19px/1.1 var(--serif); }
+  .card small { font: 400 13px var(--text); color: var(--ink-2); }
+  .strip { display: flex; gap: 10px; margin-top: 16px; }
+  .strip .cov { width: 64px; flex: none; }
+  .row-t { display: flex; justify-content: space-between; margin-top: 20px; font: 600 13px var(--sans); }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 16px; }
+  .stats { display: flex; gap: 22px; padding: 10px 0; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+  .stats b { font: 500 24px/1 var(--text); display: block; }
+  .stats span { font: 400 11px var(--sans); color: var(--ink-2); }
+
+  .motifs { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .motif-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); padding: 14px; display: grid; gap: 8px; justify-items: center; }
+  .motif-card svg { width: 100%; max-width: 240px; height: auto; }
+  .motif-card span { font: 600 12px var(--sans); color: var(--ink-2); }
+  .pages { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); justify-items: center; }
+  .phone.small { width: 300px; height: 620px; }
+  .phone.small .h1 { font-size: 30px; }
+  .desks { display: grid; gap: 26px; }
+  .desk.wide { height: 560px; max-width: 1000px; margin: 0 auto; }
+  .notes { margin-top: 26px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+  .notes h3 { font: 400 22px/1.1 var(--serif); margin: 0 0 8px; }
+  .notes ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+  .notes li { margin: 5px 0; }
+  .notes b { color: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="21" style="fill:var(--ink)"/>
+    <svg x="12" y="11.6" width="76" height="76" viewBox="0 0 440 440"><g style="fill:var(--paper)">
+      <rect x="58" y="92" width="72" height="266" rx="12"/><rect x="150" y="44" width="82" height="314" rx="12"/>
+      <rect x="289" y="82" width="72" height="266" rx="12" transform="rotate(-14 325 215)"/><rect x="18" y="372" width="404" height="28" rx="14"/></g></svg>
+    <path d="M77.5 0h8.5v20l-4.25-4L77.5 20z" style="fill:var(--accent)"/>
+  </symbol>
+</svg>
+<style>
+  .p10 { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); justify-items: center; }
+  .ph { width: 300px; height: 640px; border-radius: 32px; border: 1px solid var(--rule); box-shadow: var(--shadow-m); overflow: hidden; position: relative; isolation: isolate; background-color: var(--paper); background-image: var(--grain); }
+  .ph .deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .ph .st { height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font: 600 11.5px var(--sans); }
+  .ph .hd { display: flex; align-items: center; gap: 8px; padding: 4px 14px 9px; border-bottom: 1px solid var(--rule); font: 400 19px/1 var(--serif); background: color-mix(in srgb, var(--paper) 85%, transparent); }
+  .ph .bd { padding: 12px 14px; }
+  .ph .tt { font: 400 28px/1 var(--serif); letter-spacing: -.02em; margin: 6px 0 8px; }
+  .ph .ki { font: 600 9.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .ph .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .ph .chips span { font: 600 11px var(--sans); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); }
+  .ph .chips span.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .ph .srch { min-height: 36px; border: 1px solid var(--rule); border-radius: 9px; background: var(--raised); color: var(--ink-3); font: 400 12.5px var(--text); display: flex; align-items: center; padding: 0 10px; margin: 8px 0; }
+  .ph .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 10px; }
+  .ph .cv { aspect-ratio: 2/3; border-radius: 2px 4px 4px 2px; box-shadow: var(--cover-shadow); }
+  .ph .row { display: flex; gap: 9px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .ph .row .cv { width: 34px; flex: none; }
+  .ph .ln { height: 9px; border-radius: 5px; background: var(--rule); margin: 5px 0; }
+  .ph .btn { min-height: 38px; border-radius: 9px; background: var(--ink); color: var(--paper); font: 600 12.5px var(--sans); display: flex; align-items: center; justify-content: center; margin: 8px 0; }
+  .ph .tabs { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--surface) 94%, transparent); padding: 8px 0 12px; font: 600 9.5px var(--sans); color: var(--ink-3); text-align: center; }
+  .ph .tabs .on { color: var(--ink); }
+  .ph .shelfmini { height: 34px; border-bottom: 3px solid var(--ink); display: flex; align-items: flex-end; gap: 2px; margin: 4px 0 8px; }
+  .ph .shelfmini i { display: block; width: 9px; border-radius: 1.5px 1.5px 0 0; }
+  .p10cap { margin-top: 10px; text-align: center; font: 600 10.5px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); max-width: 300px; }
+  .p10cap b { color: var(--accent-ink); }
+  .dk { width: 100%; max-width: 1100px; height: 560px; border-radius: 14px; border: 1px solid var(--rule); box-shadow: var(--shadow-m); overflow: hidden; position: relative; isolation: isolate; background-color: var(--paper); background-image: var(--grain); margin: 0 auto; }
+  .dk .deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .dk .hd { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; border-bottom: 1px solid var(--rule); font: 400 21px/1 var(--serif); background: color-mix(in srgb, var(--paper) 85%, transparent); }
+  .dk .hd nav { display: flex; gap: 18px; font: 600 12.5px var(--sans); color: var(--ink-2); }
+  .dk .bd { max-width: 620px; margin: 0 auto; padding: 24px 20px; }
+  .dk .tt { font: 400 44px/1 var(--serif); letter-spacing: -.02em; margin: 6px 0 12px; }
+  .dk .cv { aspect-ratio: 2/3; border-radius: 2px 4px 4px 2px; box-shadow: var(--cover-shadow); }
+  .dk .ki { font: 600 10px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .dk .srch { min-height: 42px; border: 1px solid var(--rule); border-radius: 10px; background: var(--raised); color: var(--ink-3); font: 400 14px var(--text); display: flex; align-items: center; padding: 0 12px; margin: 10px 0; }
+  .dk .btn { min-height: 42px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 600 13.5px var(--sans); display: flex; align-items: center; justify-content: center; margin: 10px 0; }
+  .dk .g5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 14px; }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="doc-brand"><svg width="34" height="34"><use href="#logo"/></svg>Kodeks</div>
+    <div class="seg" role="group" aria-label="Thème">
+      <button type="button" data-set="light" aria-pressed="true">Clair</button>
+      <button type="button" data-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+
+  <div class="intro">
+    <span class="label">Maquette · fonds, deuxième essai · 02/12/2026</span>
+    <h1>Plus grand, mieux placé, partout</h1>
+    <p>Vos remarques sur le premier essai : l'échelle se mêlait aux filtres, les dessins étaient trop présents et mal placés, et on ne les voyait pas partout. Ici, les motifs sont <b>bien plus grands</b> : on n'en voit qu'un <b>morceau qui dépasse du bord</b>, mais assez pour le reconnaître (des dos de livres, une échelle, un fauteuil…).</p>
+    <p><b>Règle de placement</b> : chaque dessin va dans la <b>zone vide de sa page</b>, qui change d'une page à l'autre : à côté d'un titre court, sur le côté d'une liste, autour de la couverture d'une fiche, ou en bas quand c'est là que la page est vide. Une seule interdiction : jamais derrière la recherche, les filtres ni les boutons.</p>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">1</span><h2>La Collection, page la plus chargée</h2><p>Quand la grille est pleine, le bas est couvert de couvertures. Trois endroits où le dessin reste visible, pour comparer.</p></div>
+    <div class="p10" id="cadrages"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">2</span><h2>Toutes les pages, sur téléphone</h2><p>La proposition complète : chaque page a son dessin, placé là où elle est vide. Les positions changent d'une page à l'autre : haut, côté, milieu, bas.</p></div>
+    <div class="p10" id="pages10"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">3</span><h2>Sur ordinateur</h2><p>Le même principe : le dessin, très grand, sort du bord de la fenêtre dans la marge libre, à côté du contenu.</p></div>
+    <div id="desk10" style="display:grid;gap:26px"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">·</span><h2>À décider</h2><p>Rien n'est encore dans l'application.</p></div>
+    <div class="notes"><h3>Vos choix</h3><ul>
+      <li><b>Le cadrage</b> (section 1) : coin, bord ou pied de page, ou le mélange de la section 2 ?</li>
+      <li><b>Les pages</b> : le dessin de chaque page vous convient-il ?</li>
+      <li><b>L'intensité</b> : comme montré, plus présent, plus discret ?</li>
+    </ul></div>
+  </section>
+</div>
+
+<script>
+  // Motifs de fond (différents des illustrations des pages vides).
+  const M = (v) => `fill="var(${v})"`;
+  const band = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="2.2" fill="rgb(255 255 255 / 50%)"/>`;
+  const book = (x, base, w, h, tone) => `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" rx="2.5" ${M(tone)}/>${band(x + 3, base - h + 7, w - 6)}${band(x + 3, base - h + 12, w - 6)}`;
+  const MOTIF = {
+    // Échelle de bibliothèque appuyée contre une étagère haute.
+    ladder: `
+      <rect x="10" y="62" width="200" height="5" rx="2" ${M("--il-board")}/><rect x="10" y="145" width="200" height="5" rx="2" ${M("--il-board")}/>
+      ${book(18, 62, 14, 40, "--il-navy")}${book(34, 62, 18, 48, "--il-wine")}${book(54, 62, 12, 36, "--il-cream")}${book(68, 62, 16, 44, "--il-green")}${book(86, 62, 14, 38, "--il-ochre")}${book(102, 62, 18, 50, "--il-navy")}
+      ${book(18, 145, 18, 52, "--il-green")}${book(38, 145, 14, 44, "--il-ochre")}${book(54, 145, 16, 56, "--il-wine")}${book(72, 145, 12, 40, "--il-cream")}${book(86, 145, 18, 50, "--il-navy")}
+      <g transform="rotate(16 170 150)"><rect x="150" y="6" width="5" height="146" rx="2" ${M("--il-ochre")}/><rect x="182" y="6" width="5" height="146" rx="2" ${M("--il-ochre")}/>
+      ${[24, 50, 76, 102, 128].map((y) => `<rect x="150" y="${y}" width="37" height="4" rx="2" ${M("--il-ochre")}/>`).join("")}</g>`,
+    // Fauteuil de lecture, plaid replié, petite table avec deux livres.
+    armchair: `
+      <rect x="40" y="40" width="108" height="78" rx="22" ${M("--il-wine")}/>
+      <rect x="44" y="92" width="100" height="34" rx="10" ${M("--il-wine")}/>
+      <rect x="26" y="70" width="30" height="62" rx="14" ${M("--il-wine")}/><rect x="132" y="70" width="30" height="62" rx="14" ${M("--il-wine")}/>
+      <rect x="40" y="132" width="7" height="18" rx="2" ${M("--il-dark")}/><rect x="141" y="132" width="7" height="18" rx="2" ${M("--il-dark")}/>
+      <path d="M78 46h40v58c-8 6-32 6-40 0z" ${M("--il-cream")}/><path d="M78 92c10 6 30 6 40 0v12c-10 6-30 6-40 0z" ${M("--il-sand")}/>
+      <rect x="180" y="94" width="46" height="6" rx="3" ${M("--il-ochre")}/><rect x="200" y="100" width="6" height="50" ${M("--il-ochre")}/><rect x="188" y="146" width="30" height="4" rx="2" ${M("--il-ochre")}/>
+      <rect x="184" y="84" width="38" height="10" rx="2" ${M("--il-navy")}/><rect x="188" y="76" width="32" height="8" rx="2" ${M("--il-cream")}/>`,
+    // Tour de livres couchés qui penche un peu plus à chaque étage.
+    tower: `${[
+      ["--il-navy", 60, 120, 12, 0], ["--il-ochre", 66, 108, 11, 2], ["--il-wine", 58, 112, 13, 4], ["--il-cream", 70, 100, 10, 7],
+      ["--il-green", 64, 108, 12, 10], ["--il-navy", 74, 96, 11, 14], ["--il-sand", 70, 100, 10, 18], ["--il-wine", 82, 88, 12, 23],
+    ].map(([tone, x, w, h, shift], i, all) => {
+      const y = 150 - all.slice(0, i + 1).reduce((sum, item) => sum + item[3], 0);
+      return `<rect x="${x + shift}" y="${y}" width="${w}" height="${h}" rx="2.5" ${M(tone)}/>`;
+    }).join("")}<rect x="30" y="150" width="190" height="4" rx="2" ${M("--il-board")}/>`,
+    // Livre ouvert posé à l'envers, comme une petite tente, et des lunettes.
+    tent: `
+      <path d="M40 146L112 70l72 76z" ${M("--il-green")}/><path d="M52 146L112 82l60 64z" ${M("--il-cream")}/><path d="M60 146L112 92l52 54z" ${M("--il-green")}/>
+      <circle cx="188" cy="136" r="11" fill="none" stroke="var(--il-dark)" stroke-width="4"/><circle cx="216" cy="136" r="11" fill="none" stroke="var(--il-dark)" stroke-width="4"/>
+      <path d="M199 134q3-4 6 0" fill="none" stroke="var(--il-dark)" stroke-width="4"/>
+      <rect x="20" y="148" width="210" height="4" rx="2" ${M("--il-board")}/>`,
+    // Fenêtre, rideau, livres posés sur le rebord.
+    window: `
+      <rect x="40" y="8" width="150" height="112" rx="4" ${M("--il-sand")}/>
+      <rect x="50" y="18" width="62" height="44" ${M("--il-cream")}/><rect x="118" y="18" width="62" height="44" ${M("--il-cream")}/>
+      <rect x="50" y="68" width="62" height="44" ${M("--il-cream")}/><rect x="118" y="68" width="62" height="44" ${M("--il-cream")}/>
+      <path d="M26 4h30c-4 40 4 86 14 120H26z" ${M("--il-green")}/>
+      <rect x="30" y="120" width="180" height="7" rx="2" ${M("--il-board")}/>
+      ${book(100, 120, 14, 40, "--il-wine")}${book(116, 120, 12, 34, "--il-navy")}<g transform="rotate(14 130 120)">${book(130, 120, 13, 38, "--il-ochre")}</g>`,
+    // Machine à écrire, feuille engagée.
+    typewriter: `
+      <rect x="82" y="26" width="76" height="58" rx="2" ${M("--il-cream")}/>
+      ${[40, 50, 60].map((y) => `<rect x="92" y="${y}" width="56" height="3" rx="1.5" ${M("--il-sand")}/>`).join("")}
+      <rect x="52" y="76" width="136" height="16" rx="6" ${M("--il-ochre")}/>
+      <path d="M40 150L58 90H182L200 150z" ${M("--il-navy")}/>
+      ${[108, 121, 134].map((y, row) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="${72 + row * 4 + i * 13}" cy="${y}" r="4.2" ${M("--il-cream")}/>`).join("")).join("")}`,
+    // Chariot de bibliothèque chargé, sur roulettes.
+    cart: `
+      <rect x="22" y="40" width="6" height="96" rx="3" ${M("--il-dark")}/><rect x="12" y="36" width="22" height="6" rx="3" ${M("--il-dark")}/>
+      <rect x="28" y="78" width="184" height="6" rx="2" ${M("--il-ochre")}/><rect x="28" y="126" width="184" height="8" rx="2" ${M("--il-ochre")}/>
+      <rect x="206" y="78" width="6" height="56" ${M("--il-ochre")}/>
+      ${book(36, 78, 14, 34, "--il-wine")}${book(52, 78, 12, 40, "--il-cream")}${book(66, 78, 16, 30, "--il-green")}<g transform="rotate(18 84 78)">${book(84, 78, 13, 36, "--il-navy")}</g>
+      ${book(40, 126, 16, 38, "--il-ochre")}${book(58, 126, 14, 44, "--il-navy")}${book(74, 126, 18, 34, "--il-wine")}${book(94, 126, 12, 40, "--il-sand")}${book(108, 126, 16, 36, "--il-green")}
+      <circle cx="48" cy="146" r="7" ${M("--il-dark")}/><circle cx="190" cy="146" r="7" ${M("--il-dark")}/>`,
+    // Boîte de bouquiniste des quais, couvercle ouvert.
+    stall: `
+      <path d="M30 98L52 30H214L196 98z" ${M("--il-green")} style="opacity:.75"/>
+      ${book(56, 100, 14, 36, "--il-cream")}${book(72, 100, 18, 30, "--il-wine")}${book(92, 100, 12, 34, "--il-ochre")}${book(106, 100, 16, 28, "--il-navy")}${book(124, 100, 14, 36, "--il-sand")}<g transform="rotate(-14 140 100)">${book(140, 100, 16, 32, "--il-green")}</g>
+      <rect x="30" y="96" width="166" height="50" rx="3" ${M("--il-green")}/>
+      <rect x="40" y="146" width="146" height="6" ${M("--il-dark")}/>`,
+    // Sac en toile d'où dépassent des livres.
+    tote: `
+      <path d="M88 88C88 30 152 30 152 88" fill="none" stroke="var(--il-ochre)" stroke-width="7" stroke-linecap="round"/>
+      <g transform="rotate(-8 100 90)">${book(86, 92, 16, 46, "--il-wine")}</g>${book(106, 90, 14, 40, "--il-navy")}<g transform="rotate(10 130 90)">${book(124, 92, 18, 44, "--il-green")}</g>
+      <path d="M64 82H176L186 150H54z" ${M("--il-cream")}/>
+      <rect x="64" y="112" width="112" height="6" ${M("--il-sand")}/>`,
+  };
+
+  // Dessin très grand : x, y = coin haut gauche, w = largeur (bien plus large que l'écran).
+  const huge = (name, x, y, w, alpha = 1) =>
+    `<svg width="100%" height="100%" style="position:absolute;inset:0" aria-hidden="true"><g style="opacity: calc(var(--scene-alpha) * ${alpha})" transform="translate(${x} ${y}) scale(${w / 240})">${MOTIF[name]}</g></svg>`;
+
+  const COLORS = ["#5a2330", "#e6dfcf", "#1e2b45", "#8a6420", "#1f3a33", "#9e2c17", "#d2c7b1", "#1f1d1a", "#2f4f5f"];
+  const cv = (i) => `<div class="cv" style="background:${COLORS[i % COLORS.length]}"></div>`;
+  const shelfMini = () => `<div class="shelfmini">${[30, 24, 32, 20, 28, 26, 33, 22, 30, 25, 29, 21, 31, 27, 23, 30, 26, 32, 24, 28].map((h, i) => `<i style="height:${h}px;background:${COLORS[(i * 3) % COLORS.length]}"></i>`).join("")}</div>`;
+  const status = `<div class="st"><span>09:41</span><span>●●● 5G</span></div>`;
+  const header = `<div class="hd"><svg width="22" height="22"><use href="#logo"/></svg>Kodeks</div>`;
+  const tabs = (on) => `<div class="tabs">${["Accueil", "Scanner", "Collection", "Plus"].map((t) => `<span class="${t === on ? "on" : ""}">${t}</span>`).join("")}</div>`;
+  const grid = (n = 9) => `<div class="g3">${Array.from({ length: n }, (_, i) => cv(i)).join("")}</div>`;
+  const rows = (n = 5) => Array.from({ length: n }, (_, i) => `<div class="row">${cv(i + 2)}<div style="flex:1"><div class="ln" style="width:70%"></div><div class="ln" style="width:45%"></div></div></div>`).join("");
+
+  const SCREENS = {
+    collection: { tab: "Collection", body: `<span class="ki">144 livres</span><div class="tt">Collection</div>${shelfMini()}<div class="srch">Titre, auteur, série ou ISBN</div><div class="chips"><span class="on">Toutes</span><span>Salon</span><span>Mangas</span><span>BD</span></div><div class="chips"><span class="on">Grille</span><span>Liste</span><span>Séries</span></div>${grid(9)}` },
+    accueil: { tab: "Accueil", body: `<span class="ki">Bonsoir</span><div class="tt">Votre bibliothèque</div>${shelfMini()}<div class="srch">Titre, auteur ou ISBN</div><div class="btn">Scanner un livre</div><div class="row" style="border:1px solid var(--rule);border-radius:12px;padding:8px;background:var(--surface)">${cv(4)}<div style="flex:1"><div class="ln" style="width:30%"></div><div class="ln" style="width:60%;height:12px"></div></div></div><div style="display:flex;gap:8px;margin-top:12px">${[0, 1, 2, 3].map((i) => `<div style="width:56px">${cv(i)}</div>`).join("")}</div>` },
+    series: { tab: "Collection", body: `<span class="ki">3 séries</span><div class="tt">Séries</div><div class="chips"><span>Grille</span><span>Liste</span><span class="on">Séries</span></div>${rows(5)}` },
+    envies: { tab: "Plus", body: `<span class="ki">Liste d'envies</span><div class="tt">Envies</div><div class="chips"><span>Partager le lien</span></div>${rows(4)}` },
+    recherche: { tab: "Accueil", body: `<span class="ki">Recherche</span><div class="tt">Résultats</div><div class="srch">Dune</div>${rows(6)}` },
+    fiche: { tab: "Collection", body: `<div style="display:grid;justify-items:center;padding-top:6px"><div style="width:110px">${cv(2)}</div></div><div class="tt" style="text-align:center">Dune</div><div class="ln" style="width:40%;margin:6px auto"></div><div class="chips" style="justify-content:center"><span class="on">À lire</span><span>En cours</span><span>Lu</span></div><div class="ln" style="height:36px;border-radius:10px"></div><div class="ln" style="height:36px;border-radius:10px"></div>` },
+    bibliotheques: { tab: "Plus", body: `<span class="ki">7 bibliothèques</span><div class="tt">Bibliothèques</div>${["Salon", "Mangas", "BD", "Polars", "À prêter"].map((n) => `<div class="row"><span style="width:9px;height:9px;border-radius:50%;background:var(--ink-3)"></span><span style="font:600 12.5px var(--sans)">${n}</span></div>`).join("")}` },
+    connexion: { tab: "Plus", body: `<span class="ki">Compte</span><div class="tt">Se connecter</div><div class="srch">Continuer avec Google</div><div class="srch">Adresse e-mail</div><div class="srch">Mot de passe</div><div class="btn">Me connecter</div>` },
+    reglages: { tab: "Plus", body: `<span class="ki">Réglages</span><div class="tt">Réglages</div><div class="chips"><span>Automatique</span><span class="on">Clair</span><span>Sombre</span></div><div class="ln" style="height:42px;border-radius:10px"></div><div class="ln" style="height:42px;border-radius:10px"></div>` },
+  };
+  const phone = (screen, deco) => `<div class="ph"><div class="deco">${deco}</div>${status}${header}<div class="bd">${SCREENS[screen].body}</div>${tabs(SCREENS[screen].tab)}</div>`;
+
+  // 1. Trois cadrages sur la Collection.
+  const CADRAGES = [
+    { name: "Haut, à côté du titre", note: "La tour de livres sort du bord droit, à côté du mot Collection, au-dessus de la recherche.", deco: huge("tower", 107, -84, 384) },
+    { name: "Côté, entre les couvertures", note: "L'échelle et l'étagère sortent du bord droit à mi-hauteur ; on les voit entre les couvertures.", deco: huge("ladder", -40, 250, 480) },
+    { name: "Haut et bas", note: "La tour en haut, le chariot qui dépasse en bas : plus présent, à éviter si c'est trop.", deco: huge("tower", 107, -84, 384) + huge("cart", -60, 470, 560, 0.8) },
+  ];
+  document.getElementById("cadrages").innerHTML = CADRAGES.map((c) =>
+    `<figure style="margin:0">${phone("collection", c.deco)}<figcaption class="p10cap"><b>${c.name}</b> · ${c.note}</figcaption></figure>`).join("");
+
+  // 2. Toutes les pages : un dessin différent, cadré pour rester reconnaissable.
+  const PAGES = [
+    ["accueil", "Accueil · fauteuil, en bas à gauche, sous les derniers ajouts", huge("armchair", -160, 400, 560)],
+    ["collection", "Collection · tour de livres, en haut à droite, à côté du titre", huge("tower", 107, -84, 384)],
+    ["series", "Séries · chariot, au milieu, il sort du bord droit derrière la fin des lignes", huge("cart", 148, 200, 432)],
+    ["envies", "Envies · sac en toile, sort du bord droit, derrière la fin des lignes", huge("tote", 90, 60, 384)],
+    ["recherche", "Recherche · boîte de bouquiniste, sort du bord droit à mi-hauteur", huge("stall", 126, 246, 432)],
+    ["fiche", "Fiche d'un livre · livre ouvert retourné, en haut à gauche, derrière la couverture", huge("tent", -119, -22, 384, 0.85)],
+    ["bibliotheques", "Bibliothèques · fenêtre, sous la liste, sort du bord droit", huge("window", 40, 284, 480)],
+    ["connexion", "Connexion · machine à écrire, sous le formulaire, la feuille dépasse", huge("typewriter", -40, 440, 384)],
+    ["reglages", "Réglages · échelle et étagère, au milieu de la page vide", huge("ladder", -140, 250, 528)],
+  ];
+  document.getElementById("pages10").innerHTML = PAGES.map(([screen, note, deco]) =>
+    `<figure style="margin:0">${phone(screen, deco)}<figcaption class="p10cap">${note}</figcaption></figure>`).join("");
+
+  // 3. Ordinateur : le dessin sort du bord de la fenêtre, dans la marge.
+  const desk = (title, kicker, deco, body) => `<div class="dk"><div class="deco">${deco}</div><div class="hd"><span style="display:flex;gap:8px;align-items:center"><svg width="24" height="24"><use href="#logo"/></svg>Kodeks</span><nav><span>Ma collection</span><span>Envies</span><span>Bibliothèques</span><span>Réglages</span></nav></div><div class="bd"><span class="ki">${kicker}</span><div class="tt">${title}</div>${body}</div></div>`;
+  document.getElementById("desk10").innerHTML =
+    `<figure style="margin:0">${desk("Collection", "144 livres", huge("ladder", 700, 270, 520) + huge("tower", -339, 220, 576), `<div class="srch">Titre, auteur, série ou ISBN</div><div class="g5">${Array.from({ length: 10 }, (_, i) => cv(i)).join("")}</div>`)}<figcaption class="p10cap">Collection · échelle à droite, tour de livres à gauche, dans les marges</figcaption></figure>` +
+    `<figure style="margin:0">${desk("Votre bibliothèque", "Bonsoir", huge("armchair", -150, 200, 576), `<div class="srch">Titre, auteur ou ISBN</div><div class="btn" style="max-width:260px">Scanner un livre</div><div style="display:flex;gap:10px;margin-top:14px">${[0, 1, 2, 3, 4].map((i) => `<div style="width:84px">${cv(i)}</div>`).join("")}</div>`)}<figcaption class="p10cap">Accueil · le fauteuil sort du bord gauche</figcaption></figure>`;
+
+  document.querySelectorAll("[data-set]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.documentElement.dataset.theme = button.dataset.set;
+      document.querySelectorAll("[data-set]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+    });
+  });
+</script>
+</body>
+</html>

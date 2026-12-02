@@ -74,7 +74,7 @@ export default function Dialog({ open, onClose, title, description, children, fo
         className={`relative isolate flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-rule bg-surface text-ink shadow-raised sm:rounded-2xl ${WIDTHS[size]}`}
       >
         {motif && (
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-3 -right-6 -z-10 w-48 sm:w-56">
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-8 -right-16 -z-10 w-72 sm:w-80">
             {motif}
           </div>
         )}

@@ -33,7 +33,7 @@ import { simplifyStatus } from "./utils/readingStatus";
 import { createCollectionPdf } from "./utils/collectionPdf";
 import { setCoverPersister } from "./utils/coverResolver";
 import { Illustration, SceneOffline } from "./illustrations/scenes";
-import PageBackdrop from "./illustrations/PageBackdrop";
+import PageBackdrop, { type BackdropPage } from "./illustrations/PageBackdrop";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
 import { useBookFilters } from "./hooks/useBookFilters";
@@ -1653,21 +1653,21 @@ function App() {
   }, [location.pathname]);
 
   const ownedBook = ownedIsbn ? collectionBooks.find((item) => item.isbn === ownedIsbn) ?? null : null;
-  // Motif de fond selon la page affichée (la liste de la collection pose le
-  // sien elle-même : échelle, ou tour de livres en vue Séries).
-  const backdropMotif = scanning
+  // Dessin de fond selon la page affichée (la liste de la collection pose le
+  // sien elle-même : tour de livres, ou chariot en vue Séries).
+  const backdropPage: BackdropPage | null = scanning
     ? null
     : location.pathname === "/envies"
-      ? "tote"
+      ? "envies"
       : ownedIsbn
-        ? "tent"
+        ? "fiche"
         : collectionMatch
           ? null
           : book || bookLookup !== "idle"
-            ? "tent"
+            ? "fiche"
             : showSearchResults
-              ? "stall"
-              : "armchair";
+              ? "recherche"
+              : "accueil";
 
   // Prêts : filtre de la collection, carte de l'accueil, rappel du jour.
   const [collectionOnlyLent, setCollectionOnlyLent] = useState(false);
@@ -2025,14 +2025,7 @@ function App() {
   return (
     <div className="k-paper relative isolate min-h-screen font-text text-ink">
       {/* Décor de fond de la page (src/illustrations, maquette phase9). */}
-      {backdropMotif && (
-        <PageBackdrop
-          motif={backdropMotif}
-          side={backdropMotif === "tote" || backdropMotif === "stall" || backdropMotif === "armchair" ? "left" : "right"}
-          subtle={backdropMotif === "tent"}
-          contentRem={backdropMotif === "armchair" || backdropMotif === "stall" ? 42 : backdropMotif === "tent" ? 56 : 64}
-        />
-      )}
+      {backdropPage && <PageBackdrop page={backdropPage} />}
       {/* Annonces système */}
       <AnnouncementDisplay userEmail={user?.email} isAdmin={isAdmin} />
 
