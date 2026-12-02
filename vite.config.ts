@@ -31,7 +31,6 @@ export default defineConfig(({ mode }) => {
           // Vendor chunks pour meilleur caching
           'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           'icons-vendor': ['phosphor-react'],
-          'charts-vendor': ['recharts'],
         }
       }
     },

@@ -1,23 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { User } from "firebase/auth";
-import {
-  ArrowLeft,
-  Books,
-  Camera,
-  CheckCircle,
-  CircleNotch,
-  DeviceMobileCamera,
-  Flashlight,
-  MagnifyingGlass,
-  Plus,
-  Trash,
-  VideoCamera,
-  Warning,
-  X,
-} from "phosphor-react";
-import { useFocusTrap } from "../hooks/useFocusTrap";
-import LibrarySelector from "./LibrarySelector";
+import { Flashlight } from "phosphor-react";
+import AdminScreen from "../features/admin/AdminScreen";
+import LibraryChips from "../features/libraries/LibraryChips";
+import { useBackButtonClose } from "../hooks/useBackButtonClose";
+import BookCover from "./BookCover";
+import Button, { Spinner } from "./ui/Button";
+import { Kicker, Notice } from "./ui/Display";
+import { TextField } from "./ui/Field";
+import { AlertIcon, BackIcon, CameraIcon, CheckIcon, PhoneIcon, PlusIcon, ScanIcon, SearchIcon, TrashIcon } from "./ui/icons";
 import type { UserLibrary } from "../types/library";
 import type {
   ExistingShelfBook,
@@ -172,10 +164,10 @@ function formatUsd(value: number): string {
 }
 
 const statusPresentation = {
-  ready: { label: "Prêt", className: "bg-green-100 text-green-800" },
-  review: { label: "À vérifier", className: "bg-amber-100 text-amber-800" },
-  unresolved: { label: "Non résolu", className: "bg-red-100 text-red-800" },
-  duplicate: { label: "Déjà présent", className: "bg-gray-200 text-gray-700" },
+  ready: { label: "Prêt", className: "border-ink bg-ink text-paper" },
+  review: { label: "À vérifier", className: "border-ink text-ink" },
+  unresolved: { label: "Non trouvé", className: "border-rule text-ink-2" },
+  duplicate: { label: "Déjà présent", className: "border-rule text-ink-3" },
 } as const;
 
 export default function ShelfImportModal({
@@ -186,7 +178,6 @@ export default function ShelfImportModal({
   onClose,
   onConfirm,
 }: ShelfImportModalProps) {
-  const modalRef = useFocusTrap<HTMLDivElement>(isOpen);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -260,26 +251,23 @@ export default function ShelfImportModal({
     [reviewBooks],
   );
 
-  useEffect(() => {
-    const modal = modalRef.current;
-    if (!modal) return;
-    const handleCloseRequest = () => {
-      // Échap dans la caméra plein écran : revenir à la fenêtre, sans la fermer.
-      if (cameraOpen) {
-        closeCamera();
-        return;
-      }
-      if (phase !== "analyzing" && phase !== "submitting") requestClose();
-    };
-    modal.addEventListener("modal-close-request", handleCloseRequest);
-    return () => modal.removeEventListener("modal-close-request", handleCloseRequest);
-  }, [cameraOpen, closeCamera, modalRef, phase, requestClose]);
+  // Retour du téléphone dans la caméra plein écran : revenir à l'écran, sans le fermer.
+  useBackButtonClose(isOpen && cameraOpen && phase === "capture", closeCamera);
+
+  const handleScreenClose = useCallback(() => {
+    if (cameraOpen) {
+      closeCamera();
+      return;
+    }
+    if (phase !== "analyzing" && phase !== "submitting") requestClose();
+  }, [cameraOpen, closeCamera, phase, requestClose]);
 
   useEffect(() => {
     if (!cameraOpen || !isOpen || phase !== "capture") return;
 
     let cancelled = false;
     let openedStream: MediaStream | null = null;
+    const previewVideo = videoRef.current;
 
     const openCamera = async () => {
       setCameraStarting(true);
@@ -329,7 +317,7 @@ export default function ShelfImportModal({
       cancelled = true;
       stopMediaStream(openedStream);
       if (cameraStreamRef.current === openedStream) cameraStreamRef.current = null;
-      if (videoRef.current?.srcObject === openedStream) videoRef.current.srcObject = null;
+      if (previewVideo?.srcObject === openedStream) previewVideo.srcObject = null;
     };
   }, [cameraOpen, isOpen, phase]);
 
@@ -657,609 +645,542 @@ export default function ShelfImportModal({
     }
   };
 
+  const busy = phase === "analyzing" || phase === "submitting";
+  const inReview = phase === "review" || phase === "submitting";
+
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-2 sm:p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && phase !== "analyzing" && phase !== "submitting") {
-          requestClose();
-        }
-      }}
-    >
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="shelf-import-title"
-        className="shelf-import-modal flex max-h-[96vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
-      >
-        <div className="shelf-import-header flex items-start justify-between gap-4 border-b px-4 py-4 sm:px-6">
-          <div>
-            <div className="mb-1 flex items-center gap-2 text-indigo-700">
-              <Camera size={22} weight="bold" aria-hidden="true" />
-              <span className="text-xs font-bold uppercase tracking-wide">Fonction administrateur</span>
-            </div>
-            <h2 id="shelf-import-title" className="text-xl font-bold text-gray-900 sm:text-2xl">
-              Importer une étagère
-            </h2>
-            <p className="mt-1 text-sm text-gray-600">
-              Les livres ne seront ajoutés qu'après votre vérification.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            disabled={phase === "analyzing" || phase === "submitting"}
-            className="rounded-full p-2 text-gray-600 transition hover:bg-white hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="Fermer l'import d'étagère"
-          >
-            <X size={24} weight="bold" />
-          </button>
-        </div>
+    <AdminScreen title="Importer une étagère" onClose={handleScreenClose}>
+      <div className="grid gap-6 pb-28">
+        <p className="max-w-2xl font-text text-[15.5px] leading-relaxed text-ink-2">
+          Photographiez une tablette : Kodeks lit les dos, retrouve les éditions, puis vous vérifiez avant tout ajout.
+        </p>
 
-        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-          {error && (
-            <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
-              <Warning size={20} weight="bold" className="mt-0.5 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+        {error && <Notice tone="error">{error}</Notice>}
 
-          {(phase === "capture" || phase === "analyzing") && (
-            <>
-              <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        {!inReview && (
+          <>
+            <ol className="grid gap-3 sm:grid-cols-3">
+              {[
+                ["Une tablette à la fois", "De face, les dos remplissent la photo, sans couper le haut ni le bas."],
+                ["Net et sans reflet", "Téléphone immobile, laissez la mise au point se faire. Flash seulement si la pièce est sombre."],
+                ["Vous vérifiez", "Les éditions ambiguës restent à confirmer avant l'ajout."],
+              ].map(([title, description], index) => (
+                <li key={title} className="grid grid-cols-[auto_1fr] gap-x-3 rounded-[14px] border border-rule bg-surface p-4">
+                  <span className="row-span-2 font-display text-[28px] leading-none text-accent-ink">{index + 1}</span>
+                  <p className="font-ui text-[14.5px] font-semibold text-ink">{title}</p>
+                  <p className="mt-1 font-text text-[14px] leading-snug text-ink-2">{description}</p>
+                </li>
+              ))}
+            </ol>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              className="sr-only"
+              onChange={handleFiles}
+              disabled={busy}
+            />
+            {/* Appareil photo natif du téléphone : qualité maximale, HDR, zoom et flash du système. */}
+            <input
+              ref={nativeCameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              onChange={handleFiles}
+              disabled={busy}
+            />
+
+            {phase === "capture" && !cameraOpen && photos.length < MAX_PHOTOS && (
+              <div className="grid gap-3 sm:grid-cols-3">
                 {[
-                  ["1", "Une tablette à la fois", "De face, les dos remplissent la photo, sans couper le haut ni le bas."],
-                  ["2", "Net et sans reflet", "Téléphone immobile, laissez la mise au point se faire. Flash seulement si la pièce est sombre."],
-                  ["3", "Vérification obligatoire", "Les éditions ambiguës resteront à confirmer."],
-                ].map(([number, title, description]) => (
-                  <div key={number} className="shelf-import-guide rounded-xl border p-4">
-                    <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
-                      {number}
-                    </div>
-                    <p className="font-semibold text-gray-900">{title}</p>
-                    <p className="mt-1 text-sm text-gray-600">{description}</p>
-                  </div>
+                  {
+                    key: "camera",
+                    title: "Appareil photo de Kodeks",
+                    text: "Plein écran avec flash, plusieurs photos d'affilée.",
+                    icon: <CameraIcon />,
+                    onClick: startCamera,
+                    primary: true,
+                  },
+                  {
+                    key: "native",
+                    title: "Appareil photo du téléphone",
+                    text: "Qualité maximale, zoom et HDR. Une photo à la fois.",
+                    icon: <PhoneIcon />,
+                    onClick: () => nativeCameraInputRef.current?.click(),
+                  },
+                  {
+                    key: "files",
+                    title: "Importer des photos",
+                    text: "Fichiers JPEG, PNG ou WebP déjà pris.",
+                    icon: <PlusIcon />,
+                    onClick: () => fileInputRef.current?.click(),
+                  },
+                ].map((source) => (
+                  <button
+                    key={source.key}
+                    type="button"
+                    onClick={source.onClick}
+                    className={`k-ui flex min-h-24 items-center gap-4 rounded-[16px] border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                      source.primary
+                        ? "border-transparent bg-action text-on-action hover:bg-action-hover"
+                        : "border-rule bg-surface text-ink hover:border-ink"
+                    }`}
+                  >
+                    <span
+                      className={`grid size-12 shrink-0 place-items-center rounded-full [&_svg]:size-6 ${
+                        source.primary ? "bg-white/15" : "bg-ink/[0.06]"
+                      }`}
+                    >
+                      {source.icon}
+                    </span>
+                    <span>
+                      <span className="block font-ui text-[15.5px] font-semibold">{source.title}</span>
+                      <span className={`mt-0.5 block font-text text-[13.5px] ${source.primary ? "opacity-80" : "text-ink-2"}`}>
+                        {source.text}
+                      </span>
+                    </span>
+                  </button>
                 ))}
               </div>
+            )}
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                className="sr-only"
-                onChange={handleFiles}
-                disabled={phase === "analyzing"}
-              />
-              {/* Ouvre l'appareil photo natif du téléphone : qualité maximale, HDR, zoom et flash du système. */}
-              <input
-                ref={nativeCameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="sr-only"
-                onChange={handleFiles}
-                disabled={phase === "analyzing"}
-              />
-
-              {phase === "capture" && cameraOpen && (
-                <section
-                  className="fixed inset-0 z-[120] flex flex-col bg-black text-white"
-                  aria-label="Appareil photo plein écran"
-                >
-                  <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
-                    <button
-                      type="button"
-                      onClick={closeCamera}
-                      className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold transition hover:bg-white/20 active:bg-white/30"
-                    >
-                      <ArrowLeft size={18} weight="bold" aria-hidden="true" />
-                      Revenir
-                    </button>
-                    <span className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold" aria-live="polite">
-                      {photos.length}/{MAX_PHOTOS} photo{photos.length > 1 ? "s" : ""}
-                    </span>
-                    {torchSupported ? (
-                      <button
-                        type="button"
-                        onClick={toggleTorch}
-                        aria-pressed={torchEnabled}
-                        aria-label={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
-                        title={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
-                        className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
-                          torchEnabled
-                            ? "bg-yellow-400 text-gray-900 hover:bg-yellow-300"
-                            : "bg-white/10 hover:bg-white/20 active:bg-white/30"
-                        }`}
-                      >
-                        <Flashlight size={22} weight={torchEnabled ? "fill" : "regular"} />
-                      </button>
-                    ) : (
-                      <span className="h-11 w-11" aria-hidden="true" />
-                    )}
-                  </div>
-
-                  <div className="relative min-h-0 flex-1 overflow-hidden">
-                    <video
-                      ref={videoRef}
-                      className="h-full w-full object-cover"
-                      autoPlay
-                      muted
-                      playsInline
-                      aria-label="Aperçu de la caméra"
-                    />
-                    <div className="pointer-events-none absolute inset-x-[4%] inset-y-[8%] rounded-2xl border-2 border-white/85 shadow-[0_0_0_999px_rgb(0_0_0/0.28)]" />
-                    <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-4 text-center">
-                      <span className="rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium">
-                        Une rangée · téléphone immobile · sans reflet
-                      </span>
-                    </div>
-                    {cameraReady && (
-                      <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] text-white/75">
-                        {shelfCaptureMode() === "photo"
-                          ? "Photo en pleine résolution du capteur"
-                          : `Image de l'aperçu${previewSize ? ` (${previewSize})` : ""}`}
-                      </p>
-                    )}
-                    {shotNotice && (
-                      <div
-                        className="absolute left-1/2 top-14 flex -translate-x-1/2 items-center gap-2 rounded-full bg-green-600/95 px-4 py-2 text-sm font-semibold shadow-lg"
-                        role="status"
-                      >
-                        <CheckCircle size={18} weight="fill" aria-hidden="true" />
-                        {shotNotice}
-                      </div>
-                    )}
-                    {cameraStarting && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/70" role="status">
-                        <CircleNotch size={30} weight="bold" className="mr-3 animate-spin" />
-                        Ouverture de la caméra…
-                      </div>
-                    )}
-                    {pendingShot && (
-                      <div className="absolute inset-0 flex flex-col bg-black/90 p-4" role="alertdialog" aria-labelledby="shelf-pending-title">
-                        <img
-                          src={pendingShot.dataUrl}
-                          alt="Photo qui vient d'être prise"
-                          className="min-h-0 flex-1 rounded-xl object-contain"
-                        />
-                        <div className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900">
-                          <p id="shelf-pending-title" className="flex items-start gap-2 font-semibold">
-                            <Warning size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
-                            {qualityWarning(pendingShot.quality)}
-                          </p>
-                          <div className="mt-3 grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={retakePendingShot}
-                              className="rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:bg-indigo-800"
-                            >
-                              Reprendre
-                            </button>
-                            <button
-                              type="button"
-                              onClick={keepPendingShot}
-                              className="rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm font-semibold text-amber-900 hover:bg-amber-100"
-                            >
-                              Garder quand même
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-3 items-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-                    <div>
-                      {photos.length > 0 && (
-                        <img
-                          src={photos[photos.length - 1].dataUrl}
-                          alt={`Dernière photo prise (${photos.length})`}
-                          className="h-14 w-14 rounded-lg border-2 border-white/70 object-cover"
-                        />
-                      )}
-                    </div>
-                    <div className="flex justify-center">
-                      <button
-                        type="button"
-                        onClick={takePhoto}
-                        disabled={!cameraReady || cameraCapturing || Boolean(pendingShot)}
-                        aria-label="Prendre la photo"
-                        className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-4 border-white bg-white/15 transition hover:bg-white/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {cameraCapturing ? (
-                          <CircleNotch size={30} weight="bold" className="animate-spin" />
-                        ) : (
-                          <span className="h-14 w-14 rounded-full bg-white" />
-                        )}
-                      </button>
-                    </div>
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={closeCamera}
-                        className="rounded-full bg-white px-4 py-2.5 text-sm font-bold text-gray-900 transition hover:bg-gray-200 active:bg-gray-300"
-                      >
-                        Terminer
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              )}
-
-              {phase === "capture" && !cameraOpen && photos.length < MAX_PHOTOS && (
-                <div className="mb-5 grid gap-3 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={startCamera}
-                    className="shelf-import-source shelf-import-source-primary flex min-h-28 items-center gap-4 rounded-2xl border p-4 text-left transition sm:min-h-40 sm:p-5"
-                  >
-                    <span className="shelf-import-source-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
-                      <VideoCamera size={30} weight="duotone" />
-                    </span>
-                    <span>
-                      <span className="block text-lg font-bold">Utiliser l'appareil photo</span>
-                      <span className="mt-1 block text-sm">Plein écran avec flash, sans quitter Kodeks.</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => nativeCameraInputRef.current?.click()}
-                    className="shelf-import-source flex min-h-28 items-center gap-4 rounded-2xl border p-4 text-left transition sm:min-h-40 sm:p-5"
-                  >
-                    <span className="shelf-import-source-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
-                      <DeviceMobileCamera size={30} weight="duotone" />
-                    </span>
-                    <span>
-                      <span className="block text-lg font-bold">Appareil photo du téléphone</span>
-                      <span className="mt-1 block text-sm">Qualité maximale, zoom et HDR du téléphone. Une photo à la fois.</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="shelf-import-source flex min-h-28 items-center gap-4 rounded-2xl border p-4 text-left transition sm:min-h-40 sm:p-5"
-                  >
-                    <span className="shelf-import-source-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
-                      <Plus size={30} weight="bold" />
-                    </span>
-                    <span>
-                      <span className="block text-lg font-bold">Importer des photos</span>
-                      <span className="mt-1 block text-sm">Choisissez des fichiers JPEG, PNG ou WebP.</span>
-                    </span>
-                  </button>
-                </div>
-              )}
-
-              {photos.length > 0 && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {photos.length > 0 && (
+              <section aria-label="Photos prêtes" className="grid gap-3">
+                <Kicker>
+                  {photos.length}/{MAX_PHOTOS} photo{photos.length > 1 ? "s" : ""}
+                </Kicker>
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {photos.map((photo, index) => (
-                    <div key={photo.id} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                      <div className="relative aspect-[4/3] bg-gray-100">
-                        <img src={photo.dataUrl} alt={`Étagère ${index + 1}`} className="h-full w-full object-cover" />
-                        <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">
+                    <li key={photo.id} className="overflow-hidden rounded-[14px] border border-rule bg-surface">
+                      <div className="relative aspect-[4/3] bg-ink/[0.06]">
+                        <img src={photo.dataUrl} alt={`Étagère ${index + 1}`} className="size-full object-cover" />
+                        <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2.5 py-1 font-ui text-xs font-semibold text-white">
                           Photo {index + 1}
                         </span>
-                        {phase !== "analyzing" && !cameraOpen && (
+                        {!busy && !cameraOpen && (
                           <button
                             type="button"
                             onClick={() => removePhoto(photo.id)}
-                            className="absolute right-2 top-2 rounded-full bg-white/95 p-2 text-red-600 shadow hover:bg-red-50"
-                            aria-label={`Supprimer la photo ${index + 1}`}
+                            aria-label={`Retirer la photo ${index + 1}`}
+                            title="Retirer la photo"
+                            className="k-ui absolute right-2 top-2 grid size-10 place-items-center rounded-full bg-paper/95 text-ink shadow transition-colors hover:bg-ink hover:text-paper"
                           >
-                            <Trash size={18} weight="bold" />
+                            <TrashIcon size={18} />
                           </button>
                         )}
                       </div>
-                      <div className="p-3 text-xs text-gray-600">
-                        <p className="truncate font-medium text-gray-800">{photo.name}</p>
+                      <div className="grid gap-0.5 p-3 font-ui text-xs text-ink-3">
+                        <p className="truncate font-medium text-ink-2">{photo.name}</p>
                         <p>
-                          {photo.sourceWidth && photo.sourceHeight
-                            ? `Original ${photo.sourceWidth} × ${photo.sourceHeight} · `
-                            : ""}
+                          {photo.sourceWidth && photo.sourceHeight ? `Original ${photo.sourceWidth} × ${photo.sourceHeight} · ` : ""}
                           Envoi {photo.width} × {photo.height} · {formatBytes(photo.encodedBytes)}
                         </p>
                         {qualityWarning(photo.quality) && (
-                          <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-amber-800">
-                            <Warning size={14} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
-                            <span>{qualityWarning(photo.quality)} Vous pouvez la supprimer et la reprendre.</span>
+                          <p className="mt-1.5 flex items-start gap-1.5 text-ink-2">
+                            <AlertIcon size={14} className="mt-px shrink-0" />
+                            <span>{qualityWarning(photo.quality)} Vous pouvez la retirer et la reprendre.</span>
                           </p>
                         )}
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              )}
-
-              {phase === "analyzing" && (
-                <div className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-5" role="status" aria-live="polite">
-                  <div className="mb-3 flex items-center gap-3">
-                    <CircleNotch size={24} weight="bold" className="animate-spin text-indigo-600" />
-                    <div>
-                      <p className="font-semibold text-indigo-950">{progressLabel}</p>
-                      <p className="text-sm text-indigo-700">Vous pourrez tout vérifier avant l'ajout.</p>
-                    </div>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-indigo-100">
-                    <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${progressValue}%` }} />
-                  </div>
-                </div>
-              )}
-
-              <p className="mt-5 text-xs leading-relaxed text-gray-500">
-                Les photos sont compressées et débarrassées de leurs métadonnées dans votre navigateur,
-                puis envoyées au service OpenAI uniquement lorsque vous lancez l'analyse. Elles ne sont pas
-                enregistrées dans votre collection.
-              </p>
-            </>
-          )}
-
-          {(phase === "review" || phase === "submitting") && (
-            <>
-              <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(
-                  [
-                    ["ready", statusCounts.ready],
-                    ["review", statusCounts.review],
-                    ["unresolved", statusCounts.unresolved],
-                    ["duplicate", statusCounts.duplicate],
-                  ] as const
-                ).map(([status, count]) => (
-                  <div key={status} className="rounded-xl border border-gray-200 p-3 text-center">
-                    <div className="text-2xl font-bold text-gray-950">{count}</div>
-                    <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${statusPresentation[status].className}`}>
-                      {statusPresentation[status].label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {warnings.length > 0 && (
-                <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                  <p className="mb-1 font-semibold">Points à contrôler</p>
-                  <ul className="list-disc space-y-1 pl-5">
-                    {warnings.map((warning) => <li key={warning}>{warning}</li>)}
-                  </ul>
-                </div>
-              )}
-
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-gray-600">
-                  Cochez uniquement les correspondances que vous avez vérifiées.
-                </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setReviewBooks((rows) =>
-                      rows.map((row) => ({
-                        ...row,
-                        selected: row.status === "ready" ? true : row.selected,
-                      })),
-                    )
-                  }
-                  className="text-sm font-semibold text-indigo-700 hover:text-indigo-900"
-                >
-                  Sélectionner tous les prêts
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {reviewBooks.map((row) => {
-                  const candidate = selectedCandidate(row);
-                  const presentation = statusPresentation[row.status];
-                  const searching = searchingRows.has(row.id);
-                  return (
-                    <article key={row.id} className={`rounded-xl border-2 p-4 ${row.selected ? "border-indigo-300 bg-indigo-50/30" : "border-gray-200 bg-white"}`}>
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          checked={row.selected}
-                          disabled={!candidate || row.status === "duplicate" || phase === "submitting"}
-                          onChange={(event) => updateRow(row.id, { selected: event.target.checked })}
-                          className="mt-2 h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                          aria-label={`Sélectionner ${candidate?.title || row.detection.visibleText || "ce livre"}`}
-                        />
-                        <div className="h-28 w-20 shrink-0 overflow-hidden rounded-md bg-gray-100">
-                          {candidate?.thumbnail ? (
-                            <img src={candidate.thumbnail} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-gray-300"><Books size={34} /></div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                Photo {row.detection.photoIndex + 1} · position {row.detection.position}
-                              </p>
-                              <p className="mt-0.5 text-sm text-gray-600">
-                                Lu sur le dos : « {row.detection.visibleText || "texte illisible"} »
-                              </p>
-                              {(row.detection.series || row.detection.volume || row.detection.collection || row.detection.publisher) && (
-                                <p className="mt-0.5 text-xs text-gray-500">
-                                  {[
-                                    row.detection.series ? `Série : ${row.detection.series}` : "",
-                                    row.detection.volume ? `Tome : ${row.detection.volume}` : "",
-                                    row.detection.collection ? `Collection : ${row.detection.collection}` : "",
-                                    row.detection.publisher ? `Éditeur : ${row.detection.publisher}` : "",
-                                  ].filter(Boolean).join(" · ")}
-                                </p>
-                              )}
-                              {row.detection.closeupChecked && (
-                                <p className="mt-0.5 text-xs font-medium text-indigo-700">Relu en gros plan</p>
-                              )}
-                            </div>
-                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${presentation.className}`}>
-                              {presentation.label}
-                            </span>
-                          </div>
-
-                          {candidate ? (
-                            <div className="mb-3">
-                              <h3 className="font-semibold text-gray-950">{candidate.title}</h3>
-                              <p className="text-sm text-gray-700">{candidate.authors.join(", ") || "Auteur non renseigné"}</p>
-                              <p className="mt-1 text-xs text-gray-500">
-                                {candidate.source} · ISBN {candidate.isbn}
-                                {candidate.publishedDate ? ` · ${candidate.publishedDate}` : ""}
-                              </p>
-                            </div>
-                          ) : (
-                            <p className="mb-3 text-sm text-red-700">Aucune édition n'a été trouvée automatiquement.</p>
-                          )}
-
-                          {row.candidates.length > 1 && (
-                            <label className="mb-3 block text-sm font-medium text-gray-700">
-                              Édition retenue
-                              <select
-                                value={row.selectedIsbn || ""}
-                                onChange={(event) => chooseCandidate(row, event.target.value)}
-                                disabled={phase === "submitting"}
-                                className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                              >
-                                {row.candidates.map((item) => (
-                                  <option key={`${item.source}-${item.isbn}`} value={item.isbn}>
-                                    {item.title} — {item.authors[0] || "auteur inconnu"} — {item.publishedDate || "date inconnue"} — {item.isbn}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          )}
-
-                          {row.duplicateReason && (
-                            <p className="mb-3 rounded-lg bg-gray-100 px-3 py-2 text-xs font-medium text-gray-700">
-                              {row.duplicateReason}
-                            </p>
-                          )}
-
-                          {(row.status === "unresolved" || row.status === "review") && (
-                            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                              <label className="text-xs font-medium text-gray-700">
-                                Titre à rechercher
-                                <input
-                                  value={row.queryTitle}
-                                  onChange={(event) => updateRow(row.id, { queryTitle: event.target.value })}
-                                  disabled={phase === "submitting"}
-                                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                                />
-                              </label>
-                              <label className="text-xs font-medium text-gray-700">
-                                Auteur
-                                <input
-                                  value={row.queryAuthor}
-                                  onChange={(event) => updateRow(row.id, { queryAuthor: event.target.value })}
-                                  disabled={phase === "submitting"}
-                                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => searchRow(row)}
-                                disabled={searching || phase === "submitting"}
-                                className="mt-auto flex h-10 items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
-                              >
-                                {searching ? <CircleNotch size={17} className="animate-spin" /> : <MagnifyingGlass size={17} />}
-                                Rechercher
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {userLibraries.length > 0 && (
-                <div className="mt-6 border-t border-gray-200 pt-6">
-                  <LibrarySelector
-                    libraries={userLibraries}
-                    selectedLibraries={selectedLibraries}
-                    onSelectionChange={setSelectedLibraries}
-                    title="Ajouter les livres sélectionnés à une bibliothèque (optionnel)"
-                    emptyMessage="Créez d'abord une bibliothèque pour classer ces livres"
-                  />
-                </div>
-              )}
-
-              {usage.totalTokens > 0 && (
-                <p className="mt-5 text-xs text-gray-500">
-                  Analyse OpenAI : {usage.totalTokens.toLocaleString("fr-FR")} jetons
-                  ({usage.inputTokens.toLocaleString("fr-FR")} en entrée, {usage.outputTokens.toLocaleString("fr-FR")} en sortie)
-                  {analyzedPhotoCount > 0 && (
-                    usage.estimatedCostUsd !== undefined
-                      ? <>, soit environ {formatUsd(usage.estimatedCostUsd / analyzedPhotoCount)} par photo ({formatUsd(usage.estimatedCostUsd)} au total).</>
-                      : <>, soit {Math.round(usage.totalTokens / analyzedPhotoCount).toLocaleString("fr-FR")} jetons par photo. Coût non affiché : tarifs OpenAI non renseignés sur le serveur.</>
-                  )}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="shelf-import-guide flex flex-col-reverse gap-3 border-t px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="text-sm text-gray-600">
-            {phase === "review" || phase === "submitting" ? (
-              <><strong>{selectedRows.length}</strong> livre{selectedRows.length > 1 ? "s" : ""} sélectionné{selectedRows.length > 1 ? "s" : ""}</>
-            ) : (
-              <><strong>{photos.length}</strong> photo{photos.length > 1 ? "s" : ""} prête{photos.length > 1 ? "s" : ""}</>
+                </ul>
+              </section>
             )}
-          </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <button
-              type="button"
-              onClick={requestClose}
-              disabled={phase === "analyzing" || phase === "submitting"}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-            >
-              Annuler
-            </button>
-            {phase === "capture" && (
-              <button
-                type="button"
-                onClick={runAnalysis}
-                disabled={photos.length === 0}
-                className="flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+
+            {phase === "analyzing" && (
+              <div className="grid gap-3 rounded-[14px] border border-rule bg-surface p-5" role="status" aria-live="polite">
+                <div className="flex items-center gap-3">
+                  <Spinner />
+                  <div>
+                    <p className="font-ui text-[15px] font-semibold text-ink">{progressLabel}</p>
+                    <p className="font-text text-[14px] text-ink-2">Vous pourrez tout vérifier avant l'ajout.</p>
+                  </div>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-ink/[0.08]">
+                  <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${progressValue}%` }} />
+                </div>
+              </div>
+            )}
+
+            <p className="max-w-2xl font-ui text-xs leading-relaxed text-ink-3">
+              Les photos sont compressées et débarrassées de leurs métadonnées dans votre navigateur, puis envoyées au service
+              OpenAI uniquement lorsque vous lancez l'analyse. Elles ne sont pas enregistrées dans votre collection.
+            </p>
+          </>
+        )}
+
+        {inReview && (
+          <>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(["ready", "review", "unresolved", "duplicate"] as const).map((status) => (
+                <div key={status} className="rounded-[14px] border border-rule bg-surface p-3">
+                  <dt>
+                    <Kicker>{statusPresentation[status].label}</Kicker>
+                  </dt>
+                  <dd className="mt-1.5 font-text text-[1.75rem] font-medium leading-none tabular-nums text-ink">{statusCounts[status]}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {warnings.length > 0 && (
+              <Notice>
+                <strong className="font-semibold text-ink">Points à contrôler</strong>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </Notice>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-text text-[14.5px] text-ink-2">Cochez uniquement les correspondances que vous avez vérifiées.</p>
+              <Button
+                variant="link"
+                size="sm"
+                disabled={phase === "submitting"}
+                onClick={() =>
+                  setReviewBooks((rows) => rows.map((row) => ({ ...row, selected: row.status === "ready" ? true : row.selected })))
+                }
               >
-                <Camera size={19} weight="bold" />
-                Analyser {photos.length > 0 ? `${photos.length} photo${photos.length > 1 ? "s" : ""}` : "les photos"}
-              </button>
+                Cocher tous les prêts
+              </Button>
+            </div>
+
+            <ul className="grid gap-3">
+              {reviewBooks.map((row) => {
+                const candidate = selectedCandidate(row);
+                const presentation = statusPresentation[row.status];
+                const searching = searchingRows.has(row.id);
+                const label = candidate?.title || row.detection.visibleText || "ce livre";
+                const details = [
+                  row.detection.series ? `Série : ${row.detection.series}` : "",
+                  row.detection.volume ? `Tome : ${row.detection.volume}` : "",
+                  row.detection.collection ? `Collection : ${row.detection.collection}` : "",
+                  row.detection.publisher ? `Éditeur : ${row.detection.publisher}` : "",
+                ].filter(Boolean);
+                return (
+                  <li
+                    key={row.id}
+                    className={`rounded-[14px] border p-4 transition-colors ${row.selected ? "border-ink bg-surface" : "border-rule bg-surface/60"}`}
+                  >
+                    <div className="grid grid-cols-[auto_64px_1fr] items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={row.selected}
+                        disabled={!candidate || row.status === "duplicate" || phase === "submitting"}
+                        onChange={(event) => updateRow(row.id, { selected: event.target.checked })}
+                        aria-label={`Ajouter ${label}`}
+                        className="mt-1 size-5 cursor-pointer accent-[var(--k-ink)] disabled:cursor-not-allowed"
+                      />
+                      <BookCover
+                        title={candidate?.title || row.detection.visibleText || "Livre"}
+                        authors={candidate?.authors}
+                        isbn={candidate?.isbn}
+                        customCoverUrl={candidate?.thumbnail}
+                        className="w-16 rounded-[2px_4px_4px_2px] shadow-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <Kicker>
+                            Photo {row.detection.photoIndex + 1} · position {row.detection.position}
+                          </Kicker>
+                          <span
+                            className={`inline-flex h-6 items-center gap-1 rounded-full border px-2.5 font-ui text-xs font-semibold ${presentation.className}`}
+                          >
+                            {row.status === "unresolved" && <AlertIcon size={13} />}
+                            {row.status === "ready" && <CheckIcon size={13} />}
+                            {presentation.label}
+                          </span>
+                        </div>
+                        {candidate ? (
+                          <>
+                            <p className="mt-1.5 font-display text-[18px] leading-tight text-ink">{candidate.title}</p>
+                            <p className="mt-0.5 font-text text-[14px] text-ink-2">{candidate.authors.join(", ") || "Auteur non renseigné"}</p>
+                            <p className="mt-0.5 font-ui text-xs text-ink-3">
+                              {candidate.source} · ISBN {candidate.isbn}
+                              {candidate.publishedDate ? ` · ${candidate.publishedDate}` : ""}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="mt-1.5 font-text text-[14.5px] text-ink-2">Aucune édition trouvée automatiquement.</p>
+                        )}
+                        <p className="mt-2 font-text text-[13.5px] italic text-ink-2">
+                          Lu sur le dos : « {row.detection.visibleText || "texte illisible"} »
+                          {row.detection.closeupChecked ? " · relu en gros plan" : ""}
+                        </p>
+                        {details.length > 0 && <p className="mt-0.5 font-ui text-xs text-ink-3">{details.join(" · ")}</p>}
+                      </div>
+                    </div>
+
+                    {(row.candidates.length > 1 || row.duplicateReason || row.status === "unresolved" || row.status === "review") && (
+                      <div className="mt-3 grid gap-3 border-t border-rule pt-3">
+                        {row.candidates.length > 1 && (
+                          <label className="grid gap-1.5 font-ui text-[13px] font-semibold text-ink">
+                            Édition retenue
+                            <select
+                              value={row.selectedIsbn || ""}
+                              onChange={(event) => chooseCandidate(row, event.target.value)}
+                              disabled={phase === "submitting"}
+                              className="k-ui min-h-11 w-full rounded-[10px] border border-rule bg-paper px-3 font-ui text-sm font-normal text-ink focus-visible:border-ink focus-visible:outline-none"
+                            >
+                              {row.candidates.map((item) => (
+                                <option key={`${item.source}-${item.isbn}`} value={item.isbn}>
+                                  {item.title} — {item.authors[0] || "auteur inconnu"} — {item.publishedDate || "date inconnue"} — {item.isbn}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        {row.duplicateReason && <p className="font-ui text-[13px] text-ink-2">{row.duplicateReason}</p>}
+                        {(row.status === "unresolved" || row.status === "review") && (
+                          <form
+                            className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              void searchRow(row);
+                            }}
+                          >
+                            <TextField
+                              label="Titre à rechercher"
+                              value={row.queryTitle}
+                              disabled={phase === "submitting"}
+                              onChange={(event) => updateRow(row.id, { queryTitle: event.target.value })}
+                            />
+                            <TextField
+                              label="Auteur"
+                              value={row.queryAuthor}
+                              disabled={phase === "submitting"}
+                              onChange={(event) => updateRow(row.id, { queryAuthor: event.target.value })}
+                            />
+                            <Button
+                              type="submit"
+                              variant="secondary"
+                              icon={<SearchIcon />}
+                              loading={searching}
+                              loadingLabel="Recherche…"
+                              disabled={phase === "submitting"}
+                            >
+                              Rechercher
+                            </Button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {userLibraries.length > 0 && (
+              <fieldset className="grid gap-2">
+                <legend className="mb-2">
+                  <Kicker>Ranger les livres cochés dans</Kicker>
+                </legend>
+                <LibraryChips libraries={userLibraries} selected={selectedLibraries} onChange={setSelectedLibraries} />
+              </fieldset>
             )}
+
+            {usage.totalTokens > 0 && (
+              <p className="font-ui text-xs leading-relaxed text-ink-3">
+                Analyse OpenAI : {usage.totalTokens.toLocaleString("fr-FR")} jetons ({usage.inputTokens.toLocaleString("fr-FR")} en
+                entrée, {usage.outputTokens.toLocaleString("fr-FR")} en sortie)
+                {analyzedPhotoCount > 0 &&
+                  (usage.estimatedCostUsd !== undefined ? (
+                    <>
+                      , soit environ {formatUsd(usage.estimatedCostUsd / analyzedPhotoCount)} par photo ({formatUsd(usage.estimatedCostUsd)}{" "}
+                      au total).
+                    </>
+                  ) : (
+                    <>
+                      , soit {Math.round(usage.totalTokens / analyzedPhotoCount).toLocaleString("fr-FR")} jetons par photo. Coût non
+                      affiché : tarifs OpenAI non renseignés sur le serveur.
+                    </>
+                  ))}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Barre d'actions fixée en bas de l'écran */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-6">
+          <span className="font-ui text-[13.5px] text-ink-2">
+            {inReview
+              ? `${selectedRows.length} livre${selectedRows.length > 1 ? "s" : ""} coché${selectedRows.length > 1 ? "s" : ""}`
+              : `${photos.length} photo${photos.length > 1 ? "s" : ""} prête${photos.length > 1 ? "s" : ""}`}
+          </span>
+          <span className="flex flex-wrap justify-end gap-2">
             {phase === "review" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPhase("capture");
-                    setReviewBooks([]);
-                    setWarnings([]);
-                  }}
-                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
-                >
-                  Reprendre les photos
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmImport}
-                  disabled={selectedRows.length === 0}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-300"
-                >
-                  <CheckCircle size={19} weight="bold" />
-                  {selectedRows.length > 0
-                    ? `Ajouter ${selectedRows.length} livre${selectedRows.length > 1 ? "s" : ""}`
-                    : "Ajouter les livres sélectionnés"}
-                </button>
-              </>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setPhase("capture");
+                  setReviewBooks([]);
+                  setWarnings([]);
+                }}
+              >
+                Reprendre les photos
+              </Button>
             )}
-            {phase === "submitting" && (
-              <button type="button" disabled className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white opacity-75">
-                <CircleNotch size={19} weight="bold" className="animate-spin" />
-                Ajout en cours...
-              </button>
+            {!inReview && (
+              <Button
+                size="sm"
+                icon={<ScanIcon />}
+                loading={phase === "analyzing"}
+                loadingLabel="Analyse…"
+                disabled={photos.length === 0}
+                onClick={runAnalysis}
+              >
+                Analyser {photos.length > 0 ? `${photos.length} photo${photos.length > 1 ? "s" : ""}` : "les photos"}
+              </Button>
             )}
-          </div>
+            {inReview && (
+              <Button
+                size="sm"
+                icon={<CheckIcon />}
+                loading={phase === "submitting"}
+                loadingLabel="Ajout…"
+                disabled={selectedRows.length === 0}
+                onClick={confirmImport}
+              >
+                {selectedRows.length > 0 ? `Ajouter ${selectedRows.length} livre${selectedRows.length > 1 ? "s" : ""}` : "Ajouter"}
+              </Button>
+            )}
+          </span>
         </div>
       </div>
-    </div>
+
+      {phase === "capture" && cameraOpen && (
+        <section className="k-ui fixed inset-0 z-[120] flex flex-col bg-black text-white" aria-label="Appareil photo plein écran">
+          <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <button
+              type="button"
+              onClick={closeCamera}
+              className="k-ui flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 font-ui text-sm font-semibold transition-colors hover:bg-white/20 active:bg-white/30"
+            >
+              <BackIcon size={18} />
+              Revenir
+            </button>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 font-ui text-sm font-semibold" aria-live="polite">
+              {photos.length}/{MAX_PHOTOS} photo{photos.length > 1 ? "s" : ""}
+            </span>
+            {torchSupported ? (
+              <button
+                type="button"
+                onClick={toggleTorch}
+                aria-pressed={torchEnabled}
+                aria-label={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
+                title={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
+                className={`k-ui grid size-11 place-items-center rounded-full transition-colors ${
+                  torchEnabled ? "bg-white text-[#121110]" : "bg-white/10 hover:bg-white/20 active:bg-white/30"
+                }`}
+              >
+                <Flashlight size={22} weight={torchEnabled ? "fill" : "regular"} />
+              </button>
+            ) : (
+              <span className="size-11" aria-hidden="true" />
+            )}
+          </div>
+
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <video ref={videoRef} className="size-full object-cover" autoPlay muted playsInline aria-label="Aperçu de la caméra" />
+            <div className="pointer-events-none absolute inset-x-[4%] inset-y-[8%] rounded-2xl border-2 border-white/85 shadow-[0_0_0_999px_rgb(0_0_0/0.28)]" />
+            <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-4 text-center">
+              <span className="rounded-full bg-black/65 px-3 py-1.5 font-ui text-xs font-medium">
+                Une rangée · téléphone immobile · sans reflet
+              </span>
+            </div>
+            {cameraReady && (
+              <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-ui text-[11px] text-white/75">
+                {shelfCaptureMode() === "photo"
+                  ? "Photo en pleine résolution du capteur"
+                  : `Image de l'aperçu${previewSize ? ` (${previewSize})` : ""}`}
+              </p>
+            )}
+            {shotNotice && (
+              <div
+                className="k-ui absolute left-1/2 top-14 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 py-2 font-ui text-sm font-semibold text-[#121110] shadow-lg"
+                role="status"
+              >
+                <CheckIcon size={18} />
+                {shotNotice}
+              </div>
+            )}
+            {cameraStarting && (
+              <div className="absolute inset-0 flex items-center justify-center gap-3 bg-black/70 font-ui text-sm" role="status">
+                <Spinner />
+                Ouverture de la caméra…
+              </div>
+            )}
+            {pendingShot && (
+              <div className="absolute inset-0 flex flex-col bg-black/90 p-4" role="alertdialog" aria-labelledby="shelf-pending-title">
+                <img src={pendingShot.dataUrl} alt="Photo qui vient d'être prise" className="min-h-0 flex-1 rounded-xl object-contain" />
+                <div className="mt-4 rounded-[14px] bg-[#fbfaf6] p-4 text-[#121110]">
+                  <p id="shelf-pending-title" className="flex items-start gap-2 font-ui text-[14.5px] font-semibold">
+                    <AlertIcon size={20} className="mt-px shrink-0" />
+                    {qualityWarning(pendingShot.quality)}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={retakePendingShot}
+                      className="k-ui min-h-11 rounded-[10px] bg-[#121110] px-3 font-ui text-sm font-semibold text-white transition-colors hover:bg-[#2b2926]"
+                    >
+                      Reprendre
+                    </button>
+                    <button
+                      type="button"
+                      onClick={keepPendingShot}
+                      className="k-ui min-h-11 rounded-[10px] border border-[#121110] px-3 font-ui text-sm font-semibold transition-colors hover:bg-[#121110]/10"
+                    >
+                      Garder quand même
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 items-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+            <div>
+              {photos.length > 0 && (
+                <img
+                  src={photos[photos.length - 1].dataUrl}
+                  alt={`Dernière photo prise (${photos.length})`}
+                  className="size-14 rounded-lg border-2 border-white/70 object-cover"
+                />
+              )}
+            </div>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={takePhoto}
+                disabled={!cameraReady || cameraCapturing || Boolean(pendingShot)}
+                aria-label="Prendre la photo"
+                className="k-ui grid size-[76px] place-items-center rounded-full border-4 border-white bg-white/15 transition-[transform,background-color] hover:bg-white/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {cameraCapturing ? <Spinner /> : <span className="k-ui size-14 rounded-full bg-white" />}
+              </button>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={closeCamera}
+                className="k-ui min-h-11 rounded-full bg-white px-4 font-ui text-sm font-bold text-[#121110] transition-colors hover:bg-[#e9e6de]"
+              >
+                Terminer
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </AdminScreen>
   );
 }

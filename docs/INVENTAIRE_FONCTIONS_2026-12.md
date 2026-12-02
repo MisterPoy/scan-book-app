@@ -43,13 +43,13 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
 | Choix du mode de scan | Scan unique / Scan par lot | 2 | ✔ (refait à l'étape 4, + « Je l'ai déjà ? ») |
-| Scanner ISBN (caméra) | Zone de visée, aide et conseils, activer/désactiver la caméra, saisie ISBN de secours | 2 | ☐ |
-| Scan par lot | Pile temporaire, « Déjà scanné ! », retirer de la pile, réinitialiser, valider le lot | 2 | ☐ |
-| Confirmation après scan | « Livre détecté » : auteur, éditeur, ISBN, résumé, Ajouter / Annuler | 2 | ☐ |
-| Confirmation d'ajout groupé | Métadonnées chargées, livres non trouvés signalés, choix de bibliothèques | 2 | ☐ |
+| Scanner ISBN (caméra) | Zone de visée, aide et conseils, activer/désactiver la caméra, saisie ISBN de secours | 2 | ✔ (refait le 02/12 : viseur, conseils, couper/rallumer, flash, saisie ISBN) |
+| Scan par lot | Pile temporaire, « Déjà scanné ! », retirer de la pile, réinitialiser, valider le lot | 2 | ✔ (refait le 02/12 : pile en vignettes, retirer, « Tout retirer », « Valider le lot ») |
+| Confirmation après scan | « Livre détecté » : auteur, éditeur, ISBN, résumé, Ajouter / Annuler | 2 | ✔ (refait le 02/12 : « Livre détecté », Ranger dans, Ajouter / Scanner un autre) |
+| Confirmation d'ajout groupé | Métadonnées chargées, livres non trouvés signalés, choix de bibliothèques | 2 | ✔ (refait le 02/12 : livres inconnus signalés en neutre, note facultative, Ranger toute la pile) |
 | Ajout manuel | Titre, auteur, ISBN, éditeur, année, pages, description, genre, couverture personnalisée | 2 | ✔ (formulaire commun refait, série et tome en plus, saisie gardée pendant la connexion) |
-| Choix des bibliothèques à l'ajout | « Ajouter à une bibliothèque (optionnel) » | 2 | ☐ |
-| **Import d'une étagère en photo (admin)** | Caméra intégrée ou fichiers, consignes, contrôle flou/sombre, analyse OpenAI, 2e passe en gros plan, statuts Prêt / À vérifier / Non résolu / Déjà présent, choix de l'édition, recherche corrigée, coût par photo, « Reprendre les photos » | 6 (design) — fonction gardée telle quelle | ☐ |
+| Choix des bibliothèques à l'ajout | « Ajouter à une bibliothèque (optionnel) » | 2 | ✔ (pastilles « Ranger dans » communes) |
+| **Import d'une étagère en photo (admin)** | Caméra intégrée ou fichiers, consignes, contrôle flou/sombre, analyse OpenAI, 2e passe en gros plan, statuts Prêt / À vérifier / Non résolu / Déjà présent, choix de l'édition, recherche corrigée, coût par photo, « Reprendre les photos » | 6 (design) — fonction gardée telle quelle | ✔ (écran admin refait le 02/12, logique inchangée) |
 
 ## 4. Collection
 
@@ -74,9 +74,9 @@ Colonne « Phase » : où la fonction est reprise (voir `PLAN_REFONTE_2026-12.md
 | Fonction actuelle | Détail | Phase | Repris |
 |---|---|---|---|
 | Menu Admin | Importer une étagère, Annonces, Utilisateurs | 2 (onglet Plus) | ✔ (onglet « Plus » sur téléphone, menu de l'en-tête sur ordinateur) |
-| Annonces | Créer, modifier, supprimer ; type (info, avertissement, succès, erreur), affichage (bandeau, fenêtre, les deux), priorité, public (tous / admins) | 6 | ☐ |
-| Affichage des annonces | Bandeau et fenêtre « Compris » côté utilisateur | 6 | ☐ |
-| Gestion des utilisateurs | Statistiques, répartition Google / e-mail, recherche, filtres (méthode, activité), détails d'un compte, rafraîchir | 6 | ☐ |
+| Annonces | Créer, modifier, supprimer ; type (info, avertissement, succès, erreur), affichage (bandeau, fenêtre, les deux), priorité, public (tous / admins) | 6 | ✔ (écran admin refait le 02/12 ; validation au champ, interrupteur En ligne / Masquée) |
+| Affichage des annonces | Bandeau et fenêtre « Compris » côté utilisateur | 6 | ✔ (bandeau fin neutre, rouge seulement pour un incident ; fenêtre « Compris ») |
+| Gestion des utilisateurs | Statistiques, répartition Google / e-mail, recherche, filtres (méthode, activité), détails d'un compte, rafraîchir | 6 | ✔ (écran admin refait le 02/12 ; graphiques remplacés par des barres de répartition, filtres cumulables) |
 
 ## 5 bis. Nouveautés de la refonte (étape 4)
 

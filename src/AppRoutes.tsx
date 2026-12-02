@@ -8,6 +8,7 @@ import SharedWishlist from "./pages/SharedWishlist.tsx";
 // Atelier des composants : servi seulement en développement.
 const Atelier = import.meta.env.DEV ? lazy(() => import("./pages/Atelier.tsx")) : null;
 const AtelierCollection = import.meta.env.DEV ? lazy(() => import("./pages/AtelierCollection.tsx")) : null;
+const AtelierEcrans = import.meta.env.DEV ? lazy(() => import("./pages/AtelierEcrans.tsx")) : null;
 
 /**
  * Pages de Kodeks. La refonte ajoute les écrans un à un (accueil, recherche,
@@ -36,6 +37,16 @@ export default function AppRoutes() {
             element={
               <Suspense fallback={null}>
                 <AtelierCollection />
+              </Suspense>
+            }
+          />
+        )}
+        {AtelierEcrans && (
+          <Route
+            path="/atelier/ecrans"
+            element={
+              <Suspense fallback={null}>
+                <AtelierEcrans />
               </Suspense>
             }
           />

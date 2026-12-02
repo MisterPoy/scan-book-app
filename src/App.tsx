@@ -6,11 +6,7 @@ import {
   useRef,
   useMemo,
   useCallback,
-  type RefObject,
 } from "react";
-import {
-  X,
-} from "phosphor-react";
 
 const ISBNScanner = lazy(() => import("./components/ISBNScanner"));
 const AnnouncementManager = lazy(
@@ -31,7 +27,6 @@ import ScrollToTop from "./components/ScrollToTop";
 import Toast from "./components/Toast";
 import Footer from "./components/Footer";
 import { useBookFilters } from "./hooks/useBookFilters";
-import { useFocusTrap } from "./hooks/useFocusTrap";
 import type { UserLibrary } from "./types/library";
 import type { SearchBook } from "./types/searchBook";
 import { useLocation, useNavigate } from "react-router";
@@ -143,25 +138,6 @@ interface CollectionBook {
 
 const getIsOnline = () =>
   typeof navigator !== "undefined" ? navigator.onLine : true;
-
-function useModalCloseRequest<T extends HTMLElement>(
-  ref: RefObject<T | null>,
-  isActive: boolean,
-  onClose: () => void,
-) {
-  useEffect(() => {
-    if (!isActive) return;
-    const modal = ref.current;
-    if (!modal) return;
-
-    const handleCloseRequest = () => onClose();
-    modal.addEventListener("modal-close-request", handleCloseRequest);
-
-    return () => {
-      modal.removeEventListener("modal-close-request", handleCloseRequest);
-    };
-  }, [ref, isActive, onClose]);
-}
 
 type GoogleBook = SearchBook;
 
@@ -300,8 +276,6 @@ function App() {
   const [selectedLibraryView, setSelectedLibraryView] = useState<string | null>(
     null,
   ); // null = tous les livres
-  const userManagementModalRef =
-    useFocusTrap<HTMLDivElement>(showUserManagement);
 
   const closeAuthModal = () => {
     setShowAuthModal(false);
@@ -388,11 +362,6 @@ function App() {
     if (isSearching) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [isSearching]);
 
-  useModalCloseRequest(
-    userManagementModalRef,
-    showUserManagement,
-    closeUserManagementModal,
-  );
 
   // États pour le mode multi-scan
   const [scanMode, setScanMode] = useState<ScanMode>("single");
@@ -2511,37 +2480,11 @@ function App() {
         </Suspense>
       )}
 
-      {/* User Management Modal */}
+      {/* Gestion des utilisateurs (admin) */}
       {showUserManagement && (
-        <div
-          ref={userManagementModalRef}
-          className="fixed inset-0 bg-white z-50 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="user-management-title"
-        >
-          <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
-            <h2
-              id="user-management-title"
-              className="text-xl font-bold text-gray-900"
-            >
-              Gestion des Utilisateurs
-            </h2>
-            <button
-              onClick={closeUserManagementModal}
-              className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-              aria-label="Fermer la fenêtre de gestion des utilisateurs"
-              title="Fermer"
-            >
-              <X size={24} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-          <Suspense
-            fallback={<p className="p-6 text-gray-600">Chargement…</p>}
-          >
-            <UserManagement />
-          </Suspense>
-        </div>
+        <Suspense fallback={null}>
+          <UserManagement onClose={closeUserManagementModal} />
+        </Suspense>
       )}
 
       {/* Post-Scan Confirmation Modal */}

@@ -1,495 +1,388 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Megaphone,
-  Plus,
-  X,
-  Eye,
-  EyeClosed,
-  Pencil,
-  Trash,
-  Info,
-  Warning,
-  CheckCircle,
-  XCircle,
-  Calendar,
-  Users,
-  Shield,
-  Monitor
-} from 'phosphor-react';
-import type { Announcement, CreateAnnouncementData } from '../types/announcement';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import AdminScreen from "../features/admin/AdminScreen";
+import type { Announcement, CreateAnnouncementData } from "../types/announcement";
 import {
   createAnnouncement,
-  getAllAnnouncements,
-  updateAnnouncement,
   deleteAnnouncement,
-  toggleAnnouncementStatus
-} from '../services/announcements';
-import { useFocusTrap } from '../hooks/useFocusTrap';
-import InlineNotice from './InlineNotice';
-import ConfirmDialog from './ConfirmDialog';
+  getAllAnnouncements,
+  toggleAnnouncementStatus,
+  updateAnnouncement,
+} from "../services/announcements";
+import { AnnouncementIcon } from "./announcementTone";
+import Button, { IconButton, Spinner } from "./ui/Button";
+import Dialog from "./ui/Dialog";
+import { EmptyState, Kicker, Notice } from "./ui/Display";
+import { TextAreaField, TextField } from "./ui/Field";
+import { PencilIcon, PlusIcon, TrashIcon } from "./ui/icons";
 
 interface AnnouncementManagerProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const TYPE_ICONS = {
-  info: <Info size={16} />,
-  warning: <Warning size={16} />,
-  success: <CheckCircle size={16} />,
-  error: <XCircle size={16} />
+type Option<T extends string> = { value: T; label: string };
+
+const TYPES: Option<Announcement["type"]>[] = [
+  { value: "info", label: "Information" },
+  { value: "success", label: "Bonne nouvelle" },
+  { value: "warning", label: "Avertissement" },
+  { value: "error", label: "Incident" },
+];
+const DISPLAY_MODES: Option<Announcement["displayMode"]>[] = [
+  { value: "banner", label: "Bandeau" },
+  { value: "modal", label: "Fenêtre" },
+  { value: "both", label: "Les deux" },
+];
+const PRIORITIES: Option<Announcement["priority"]>[] = [
+  { value: "low", label: "Faible" },
+  { value: "medium", label: "Moyenne" },
+  { value: "high", label: "Élevée" },
+];
+const AUDIENCES: Option<NonNullable<Announcement["targetAudience"]>>[] = [
+  { value: "all", label: "Tout le monde" },
+  { value: "admins", label: "Administrateurs" },
+];
+
+const EMPTY_FORM: CreateAnnouncementData = {
+  title: "",
+  message: "",
+  type: "info",
+  displayMode: "banner",
+  priority: "medium",
+  targetAudience: "all",
 };
 
-const TYPE_COLORS = {
-  info: 'bg-blue-100 text-blue-800 border-blue-200',
-  warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  success: 'bg-green-100 text-green-800 border-green-200',
-  error: 'bg-red-100 text-red-800 border-red-200'
+const labelOf = <T extends string>(options: Option<T>[], value: T | undefined) =>
+  options.find((option) => option.value === value)?.label ?? value ?? "";
+
+/** Date ISO vers la valeur d'un champ date et heure, en heure locale. */
+const toLocalInput = (iso?: string) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-const PRIORITY_COLORS = {
-  low: 'bg-gray-100 text-gray-700',
-  medium: 'bg-orange-100 text-orange-700',
-  high: 'bg-red-100 text-red-700'
-};
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
 
+function ChoiceChips<T extends string>({
+  legend,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string;
+  value: T | undefined;
+  options: Option<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2">
+        <Kicker>{legend}</Kicker>
+      </legend>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={value === option.value}
+            onClick={() => onChange(option.value)}
+            className={`k-ui min-h-10 rounded-full border px-3.5 font-ui text-[13.5px] font-medium transition-colors ${
+              value === option.value ? "border-ink bg-ink text-paper" : "border-rule text-ink-2 hover:border-ink hover:text-ink"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Annonces affichées aux lecteurs (administrateurs uniquement). */
 export default function AnnouncementManager({ isOpen, onClose }: AnnouncementManagerProps) {
-  const modalRef = useFocusTrap<HTMLDivElement>(isOpen);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [announcementPendingDeletion, setAnnouncementPendingDeletion] =
-    useState<Announcement | null>(null);
-  const [formData, setFormData] = useState<CreateAnnouncementData>({
-    title: '',
-    message: '',
-    type: 'info',
-    displayMode: 'banner',
-    priority: 'medium',
-    targetAudience: 'all'
-  });
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Announcement | null>(null);
+  const [formData, setFormData] = useState<CreateAnnouncementData>(EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; message?: string }>({});
+  const [pendingDeletion, setPendingDeletion] = useState<Announcement | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      loadAnnouncements();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const modal = modalRef.current;
-    if (!modal) return;
-
-    const handleCloseRequest = () => onClose();
-    modal.addEventListener("modal-close-request", handleCloseRequest);
-
-    return () => {
-      modal.removeEventListener("modal-close-request", handleCloseRequest);
-    };
-  }, [isOpen, modalRef, onClose]);
-
-  const loadAnnouncements = async () => {
+  const loadAnnouncements = useCallback(async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const data = await getAllAnnouncements();
-      setAnnouncements(data);
+      setAnnouncements(await getAllAnnouncements());
     } catch (error) {
-      console.error('Erreur chargement annonces:', error);
+      console.error("Erreur chargement annonces:", error);
       setNotice("Les annonces n'ont pas pu être chargées.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (isOpen) void loadAnnouncements();
+  }, [isOpen, loadAnnouncements]);
 
-    if (!formData.title.trim() || !formData.message.trim()) {
-      setNotice('Indiquez le titre et le message de l’annonce.');
-      return;
-    }
+  const update = (patch: Partial<CreateAnnouncementData>) => setFormData((current) => ({ ...current, ...patch }));
 
+  const openCreate = () => {
+    setEditing(null);
+    setFormData(EMPTY_FORM);
+    setFieldErrors({});
     setNotice(null);
-    setLoading(true);
-    try {
-      if (editingAnnouncement) {
-        await updateAnnouncement(editingAnnouncement.id, formData);
-      } else {
-        await createAnnouncement(formData);
-      }
-
-      resetForm();
-      loadAnnouncements();
-    } catch (error) {
-      console.error('Erreur sauvegarde annonce:', error);
-      setNotice("L'annonce n'a pas pu être enregistrée.");
-    } finally {
-      setLoading(false);
-    }
+    setFormOpen(true);
   };
 
-  const handleEdit = (announcement: Announcement) => {
-    setEditingAnnouncement(announcement);
+  const openEdit = (announcement: Announcement) => {
+    setEditing(announcement);
     setFormData({
       title: announcement.title,
       message: announcement.message,
       type: announcement.type,
       displayMode: announcement.displayMode,
       priority: announcement.priority,
-      targetAudience: announcement.targetAudience || 'all',
+      targetAudience: announcement.targetAudience || "all",
       targetUserIds: announcement.targetUserIds,
-      expiresAt: announcement.expiresAt
+      expiresAt: announcement.expiresAt,
     });
-    setShowCreateForm(true);
+    setFieldErrors({});
+    setNotice(null);
+    setFormOpen(true);
   };
 
-  const handleDelete = async (announcement: Announcement) => {
-    setLoading(true);
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditing(null);
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const data = { ...formData, title: formData.title.trim(), message: formData.message.trim() };
+    const errors = {
+      title: data.title ? undefined : "Donnez un titre à l'annonce.",
+      message: data.message ? undefined : "Écrivez le message.",
+    };
+    setFormData(data);
+    setFieldErrors(errors);
+    const firstInvalid = errors.title ? titleRef.current : errors.message ? messageRef.current : null;
+    if (firstInvalid) {
+      firstInvalid.focus();
+      firstInvalid.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+
+    setSaving(true);
+    setNotice(null);
     try {
-      await deleteAnnouncement(announcement.id);
-      setAnnouncementPendingDeletion(null);
+      if (editing) await updateAnnouncement(editing.id, data);
+      else await createAnnouncement(data);
+      closeForm();
       await loadAnnouncements();
     } catch (error) {
-      console.error('Erreur suppression annonce:', error);
-      setNotice("L'annonce n'a pas pu être supprimée.");
+      console.error("Erreur sauvegarde annonce:", error);
+      setNotice("L'annonce n'a pas pu être enregistrée.");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleToggleStatus = async (announcement: Announcement) => {
-    setLoading(true);
+  const handleToggle = async (announcement: Announcement) => {
+    setNotice(null);
     try {
       await toggleAnnouncementStatus(announcement.id, !announcement.isActive);
-      loadAnnouncements();
+      await loadAnnouncements();
     } catch (error) {
-      console.error('Erreur changement statut:', error);
+      console.error("Erreur changement statut:", error);
       setNotice("Le statut de l'annonce n'a pas pu être modifié.");
-    } finally {
-      setLoading(false);
     }
   };
 
-  const resetForm = () => {
-    setFormData({
-      title: '',
-      message: '',
-      type: 'info',
-      displayMode: 'banner',
-      priority: 'medium',
-      targetAudience: 'all'
-    });
-    setEditingAnnouncement(null);
-    setShowCreateForm(false);
+  const handleDelete = async () => {
+    if (!pendingDeletion) return;
+    setSaving(true);
+    try {
+      await deleteAnnouncement(pendingDeletion.id);
+      setPendingDeletion(null);
+      await loadAnnouncements();
+    } catch (error) {
+      console.error("Erreur suppression annonce:", error);
+      setNotice("L'annonce n'a pas pu être supprimée.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 md:p-4 max-md:p-0">
-      <div
-        ref={modalRef}
-        className="relative bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto md:max-h-[90vh] md:rounded-lg max-md:rounded-none max-md:max-h-full max-md:h-full"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="announcement-manager-title"
-      >
-        <div className="flex items-center justify-between p-6 border-b">
-          <h2
-            id="announcement-manager-title"
-            className="text-2xl font-bold text-gray-900 flex items-center gap-2"
+    <AdminScreen
+      title="Annonces"
+      onClose={onClose}
+      action={
+        <Button size="sm" icon={<PlusIcon />} onClick={openCreate}>
+          Nouvelle
+        </Button>
+      }
+    >
+      <div className="grid gap-5">
+        {notice && !formOpen && <Notice tone="error">{notice}</Notice>}
+
+        {loading && announcements.length === 0 ? (
+          <div className="grid justify-items-center gap-3 py-20 text-ink-2" role="status">
+            <Spinner />
+            <p className="font-ui text-sm">Chargement des annonces…</p>
+          </div>
+        ) : announcements.length === 0 && notice ? null : announcements.length === 0 ? (
+          <EmptyState
+            title="Aucune annonce"
+            action={
+              <Button icon={<PlusIcon />} onClick={openCreate}>
+                Écrire une annonce
+              </Button>
+            }
           >
-            <Megaphone size={24} weight="bold" />
-            Gestion des annonces
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900 transition-all cursor-pointer"
-            aria-label="Fermer"
-          >
-            <X size={24} weight="bold" />
-          </button>
-        </div>
-
-        <div className="border-b border-blue-100 bg-blue-50 px-6 py-3">
-          <p className="text-sm text-blue-900">
-            Ces annonces sont affichées directement dans Kodeks, sans notification
-            payante ni service externe.
-          </p>
-        </div>
-
-        <div className="p-6">
-          <InlineNotice message={notice} />
-          <div>
-              {/* Header avec bouton créer */}
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Annonces ({announcements.length})
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    Gérez les messages diffusés aux utilisateurs
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowCreateForm(true)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium cursor-pointer"
-                  disabled={loading}
-                >
-                  <Plus size={16} className="inline mr-2" />
-                  Nouvelle annonce
-                </button>
-              </div>
-
-          {/* Formulaire de création/édition */}
-          {showCreateForm && (
-            <div className="bg-gray-50 rounded-lg p-4 mb-6 border">
-              <h4 className="font-medium text-gray-900 mb-4">
-                {editingAnnouncement ? 'Modifier l\'annonce' : 'Créer une nouvelle annonce'}
-              </h4>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="announcement-title" className="block text-sm font-medium text-gray-700 mb-2">
-                      Titre *
-                    </label>
-                    <input
-                      id="announcement-title"
-                      type="text"
-                      value={formData.title}
-                      onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Titre de l'annonce"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="announcement-type" className="block text-sm font-medium text-gray-700 mb-2">
-                      Type
-                    </label>
-                    <select
-                      id="announcement-type"
-                      value={formData.type}
-                      onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value as 'info' | 'warning' | 'success' | 'error' }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="info">Information</option>
-                      <option value="warning">Avertissement</option>
-                      <option value="success">Succès</option>
-                      <option value="error">Erreur</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="announcement-message" className="block text-sm font-medium text-gray-700 mb-2">
-                    Message *
-                  </label>
-                  <textarea
-                    id="announcement-message"
-                    value={formData.message}
-                    onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Contenu du message"
-                    rows={3}
-                    required
+            Une annonce s'affiche en bandeau ou en fenêtre pour prévenir les lecteurs d'une nouveauté ou d'un incident.
+          </EmptyState>
+        ) : (
+          <ul className="grid gap-3">
+            {announcements.map((announcement) => (
+              <li
+                key={announcement.id}
+                className={`grid gap-3 rounded-[14px] border border-rule bg-surface p-4 ${announcement.isActive ? "" : "opacity-65"}`}
+              >
+                <div className="flex items-start gap-3">
+                  <AnnouncementIcon
+                    type={announcement.type}
+                    className={`mt-0.5 size-5 shrink-0 ${announcement.type === "error" ? "text-danger" : "text-ink"}`}
                   />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label htmlFor="announcement-display-mode" className="block text-sm font-medium text-gray-700 mb-2">
-                      Mode d'affichage
-                    </label>
-                    <select
-                      id="announcement-display-mode"
-                      value={formData.displayMode}
-                      onChange={(e) => setFormData(prev => ({ ...prev, displayMode: e.target.value as 'banner' | 'modal' | 'both' }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="banner">Bandeau</option>
-                      <option value="modal">Modal</option>
-                      <option value="both">Bandeau + Modal</option>
-                    </select>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-[19px] leading-tight text-ink">{announcement.title}</p>
+                    <p className="mt-1 whitespace-pre-line font-text text-[14.5px] text-ink-2">{announcement.message}</p>
                   </div>
-
-                  <div>
-                    <label htmlFor="announcement-priority" className="block text-sm font-medium text-gray-700 mb-2">
-                      Priorité
-                    </label>
-                    <select
-                      id="announcement-priority"
-                      value={formData.priority}
-                      onChange={(e) => setFormData(prev => ({ ...prev, priority: e.target.value as 'low' | 'medium' | 'high' }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="low">Faible</option>
-                      <option value="medium">Moyenne</option>
-                      <option value="high">Élevée</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="announcement-target" className="block text-sm font-medium text-gray-700 mb-2">
-                      Public cible
-                    </label>
-                    <select
-                      id="announcement-target"
-                      value={formData.targetAudience}
-                      onChange={(e) => setFormData(prev => ({ ...prev, targetAudience: e.target.value as 'all' | 'admins' | 'specific' }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="all">Tous les utilisateurs</option>
-                      <option value="admins">Administrateurs uniquement</option>
-                    </select>
+                  <div className="-mr-2 -mt-1 flex shrink-0">
+                    <IconButton label={`Modifier « ${announcement.title} »`} onClick={() => openEdit(announcement)}>
+                      <PencilIcon />
+                    </IconButton>
+                    <IconButton label={`Supprimer « ${announcement.title} »`} onClick={() => setPendingDeletion(announcement)}>
+                      <TrashIcon />
+                    </IconButton>
                   </div>
                 </div>
-
-                <div>
-                  <label htmlFor="announcement-expires" className="block text-sm font-medium text-gray-700 mb-2">
-                    Date d'expiration (optionnelle)
-                  </label>
-                  <input
-                    id="announcement-expires"
-                    type="datetime-local"
-                    value={formData.expiresAt ? new Date(formData.expiresAt).toISOString().slice(0, 16) : ''}
-                    onChange={(e) => setFormData(prev => ({
-                      ...prev,
-                      expiresAt: e.target.value ? new Date(e.target.value).toISOString() : undefined
-                    }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3 font-ui text-xs text-ink-3">
+                  <span>{labelOf(TYPES, announcement.type)}</span>
+                  <span>{labelOf(DISPLAY_MODES, announcement.displayMode)}</span>
+                  <span>Priorité {labelOf(PRIORITIES, announcement.priority).toLowerCase()}</span>
+                  <span>{labelOf(AUDIENCES, announcement.targetAudience || "all")}</span>
+                  <span>Créée le {shortDate(announcement.createdAt)}</span>
+                  {announcement.expiresAt && <span>Expire le {shortDate(announcement.expiresAt)}</span>}
                   <button
                     type="button"
-                    onClick={resetForm}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors cursor-pointer"
+                    role="switch"
+                    aria-checked={announcement.isActive}
+                    onClick={() => handleToggle(announcement)}
+                    className="k-ui ml-auto inline-flex min-h-10 items-center gap-2 rounded-full px-2 font-ui text-[13px] font-semibold text-ink transition-colors hover:bg-ink/[0.06]"
                   >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                  >
-                    {loading ? 'Sauvegarde...' : (editingAnnouncement ? 'Modifier' : 'Créer')}
+                    <span
+                      aria-hidden="true"
+                      className={`relative h-5 w-9 rounded-full transition-colors ${announcement.isActive ? "bg-ink" : "bg-ink/20"}`}
+                    >
+                      <span
+                        className={`absolute top-0.5 size-4 rounded-full bg-paper transition-[left] ${announcement.isActive ? "left-[18px]" : "left-0.5"}`}
+                      />
+                    </span>
+                    {announcement.isActive ? "En ligne" : "Masquée"}
                   </button>
                 </div>
-              </form>
-            </div>
-          )}
-
-          {/* Liste des annonces */}
-          {loading && !showCreateForm ? (
-            <div className="text-center py-8">
-              <div className="text-gray-500">Chargement...</div>
-            </div>
-          ) : announcements.length === 0 ? (
-            <div className="text-center py-12">
-              <Megaphone size={64} className="text-gray-400 mb-4 mx-auto" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Aucune annonce</h3>
-              <p className="text-gray-600">Créez votre première annonce</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {announcements.map(announcement => (
-                <div key={announcement.id} className={`bg-white border rounded-lg p-4 ${announcement.isActive ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}>
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3 flex-1">
-                      <div className={`flex items-center gap-2 px-2 py-1 rounded-full text-xs font-medium border ${TYPE_COLORS[announcement.type]}`}>
-                        {TYPE_ICONS[announcement.type]}
-                        {announcement.type}
-                      </div>
-                      <div className={`px-2 py-1 rounded-full text-xs font-medium ${PRIORITY_COLORS[announcement.priority]}`}>
-                        {announcement.priority === 'low' ? 'Faible' : announcement.priority === 'medium' ? 'Moyenne' : 'Élevée'}
-                      </div>
-                      <div className="flex items-center gap-1 text-xs text-gray-500">
-                        {announcement.displayMode === 'banner' && <Monitor size={12} />}
-                        {announcement.displayMode === 'modal' && <Eye size={12} />}
-                        {announcement.displayMode === 'both' && <><Monitor size={12} /><Eye size={12} /></>}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleToggleStatus(announcement)}
-                        className={`p-1 cursor-pointer ${announcement.isActive ? 'text-green-600 hover:text-green-700' : 'text-gray-400 hover:text-gray-600'}`}
-                        title={announcement.isActive ? 'Désactiver' : 'Activer'}
-                        aria-label={announcement.isActive ? "Désactiver l'annonce" : "Activer l'annonce"}
-                        aria-pressed={announcement.isActive}
-                      >
-                        {announcement.isActive ? <Eye size={16} /> : <EyeClosed size={16} />}
-                      </button>
-                      <button
-                        onClick={() => handleEdit(announcement)}
-                        className="text-blue-600 hover:text-blue-700 p-1 cursor-pointer"
-                        title="Modifier"
-                        aria-label="Modifier l'annonce"
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        onClick={() => setAnnouncementPendingDeletion(announcement)}
-                        className="text-red-600 hover:text-red-700 p-1 cursor-pointer"
-                        title="Supprimer"
-                        aria-label="Supprimer l'annonce"
-                      >
-                        <Trash size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="font-semibold text-gray-900 mb-2">{announcement.title}</h4>
-                    <p className="text-gray-700 text-sm mb-3">{announcement.message}</p>
-
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
-                      <div className="flex items-center gap-1">
-                        <Calendar size={12} />
-                        Créée le {new Date(announcement.createdAt).toLocaleDateString('fr-FR')}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {announcement.targetAudience === 'all' ? <Users size={12} /> : <Shield size={12} />}
-                        {announcement.targetAudience === 'all' ? 'Tous' : 'Admins'}
-                      </div>
-                      {announcement.expiresAt && (
-                        <div className="flex items-center gap-1">
-                          <Calendar size={12} />
-                          Expire le {new Date(announcement.expiresAt).toLocaleDateString('fr-FR')}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          </div>
-        </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <ConfirmDialog
-        isOpen={announcementPendingDeletion !== null}
-        title="Supprimer cette annonce ?"
-        description={
-          announcementPendingDeletion
-            ? `L’annonce « ${announcementPendingDeletion.title} » sera définitivement supprimée.`
-            : ''
+
+      <Dialog
+        open={formOpen}
+        onClose={closeForm}
+        busy={saving}
+        title={editing ? "Modifier l'annonce" : "Nouvelle annonce"}
+        footer={
+          <>
+            <Button variant="ghost" onClick={closeForm} disabled={saving}>
+              Annuler
+            </Button>
+            <Button type="submit" form="announcement-form" loading={saving} loadingLabel="Enregistrement…">
+              {editing ? "Enregistrer" : "Publier"}
+            </Button>
+          </>
         }
-        confirmLabel="Supprimer"
-        isPending={loading}
-        onCancel={() => setAnnouncementPendingDeletion(null)}
-        onConfirm={() => {
-          if (announcementPendingDeletion) {
-            return handleDelete(announcementPendingDeletion);
-          }
-        }}
+      >
+        <form id="announcement-form" noValidate onSubmit={handleSubmit} className="grid gap-5">
+          {notice && <Notice tone="error">{notice}</Notice>}
+          <TextField
+            ref={titleRef}
+            label="Titre"
+            required
+            maxLength={120}
+            value={formData.title}
+            error={fieldErrors.title}
+            onChange={(event) => update({ title: event.target.value })}
+          />
+          <TextAreaField
+            ref={messageRef}
+            label="Message"
+            required
+            rows={4}
+            value={formData.message}
+            error={fieldErrors.message}
+            onChange={(event) => update({ message: event.target.value })}
+          />
+          <ChoiceChips legend="Nature" value={formData.type} options={TYPES} onChange={(type) => update({ type })} />
+          <ChoiceChips
+            legend="Affichage"
+            value={formData.displayMode}
+            options={DISPLAY_MODES}
+            onChange={(displayMode) => update({ displayMode })}
+          />
+          <ChoiceChips legend="Priorité" value={formData.priority} options={PRIORITIES} onChange={(priority) => update({ priority })} />
+          <ChoiceChips
+            legend="Destinataires"
+            value={formData.targetAudience}
+            options={AUDIENCES}
+            onChange={(targetAudience) => update({ targetAudience })}
+          />
+          <TextField
+            label="Fin d'affichage"
+            hint="Facultatif. Sans date, l'annonce reste jusqu'à ce que vous la masquiez."
+            type="datetime-local"
+            value={toLocalInput(formData.expiresAt)}
+            onChange={(event) => update({ expiresAt: event.target.value ? new Date(event.target.value).toISOString() : undefined })}
+          />
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={pendingDeletion !== null}
+        onClose={() => setPendingDeletion(null)}
+        busy={saving}
+        size="sm"
+        title="Supprimer cette annonce ?"
+        description={pendingDeletion ? `« ${pendingDeletion.title} » sera supprimée définitivement.` : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPendingDeletion(null)} disabled={saving}>
+              Annuler
+            </Button>
+            <Button variant="danger" loading={saving} loadingLabel="Suppression…" onClick={handleDelete}>
+              Supprimer
+            </Button>
+          </>
+        }
       />
-    </div>
+    </AdminScreen>
   );
 }

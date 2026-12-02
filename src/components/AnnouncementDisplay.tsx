@@ -63,7 +63,7 @@ export default function AnnouncementDisplay({ userEmail, isAdmin }: Announcement
     let pendingModal: Announcement | null = null;
 
     // Trier les annonces par priorité (high > medium > low) puis par date
-    const sortedAnnouncements = announcements.sort((a, b) => {
+    const sortedAnnouncements = [...announcements].sort((a, b) => {
       const priorityOrder = { high: 3, medium: 2, low: 1 };
       const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
       if (priorityDiff !== 0) return priorityDiff;

@@ -54,3 +54,6 @@ export const LogoutIcon = (p: IconProps) => <Icon {...p}><path d="M14 4h5v16h-5M
 export const CloudOffIcon = (p: IconProps) => (
   <Icon {...p}><path d="M3 3l18 18M7 18h10.5M20.5 15.5A4 4 0 0 0 17 9.5a6 6 0 0 0-8.6-3.9M5.5 9.6A4.5 4.5 0 0 0 7 18" /></Icon>
 );
+export const TrashIcon = (p: IconProps) => <Icon {...p}><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5" /></Icon>;
+export const AlertIcon = (p: IconProps) => <Icon {...p}><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17v.01" /></Icon>;
+export const PhoneIcon = (p: IconProps) => <Icon {...p}><path d="M7.5 3h9v18h-9zM11 18h2" /></Icon>;

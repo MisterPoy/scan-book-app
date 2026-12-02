@@ -1,21 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useZxing } from "react-zxing";
-import {
-  VideoCamera,
-  Camera,
-  Book,
-  Question,
-  X,
-  DeviceMobile,
-  Warning,
-  CheckCircle,
-  WarningCircle,
-  Trash,
-  Stack,
-  ArrowsClockwise,
-  Flashlight
-} from "phosphor-react";
-import { fetchBookMetadata, getOpenLibraryCoverUrl } from "../utils/bookApi";
+import { Flashlight } from "phosphor-react";
+import BookCover from "./BookCover";
+import Button, { IconButton } from "./ui/Button";
+import { Kicker, Notice } from "./ui/Display";
+import { TextField } from "./ui/Field";
+import { CameraIcon, CheckIcon, CloseIcon } from "./ui/icons";
+import { fetchBookMetadata } from "../utils/bookApi";
 import { RATE_LIMITED_SHORT_MESSAGE, isCatalogRateLimited } from "../services/catalogApi";
 import type { ScannedBook } from "../types/bulkAdd";
 import { cleanISBN } from '../utils/searchHelpers';
@@ -31,80 +22,40 @@ interface Props {
   existingIsbns?: Set<string>; // Pour anti-doublon
 }
 
-// Mini-carte pour afficher un livre scanné dans la pile
-function ScannedBookMiniCard({
-  book,
-  onRemove
-}: {
-  book: ScannedBook;
-  onRemove: () => void;
-}) {
-  const [coverSrc, setCoverSrc] = useState("");
-
-  useEffect(() => {
-    if (book.thumbnail) {
-      setCoverSrc(book.thumbnail);
-    } else if (book.isbn) {
-      setCoverSrc(getOpenLibraryCoverUrl(book.isbn, 'S'));
-    }
-  }, [book.isbn, book.thumbnail]);
-
+function InfoIcon() {
   return (
-    <div className="relative flex-shrink-0 w-24 bg-white border-2 border-green-300 rounded-lg shadow-md overflow-hidden animate-fadeIn">
-      {/* Image de couverture */}
-      <div className="h-28 bg-gray-100 overflow-hidden">
-        {book.isLoading ? (
-          <div className="h-full flex items-center justify-center">
-            <ArrowsClockwise size={24} className="animate-spin text-blue-500" />
-          </div>
-        ) : coverSrc ? (
-          <img
-            src={coverSrc}
-            alt={book.title || 'Couverture'}
-            className="w-full h-full object-cover"
-            onError={() => setCoverSrc('/img/default-cover.png')}
-          />
-        ) : (
-          <div className="h-full flex items-center justify-center">
-            <Book size={32} className="text-gray-300" />
-          </div>
-        )}
-      </div>
+    <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M12 11v6M12 7.5v.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
-      {/* Titre */}
-      <div className="p-1 text-xs">
-        <p className="font-medium text-gray-900 line-clamp-2 leading-tight">
-          {book.title || 'Chargement...'}
-        </p>
-        {book.authors && book.authors.length > 0 && (
-          <p className="text-gray-500 text-xs line-clamp-1">
-            {book.authors[0]}
-          </p>
-        )}
-      </div>
-
-      {/* Badge erreur si nécessaire */}
-      {book.error && (
-        <div className="absolute top-1 left-1 bg-red-500 text-white text-xs px-1 py-0.5 rounded">
-          Erreur
-        </div>
-      )}
-
-      {/* Bouton supprimer */}
+// Livre de la pile du scan par lot : couverture, titre, retrait.
+function ScannedBookMiniCard({ book, onRemove }: { book: ScannedBook; onRemove: () => void }) {
+  return (
+    <li className="relative grid w-[88px] shrink-0 gap-1.5">
+      <BookCover
+        title={book.title || `ISBN ${book.isbn}`}
+        authors={book.authors}
+        isbn={book.isbn}
+        customCoverUrl={book.thumbnail}
+        className="w-[88px] rounded-[2px_5px_5px_2px] shadow-cover"
+      />
+      <span className="line-clamp-2 font-ui text-[11.5px] font-semibold leading-tight text-ink">
+        {book.isLoading ? "Recherche…" : book.title || `ISBN ${book.isbn}`}
+      </span>
+      {book.error && <span className="font-ui text-[11px] text-ink-3">{book.error}</span>}
       <button
+        type="button"
         onClick={onRemove}
-        className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white p-1 rounded-full transition-colors cursor-pointer"
+        aria-label={`Retirer ${book.title || book.isbn} de la pile`}
         title="Retirer de la pile"
-        aria-label="Retirer de la pile"
+        className="k-ui absolute -right-1.5 -top-1.5 grid size-8 place-items-center rounded-full border border-rule bg-surface text-ink shadow transition-colors hover:bg-ink hover:text-paper"
       >
-        <X size={12} weight="bold" />
+        <CloseIcon size={14} />
       </button>
-
-      {/* Badge succès */}
-      <div className="absolute bottom-1 right-1 bg-green-500 text-white p-1 rounded-full">
-        <CheckCircle size={12} weight="bold" />
-      </div>
-    </div>
+    </li>
   );
 }
 
@@ -379,272 +330,156 @@ export default function ISBNScanner({ mode = 'single', onDetected, onBulkScanCom
   };
 
   return (
-    <div className="flex flex-col items-center">
-      {/* Badge du mode actif */}
-      <div className="mb-3 px-4 py-2 bg-blue-100 border border-blue-300 rounded-lg">
-        <p className="text-sm font-medium text-blue-900">
-          {mode === 'single' ? (
-            <>
-              <Book size={16} weight="regular" className="inline mr-2" />
-              Mode scan unique
-            </>
-          ) : (
-            <>
-              <Stack size={16} weight="regular" className="inline mr-2" />
-              Mode scan par lot ({scannedBooks.length} livre{scannedBooks.length > 1 ? 's' : ''})
-            </>
-          )}
-        </p>
+    <section className="mx-auto grid max-w-xl gap-4" aria-label={mode === "single" ? "Scanner un livre" : "Scanner plusieurs livres"}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <Kicker>{mode === "single" ? "Scanner" : `Scan par lot · ${scannedBooks.length} livre${scannedBooks.length > 1 ? "s" : ""}`}</Kicker>
+          <h1 className="mt-2 font-display text-[2rem] leading-none tracking-[-0.015em] text-ink">
+            {mode === "single" ? "Visez le code-barres" : "Scannez votre pile"}
+          </h1>
+        </div>
+        <IconButton label="Fermer le scanner" onClick={onClose}>
+          <CloseIcon />
+        </IconButton>
       </div>
 
-      {/* Contrôles */}
-      <div className="mb-4 flex flex-wrap gap-2 justify-center">
-        <button
-          onClick={() => {
-            setCameraActive(!cameraActive);
-            setError(null);
-          }}
-          className={`px-3 py-2 rounded text-sm font-medium ${
-            cameraActive
-              ? "bg-orange-500 hover:bg-orange-600 text-white cursor-pointer"
-              : "bg-green-500 hover:bg-green-600 text-white cursor-pointer"
-          }`}
-        >
-          {cameraActive ? (
-            <>
-              <VideoCamera size={16} weight="regular" className="inline mr-2" />
-              Désactiver
-            </>
-          ) : (
-            <>
-              <Camera size={16} weight="regular" className="inline mr-2" />
-              Activer
-            </>
-          )}
-        </button>
-
-        <button
-          onClick={() => setHelpVisible(!helpVisible)}
-          className="bg-gray-500 hover:bg-gray-600 text-white px-3 py-2 rounded text-sm font-medium cursor-pointer"
-        >
-          <Question size={16} weight="regular" className="inline mr-2" />
-          Aide
-        </button>
-
-        <button
-          onClick={onClose}
-          className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-600 text-sm font-medium cursor-pointer"
-        >
-          <X size={16} weight="regular" className="inline mr-2" />
-          Fermer
-        </button>
-      </div>
-
-      {/* Aide contextuelle */}
-      {helpVisible && (
-        <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm max-w-md">
-          <h4 className="font-medium text-blue-900 mb-2">
-            <Book size={16} weight="regular" className="inline mr-2" />
-            Conseils pour scanner un ISBN :
-          </h4>
-          <ul className="text-blue-800 space-y-1">
-            <li>• Placez le code-barres dans la zone rectangulaire</li>
-            <li>• Gardez l'appareil stable et net</li>
-            <li>• Assurez-vous d'avoir un bon éclairage</li>
-            <li>• Le code-barres ISBN se trouve généralement au dos du livre</li>
-            {mode === 'batch' && (
-              <li className="font-medium">• Scannez plusieurs livres puis validez le lot</li>
-            )}
-          </ul>
-        </div>
-      )}
-
-      {/* Warning doublon */}
-      {duplicateWarning && (
-        <div className="mb-4 p-3 bg-red-50 border-2 border-red-300 rounded-lg animate-pulse max-w-md" role="alert" aria-live="assertive">
-          <div className="flex items-center gap-2">
-            <WarningCircle size={20} weight="bold" className="text-red-500" />
-            <p className="text-red-700 text-sm font-bold">Déjà scanné !</p>
-          </div>
-          <p className="text-red-600 text-xs mt-1">
-            Ce livre est déjà dans votre pile temporaire
-          </p>
-        </div>
-      )}
-
-      {/* Vidéo scanner */}
       {cameraActive ? (
-        <div className="relative w-full max-w-md mx-auto">
-          <video
-            ref={ref}
-            className="rounded-lg shadow-lg w-full h-auto max-h-[50vh] object-cover"
-            style={{ aspectRatio: '4/3' }}
-            autoPlay
-            playsInline
-            muted
-          />
-          {/* Zone de ciblage overlay */}
-          <div className="absolute inset-0 pointer-events-none">
-            {/* Coins de la zone de scan */}
-            <div className="absolute top-8 left-8 w-8 h-8 border-l-4 border-t-4 border-blue-500"></div>
-            <div className="absolute top-8 right-8 w-8 h-8 border-r-4 border-t-4 border-blue-500"></div>
-            <div className="absolute bottom-8 left-8 w-8 h-8 border-l-4 border-b-4 border-blue-500"></div>
-            <div className="absolute bottom-8 right-8 w-8 h-8 border-r-4 border-b-4 border-blue-500"></div>
-
-            {/* Zone de scan centrale */}
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-72 h-35 border-2 border-dashed border-blue-400 bg-blue-500/10 rounded-lg flex items-center justify-center">
-              <div className="text-center">
-                <div className="text-blue-600 font-semibold text-xs mb-1">
-                  Zone de scan
-                </div>
-                <div className="text-blue-500 text-xs">Code-barres ici</div>
-              </div>
+        <div className="relative overflow-hidden rounded-[16px] bg-[#121110] shadow-raised">
+          <video ref={ref} className="block aspect-[4/3] max-h-[58vh] w-full object-cover" autoPlay playsInline muted />
+          <div className="pointer-events-none absolute inset-0">
+            {/* Viseur : cadre clair et trait de lecture rouge */}
+            <div className="absolute left-1/2 top-1/2 h-[34%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-[12px] shadow-[0_0_0_9999px_rgb(0_0_0/38%)]">
+              <span className="absolute -left-px -top-px size-7 rounded-tl-[12px] border-l-[3px] border-t-[3px] border-white" />
+              <span className="absolute -right-px -top-px size-7 rounded-tr-[12px] border-r-[3px] border-t-[3px] border-white" />
+              <span className="absolute -bottom-px -left-px size-7 rounded-bl-[12px] border-b-[3px] border-l-[3px] border-white" />
+              <span className="absolute -bottom-px -right-px size-7 rounded-br-[12px] border-b-[3px] border-r-[3px] border-white" />
+              <span className="absolute inset-x-4 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-[#ff6a47] motion-safe:animate-pulse" />
             </div>
+            <p className="absolute inset-x-0 top-3 text-center font-ui text-[13px] font-semibold text-white drop-shadow">
+              Placez le code-barres dans le cadre
+            </p>
+            {cameraInfo && (
+              <p className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-1 font-ui text-[11px] text-white">{cameraInfo}</p>
+            )}
 
-            {/* Ligne de scan animée */}
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-72 h-0.5 bg-red-500 animate-pulse"></div>
+            {mode === "batch" && scannedBooks.length > 0 && (
+              <p className="k-ui absolute left-3 top-10 rounded-full bg-white px-3 py-1 font-ui text-sm font-semibold text-[#121110] shadow">
+                {scannedBooks.length} livre{scannedBooks.length > 1 ? "s" : ""}
+              </p>
+            )}
 
-            {/* Indicateur de qualité */}
-            <div className="absolute top-4 left-4 bg-black/60 text-white px-2 py-1 rounded text-xs">
-              <DeviceMobile size={16} className="inline mr-1" />
-              {cameraInfo || "Résolution: HD"}
-            </div>
-
-            {/* Bouton Flash overlay - coin bas-droit */}
             {torchSupported && (
               <button
+                type="button"
                 onClick={toggleTorch}
-                className={`absolute bottom-4 right-4 pointer-events-auto w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all ${
-                  torchEnabled
-                    ? "bg-yellow-500 hover:bg-yellow-600 text-white"
-                    : "bg-gray-700/80 hover:bg-gray-600 text-white"
+                aria-pressed={torchEnabled}
+                aria-label={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
+                title={torchEnabled ? "Éteindre le flash" : "Allumer le flash"}
+                className={`k-ui pointer-events-auto absolute bottom-3 right-3 grid size-12 place-items-center rounded-full shadow-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  torchEnabled ? "bg-white text-[#121110]" : "bg-black/60 text-white hover:bg-black/75"
                 }`}
-                title={torchEnabled ? "Désactiver le flash" : "Activer le flash"}
-                aria-label={torchEnabled ? "Désactiver le flash" : "Activer le flash"}
               >
                 <Flashlight size={24} weight={torchEnabled ? "fill" : "regular"} />
               </button>
             )}
 
-            {/* Feedback visuel universel - Amélioré */}
             {scanFeedback.type && (
-              <div className={`absolute bottom-20 left-1/2 transform -translate-x-1/2 px-6 py-4 rounded-xl shadow-2xl text-white font-bold text-base flex items-center gap-3 animate-fadeIn backdrop-blur-sm ${
-                scanFeedback.type === 'success' ? 'bg-green-600/95 border-2 border-green-400' :
-                scanFeedback.type === 'duplicate' ? 'bg-orange-600/95 border-2 border-orange-400' :
-                'bg-red-600/95 border-2 border-red-400'
-              }`} role="alert" aria-live="assertive">
-                {scanFeedback.type === 'success' && <CheckCircle size={24} weight="fill" />}
-                {scanFeedback.type === 'duplicate' && <WarningCircle size={24} weight="fill" />}
-                {scanFeedback.type === 'error' && <X size={24} weight="bold" />}
-                <span className="drop-shadow-lg">{scanFeedback.message}</span>
-              </div>
-            )}
-
-            {/* Compteur temps réel en mode batch */}
-            {mode === 'batch' && scannedBooks.length > 0 && (
-              <div className="absolute top-16 left-4 bg-green-600/90 backdrop-blur-sm text-white px-4 py-2 rounded-lg shadow-lg border-2 border-green-400 flex items-center gap-2 animate-fadeIn">
-                <Stack size={20} weight="bold" />
-                <span className="font-bold text-lg">{scannedBooks.length}</span>
-                <span className="text-sm">livre{scannedBooks.length > 1 ? 's' : ''}</span>
+              <div
+                role="status"
+                aria-live="assertive"
+                className={`k-ui absolute bottom-16 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 font-ui text-sm font-semibold shadow-lg ${
+                  scanFeedback.type === "success"
+                    ? "bg-white text-[#121110]"
+                    : scanFeedback.type === "duplicate"
+                      ? "bg-[#f3f0e8] text-[#121110]"
+                      : "bg-[#b3261e] text-white"
+                }`}
+              >
+                {scanFeedback.type === "success" && <CheckIcon size={18} />}
+                {scanFeedback.type === "duplicate" && <InfoIcon />}
+                {scanFeedback.type === "error" && <CloseIcon size={18} />}
+                {scanFeedback.message}
               </div>
             )}
           </div>
         </div>
       ) : (
-        <div className="w-[400px] h-[300px] bg-gray-200 flex items-center justify-center rounded-lg shadow-lg">
-          <div className="text-center">
-            <div className="text-gray-400 mb-4">
-              <Camera size={64} weight="regular" />
-            </div>
-            <p className="text-gray-600 font-medium">Caméra désactivée</p>
-            <p className="text-gray-500 text-sm">
-              Activez la caméra pour scanner
-            </p>
+        <div className="grid aspect-[4/3] place-items-center rounded-[16px] border border-rule bg-surface text-center">
+          <div className="grid justify-items-center gap-2 px-6">
+            <CameraIcon size={40} className="text-ink-3" />
+            <p className="font-display text-[20px] text-ink">Caméra coupée</p>
+            <p className="font-text text-[14px] text-ink-2">Rallumez-la pour scanner, ou saisissez l'ISBN ci-dessous.</p>
           </div>
         </div>
       )}
 
-      {/* Messages d'erreur */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<CameraIcon />}
+          onClick={() => {
+            setCameraActive(!cameraActive);
+            setError(null);
+          }}
+        >
+          {cameraActive ? "Couper la caméra" : "Rallumer la caméra"}
+        </Button>
+        <Button variant="link" size="sm" aria-expanded={helpVisible} onClick={() => setHelpVisible(!helpVisible)}>
+          {helpVisible ? "Masquer les conseils" : "Conseils"}
+        </Button>
+      </div>
+
+      {helpVisible && (
+        <Notice>
+          Le code-barres ISBN est au dos du livre. Tenez le téléphone stable, à 15 cm environ, dans un endroit bien
+          éclairé (le flash aide).{mode === "batch" ? " Scannez les livres l'un après l'autre, puis validez le lot." : ""}
+        </Notice>
+      )}
+
+      {duplicateWarning && mode === "batch" && <Notice>Ce livre est déjà dans votre pile.</Notice>}
+
       {error && (
-        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg max-w-md">
-          <div className="flex items-center gap-2">
-            <Warning size={16} weight="regular" className="text-red-500" />
-            <p className="text-red-700 text-sm font-medium">{error}</p>
-          </div>
-          <div className="mt-2 text-red-600 text-xs">
-            Vérifiez la permission caméra ou utilisez la saisie ISBN ci-dessous.
-          </div>
-        </div>
+        <Notice tone="error">
+          {error} Vous pouvez aussi saisir l'ISBN ci-dessous.
+        </Notice>
       )}
 
-      <form
-        onSubmit={handleManualIsbn}
-        className="mt-4 flex w-full max-w-md flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 sm:flex-row"
-      >
-        <label htmlFor="scanner-manual-isbn" className="sr-only">
-          ISBN du livre
-        </label>
-        <input
-          id="scanner-manual-isbn"
+      <form onSubmit={handleManualIsbn} className="grid grid-cols-[1fr_auto] items-end gap-2">
+        <TextField
+          label="Ou saisissez l'ISBN"
+          inputMode="numeric"
+          placeholder="978…"
           value={manualIsbn}
           onChange={(event) => setManualIsbn(event.target.value)}
-          inputMode="numeric"
-          placeholder="Saisir un ISBN-10 ou ISBN-13"
-          className="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-2"
         />
-        <button
-          type="submit"
-          className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-        >
-          Utiliser cet ISBN
-        </button>
+        <Button type="submit" variant="secondary">
+          Valider
+        </Button>
       </form>
 
-      {/* Barre de contrôle du lot + Pile temporaire (mode batch uniquement) */}
-      {mode === 'batch' && scannedBooks.length > 0 && (
-        <div className="mt-6 w-full max-w-2xl space-y-4">
-          {/* Barre de contrôle du lot - STICKY */}
-          <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-2 border-green-300 rounded-lg shadow-lg p-3 flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2 text-gray-700">
-              <Stack size={20} weight="bold" />
-              <span className="font-semibold">{scannedBooks.length} livre{scannedBooks.length > 1 ? 's' : ''} scanné{scannedBooks.length > 1 ? 's' : ''}</span>
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={handleResetBatch}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer text-sm font-medium flex items-center gap-2"
-              >
-                <Trash size={16} weight="regular" />
-                Réinitialiser
-              </button>
-              <button
-                onClick={handleValidateBatch}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors cursor-pointer text-sm font-medium flex items-center gap-2 shadow-md"
-              >
-                <CheckCircle size={16} weight="bold" />
+      {mode === "batch" && scannedBooks.length > 0 && (
+        <div className="grid gap-3">
+          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-rule bg-surface px-4 py-3 shadow-raised md:bottom-4">
+            <span className="font-ui text-[13.5px] text-ink-2">
+              {scannedBooks.length} livre{scannedBooks.length > 1 ? "s" : ""} scanné{scannedBooks.length > 1 ? "s" : ""}
+            </span>
+            <span className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={handleResetBatch}>
+                Tout retirer
+              </Button>
+              <Button size="sm" icon={<CheckIcon />} onClick={handleValidateBatch}>
                 Valider le lot
-              </button>
-            </div>
+              </Button>
+            </span>
           </div>
-
-          {/* Grille d'aperçus */}
-          <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4">
-            <div
-              className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
-              role="list"
-              aria-label="Pile de livres scannés"
-            >
-              {scannedBooks.map((book) => (
-                <ScannedBookMiniCard
-                  key={book.isbn}
-                  book={book}
-                  onRemove={() => handleRemoveFromBatch(book.isbn)}
-                />
-              ))}
-            </div>
-          </div>
+          <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]" aria-label="Pile de livres scannés">
+            {scannedBooks.map((book) => (
+              <ScannedBookMiniCard key={book.isbn} book={book} onRemove={() => handleRemoveFromBatch(book.isbn)} />
+            ))}
+          </ul>
         </div>
       )}
-    </div>
+    </section>
   );
 }

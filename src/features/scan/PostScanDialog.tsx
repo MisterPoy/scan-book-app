@@ -2,6 +2,7 @@ import BookCover from "../../components/BookCover";
 import Button from "../../components/ui/Button";
 import Dialog from "../../components/ui/Dialog";
 import { Kicker } from "../../components/ui/Display";
+import LibraryChips from "../libraries/LibraryChips";
 import type { UserLibrary } from "../../types/library";
 import { yearOf } from "../../utils/searchQuery";
 
@@ -69,29 +70,7 @@ export default function PostScanDialog(props: PostScanDialogProps) {
             <legend className="mb-2">
               <Kicker>Ranger dans</Kicker>
             </legend>
-            <div className="flex flex-wrap gap-2">
-              {props.libraries.map((library) => {
-                const selected = props.selectedLibraries.includes(library.id);
-                return (
-                  <button
-                    key={library.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() =>
-                      props.onLibrarySelectionChange(
-                        selected ? props.selectedLibraries.filter((id) => id !== library.id) : [...props.selectedLibraries, library.id],
-                      )
-                    }
-                    className={`k-ui inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 font-ui text-[13.5px] font-medium transition-colors ${
-                      selected ? "border-ink bg-ink text-paper" : "border-rule text-ink-2 hover:border-ink hover:text-ink"
-                    }`}
-                  >
-                    <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: library.color }} />
-                    {library.name}
-                  </button>
-                );
-              })}
-            </div>
+            <LibraryChips libraries={props.libraries} selected={props.selectedLibraries} onChange={props.onLibrarySelectionChange} />
           </fieldset>
         )}
       </div>

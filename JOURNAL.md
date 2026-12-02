@@ -4,6 +4,57 @@
 
 ---
 
+## 2026-12-02 (quater) - Étape 6 : derniers écrans refaits (scanner, annonces, admin)
+
+Plus aucun écran à l'ancien style. Logique gardée telle quelle (caméra,
+lecture des codes-barres, catalogues, analyse photo, Firestore).
+
+- **Scanner ISBN** (`ISBNScanner.tsx`) : en-tête Kicker + titre, viseur clair
+  avec trait de lecture rouge, flash, retour de scan neutre (rouge seulement
+  en erreur), « Couper / Rallumer la caméra », « Conseils », saisie ISBN
+  (`TextField`), barre du lot « Tout retirer » / « Valider le lot », pile en
+  vignettes `BookCover`. « Livre introuvable » n'est plus en rouge.
+- **Ajout groupé** (`BulkAddConfirmModal.tsx`) : `Dialog`, livres inconnus
+  signalés en neutre, note personnelle repliée (« Ajouter une note »,
+  espaces retirés), « Ranger toute la pile dans ». Chargement annulé si la
+  fenêtre se ferme.
+- **Annonces affichées** : bandeau fin au-dessus de l'en-tête, neutre ;
+  seul « Incident » (type error) est rouge, avec icône. Fenêtre « Compris »
+  sur `Dialog`. Icônes communes dans `announcementTone.tsx`. Tri des
+  annonces sans modifier l'état (copie avant `sort`).
+- **Cadre admin** `features/admin/AdminScreen.tsx` : écran plein, Retour,
+  Échap, bouton Retour du téléphone, page dessous figée.
+- **Annonces (admin)** : liste en cartes, interrupteur En ligne / Masquée,
+  formulaire en `Dialog` (choix en pastilles), validation au champ avec
+  focus, date de fin en heure locale (l'ancien champ décalait l'heure en UTC).
+- **Utilisateurs (admin)** : chiffres clés, barres de répartition (Google /
+  e-mail, actifs / inactifs) au lieu des graphiques recharts, recherche et
+  filtres **cumulables** (avant, un filtre écrasait l'autre), fiche d'un
+  compte en `Dialog`.
+- **Photo d'étagère (admin)** : écran admin, trois sources (caméra Kodeks,
+  appareil du téléphone, fichiers), vignettes, progression, revue avec
+  pastilles d'état neutres, choix d'édition, recherche corrigée (formulaire,
+  Entrée lance la recherche), barre d'actions fixée en bas. Caméra plein
+  écran : le bouton Retour du téléphone revient à l'écran. Avertissement lint
+  de la caméra corrigé.
+- Commun : `features/libraries/LibraryChips.tsx` (pastilles de
+  bibliothèques, aussi dans `PostScanDialog`), icônes Trash / Alert / Phone.
+- Supprimés : `LibrarySelector`, `InlineNotice` (+ test), dépendance
+  `recharts` (et son bloc dans `vite.config.ts`), styles `.shelf-import-*`
+  et `.recharts-*` de `index.css`.
+- Atelier (développement seulement) : `/atelier/ecrans` montre scanner,
+  ajout groupé, annonces et écrans admin sans compte.
+- Vérifié : typecheck, lint sans avertissement, 105 tests, build, 8 parcours
+  Playwright ; vu à l'écran en mobile sombre dans l'atelier (bandeaux,
+  scanner par lot avec saisie ISBN, ajout groupé, photo d'étagère, annonces
+  et validation du formulaire). **Non vérifiable ici** : caméra réelle,
+  données admin réelles (Firestore) ; à tester sur l'adresse de test.
+- Prochaine étape : test par l'utilisateur sur l'adresse de test, puis mise
+  en production (fusion dans `main`) avec son accord ; ensuite retirer de
+  `legacy-skin.css` les règles devenues inutiles.
+
+---
+
 ## 2026-12-02 (ter) - Étape 6 : confirmation après scan et actions groupées
 
 - `features/scan/PostScanDialog.tsx` remplace `PostScanConfirm` : livre
