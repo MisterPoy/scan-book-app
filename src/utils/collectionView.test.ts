@@ -146,5 +146,12 @@ describe("séries et tomes manquants", () => {
     // Ouvrir la série retrouve toutes ses éditions, quel que soit leur nom.
     expect(shelf.filter((book) => matchesCollectionQuery(book, "Hypérion")).map((book) => book.isbn)).toEqual(["h1", "h2", "h4"]);
     expect(matchesCollectionQuery(shelf[0], "Le cycle d'Hypérion")).toBe(true);
+    // À égalité, la forme accentuée l'emporte.
+    const stephenKing = ["Stephen King"];
+    const ca = groupSeries([
+      { isbn: "c1", title: "Ca - tome 1", authors: stephenKing },
+      { isbn: "c2", title: "Ça (Ça, Tome 2)", authors: stephenKing },
+    ]);
+    expect(ca[0]).toMatchObject({ series: "Ça", volumes: [1, 2] });
   });
 });

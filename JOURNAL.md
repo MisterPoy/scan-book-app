@@ -6649,3 +6649,11 @@ facturation Firebase. L'application reste volontairement sur le forfait Spark.
 - **Non testé** : le bouton dans l'application (l'API n'existe pas en `npm run dev` ; test possible après déploiement), et sur téléphone.
 - **Rien commité ni publié.** Copie indépendante : aucune pour ces changements tant qu'ils ne sont pas poussés sur GitHub.
 - **Pistes ouvertes** : lancer aussi la recherche à l'ajout d'un livre sans série ; noms différents pour une même série sans mot commun (« Le livre des martyrs » BnF / « Cycle Malazéen » Wikidata) non fusionnés.
+
+## 2026-12-11 — Séries : publication et essai sur le compte réel (Claude)
+
+- Commit `89dd9e2` poussé sur `main` (la branche locale `refonte-2026-12` était au même commit que `origin/main` : refonte déjà publiée ; travail repris sur `main`). Git n'a pas d'identité globale sur cette machine : commit fait avec l'auteur des commits précédents via `git -c user.name/-c user.email`, sans toucher à la configuration.
+- Vercel a publié en moins d'une minute (vérifié : `POST /api/catalog/search` en mode `series` sans jeton répond `AUTH_REQUIRED`). Le service worker affichait « Nouvelle version prête » : bouton Recharger utilisé.
+- Essai dans Chrome sur le compte de l'utilisateur (bureau) : avant la recherche, 16 séries (au lieu de 15) grâce à la lecture des titres ; bouton « Chercher les séries » : 66 livres vérifiés, 33 complétés, **27 séries**. Exemples : Jujutsu kaisen 19 tomes (1 à 18), Dune 9 tomes (1 à 6), Hikaru no go 1 à 6, Back to Paese 1 à 3 (le faux « Manque 2 » a disparu), Seigneurs des runes, Fionavar, Sorceleur, Ravens, Prince du néant, Cycle de la Fondation, Cycle Malazéen. Données écrites dans Firestore : `series`, `volume`, `seriesSource`, `seriesCheckedAt` sur les livres concernés.
+- Correctif suivant : à égalité, le nom accentué l'emporte (« Ça » au lieu de « Ca »), test ajouté.
+- Limites connues : « Le livre des martyrs » (BnF, Les Osseleurs T6) et « Cycle Malazéen » (Wikidata) restent deux séries ; Harry Potter, Mr Mercedes, L'Échiquier du mal… sans série faute de données. Pas encore vu sur téléphone.

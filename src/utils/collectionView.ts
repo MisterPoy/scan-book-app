@@ -302,6 +302,10 @@ export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
     .sort((a, b) => b.books.length - a.books.length || collator.compare(a.series, b.series));
 }
 
+function accentCount(text: string): number {
+  return text.normalize("NFD").replace(/[^̀-ͯ]/g, "").length;
+}
+
 /** Vrai si `inner` apparaît d'un seul tenant dans `outer` (mots entiers). */
 function containsWords(outer: string[], inner: string[]): boolean {
   for (let start = 0; start + inner.length <= outer.length; start += 1) {
@@ -321,6 +325,8 @@ function displayName(names: Map<string, { count: number; fromCatalog: boolean }>
       Number(b.fromCatalog) - Number(a.fromCatalog) ||
       significantWords(nameA).length - significantWords(nameB).length ||
       b.count - a.count ||
+      // « Ça » plutôt que « Ca » : la forme accentuée est la plus fidèle.
+      accentCount(nameB) - accentCount(nameA) ||
       nameA.length - nameB.length,
     )[0][0];
 }
