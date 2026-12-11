@@ -1,0 +1,54 @@
+import type { SeriesLookupResult } from "../types/catalog";
+import { cleanSeriesName, seriesInfo, type ShelfBook } from "./collectionView";
+import { isPublisherCollection } from "./publisherCollections";
+
+/** Livre de la collection avec la trace de la dernière recherche de série. */
+export interface SeriesCheckedBook extends ShelfBook {
+  /** Source de la série trouvée automatiquement (« BnF », « Wikidata »). */
+  seriesSource?: string;
+  /** Date de la dernière recherche de série : le livre n'est pas revérifié ensuite. */
+  seriesCheckedAt?: string;
+}
+
+function hasUsableIsbn(isbn: string): boolean {
+  const digits = isbn.replace(/[^0-9X]/gi, "");
+  return digits.length === 10 || digits.length === 13;
+}
+
+/**
+ * Livres dont la série ou le tome reste inconnu et qui n'ont jamais été
+ * vérifiés : sans série, ou avec une série sans numéro (« La forêt sombre »).
+ */
+export function booksNeedingSeries<T extends SeriesCheckedBook>(books: T[]): T[] {
+  return books.filter((book) => {
+    if (book.seriesCheckedAt || !hasUsableIsbn(book.isbn) || !book.title?.trim()) return false;
+    const info = seriesInfo(book);
+    return !info.series || !info.volume;
+  });
+}
+
+/**
+ * Champs à enregistrer après la recherche. Ne remplace jamais une série ou un
+ * tome déjà indiqués (par le catalogue, le titre ou l'utilisateur) : complète
+ * seulement ce qui manque, et note la vérification pour ne pas la refaire.
+ */
+export function seriesPatch(
+  book: SeriesCheckedBook,
+  result: SeriesLookupResult,
+  now = new Date().toISOString(),
+): Partial<SeriesCheckedBook> | null {
+  if (!result.checked) return null;
+  const patch: Partial<SeriesCheckedBook> = { seriesCheckedAt: now };
+  const info = seriesInfo(book);
+  const storedSeries = book.series && !isPublisherCollection(book.series) ? book.series : undefined;
+  const foundSeries = result.series ? cleanSeriesName(result.series) : "";
+  if (foundSeries && !storedSeries && !info.series) {
+    patch.series = foundSeries;
+    if (result.source) patch.seriesSource = result.source;
+  }
+  if (result.volume && !info.volume && (patch.series || info.series)) {
+    patch.volume = result.volume;
+    if (result.source && !patch.seriesSource) patch.seriesSource = result.source;
+  }
+  return patch;
+}

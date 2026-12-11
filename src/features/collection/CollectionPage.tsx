@@ -56,6 +56,82 @@ interface CollectionPageProps {
   /** Filtre « Prêtés » piloté de l'extérieur (lien « Mes prêts »). */
   onlyLent?: boolean;
   onOnlyLentChange?: (value: boolean) => void;
+  /** Recherche des séries manquantes (BnF puis Wikidata). */
+  seriesCheck?: SeriesCheckState;
+  /** Livres dont la série ou le tome reste à chercher. */
+  seriesToCheck?: number;
+  onCompleteSeries?: () => void;
+}
+
+export type SeriesCheckState =
+  | { status: "idle" }
+  | { status: "running" | "done"; total: number; done: number; found: number }
+  | { status: "error"; total: number; done: number; found: number; message: string };
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count > 1 ? "s" : ""}`;
+}
+
+/** Bandeau discret en tête des séries : lancer la recherche, suivre, voir le résultat. */
+function SeriesCheckPanel({
+  state = { status: "idle" },
+  toCheck = 0,
+  onStart,
+}: {
+  state?: SeriesCheckState;
+  toCheck?: number;
+  onStart?: () => void;
+}) {
+  if (!onStart || (state.status === "idle" && toCheck === 0)) return null;
+  const canStart = state.status === "idle" || state.status === "error" || (state.status === "done" && toCheck > 0);
+  return (
+    <div className="mb-3 rounded-[10px] border border-rule px-3.5 py-3" aria-live="polite">
+      {state.status === "idle" && (
+        <p className="font-ui text-[13.5px] text-ink-2">
+          {plural(toCheck, "livre")} sans série ou sans tome connu. Kodeks peut chercher leur série dans les catalogues
+          (BnF, Wikidata) et compléter les fiches, sans toucher à ce que vous avez déjà indiqué.
+        </p>
+      )}
+      {state.status === "running" && (
+        <>
+          <p className="font-ui text-[13.5px] text-ink-2">
+            Recherche des séries… {state.done} / {state.total} livres vérifiés
+            {state.found ? `, ${state.found} complété${state.found > 1 ? "s" : ""}` : ""}.
+          </p>
+          <div
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-select"
+            role="progressbar"
+            aria-label="Recherche des séries"
+            aria-valuemin={0}
+            aria-valuemax={state.total}
+            aria-valuenow={state.done}
+          >
+            <div
+              className="h-full rounded-full bg-ink transition-[width] duration-300"
+              style={{ width: `${state.total ? Math.max(4, Math.round((state.done / state.total) * 100)) : 0}%` }}
+            />
+          </div>
+        </>
+      )}
+      {state.status === "done" && (
+        <p className="font-ui text-[13.5px] text-ink-2">
+          {state.total === 0
+            ? "Tous vos livres ont déjà été vérifiés."
+            : `${plural(state.total, "livre")} vérifié${state.total > 1 ? "s" : ""} : ${
+                state.found
+                  ? `${state.found} rattaché${state.found > 1 ? "s" : ""} à une série ou complété${state.found > 1 ? "s" : ""}`
+                  : "aucune série trouvée"
+              }. Les autres se corrigent à la main depuis leur fiche (Modifier).`}
+        </p>
+      )}
+      {state.status === "error" && <p className="font-ui text-[13.5px] text-accent-ink">{state.message}</p>}
+      {canStart && (
+        <Button variant="secondary" size="sm" className="mt-2.5" onClick={onStart}>
+          {state.status === "error" ? "Reprendre la recherche" : "Chercher les séries"}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 
@@ -106,15 +182,20 @@ function SeriesView({
   books,
   onOpenSeries,
   onSearchVolume,
+  checkPanel,
 }: {
   books: OwnedBookData[];
   onOpenSeries: (series: string) => void;
   onSearchVolume: (series: string, volume: number) => void;
+  /** Bandeau de recherche des séries manquantes. */
+  checkPanel?: ReactNode;
 }) {
   const groups = groupSeries(books);
   const loose = books.length - groups.reduce((total, group) => total + group.books.length, 0);
   if (!groups.length) {
     return (
+      <>
+      {checkPanel}
       <EmptyState
         title="Aucune série repérée"
         illustration={
@@ -127,10 +208,12 @@ function SeriesView({
         True Beauty. 16 » (au moins deux tomes). Vous pouvez aussi indiquer la série et le tome en modifiant la fiche
         d'un livre.
       </EmptyState>
+      </>
     );
   }
   return (
     <div className="mt-1">
+      {checkPanel}
       <p className="mb-2 font-ui text-[13px] text-ink-3">
         {groups.length} série{groups.length > 1 ? "s" : ""}, repérée{groups.length > 1 ? "s" : ""} par la fiche du
         catalogue ou par un titre numéroté. Touchez une série pour voir ses tomes.
@@ -488,6 +571,9 @@ export default function CollectionPage(props: CollectionPageProps) {
             setPrefs((prefs) => ({ ...prefs, view: "grid", sort: "series" }));
           }}
           onSearchVolume={(series, volume) => props.onSearchCatalog(`${series} ${volume}`)}
+          checkPanel={
+            <SeriesCheckPanel state={props.seriesCheck} toCheck={props.seriesToCheck} onStart={props.onCompleteSeries} />
+          }
         />
       ) : shown.length === 0 ? (
         <EmptyState

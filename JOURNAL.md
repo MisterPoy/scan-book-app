@@ -4,6 +4,37 @@
 
 ---
 
+## 2026-12-04 - Réflexion : valider l'idée et la présenter façon Hormozi (rien dans l'app)
+
+Session de réflexion, aucune modification de code ni commit.
+
+- Nouveau : `docs/VALIDATION_PRESENTATION_2026-12.md`.
+- Validation proposée : test « à la main » (photos d'étagères reçues par
+  message, passées dans Kodeks en admin, résultat renvoyé), sans page
+  d'attente ni ouverture de la fonction ; mesure préalable (8 tomes justes
+  sur 10 minimum) et comparaison avec Better Bookshelf et LibraryThing ;
+  seuils : 20 photos reçues en 3 semaines, moitié « je m'en resservirais » ;
+  plafond OpenAI proposé : 10 €.
+- Hormozi (vérifié par recherche web, sources dans le document) : garder
+  l'équation de valeur, la preuve et un nom sobre (« Photo d'étagère »,
+  accroche « Une photo, toute l'étagère ») ; écarter bonus, fausse rareté,
+  urgence et ton agressif.
+- Point franc : ne pas mettre la photo d'étagère en avant sur l'accueil
+  public tant qu'elle est réservée à l'admin.
+- Textes d'accueil proposés pour la session de la refonte visuelle (non
+  transmis, en attente de l'accord de l'utilisateur).
+- À décider par l'utilisateur : lancer le test, confirmer les seuils et le
+  plafond, transmettre ou non les textes.
+- Précision de l'utilisateur : il veut surtout une communication pour avoir
+  des utilisateurs, pas un test. Ajout de la « Partie 3 » (message central,
+  canaux gratuits, message de forum, suivi par les comptes créés) ; conseil :
+  ne montrer que ce que tout le monde peut utiliser et attendre la fin de la
+  refonte visuelle.
+- Script et légende de la vidéo 1 « Le tome en double » ajoutés au document
+  (proposition, à valider par l'utilisateur).
+
+---
+
 ## 2026-12-02 (sexvicies) - Fonds : chaque dessin dans la zone vide de sa page (en production)
 
 Maquette phase10 validée (« Oui, on intègre », mise en production directe
@@ -6578,3 +6609,43 @@ facturation Firebase. L'application reste volontairement sur le forfait Spark.
 ## 2026-12-02 — Grande planche unique
 
 - Création locale de `docs/maquettes/phase9-grande-planche.png`, réunissant les sept illustrations et les trois écrans en clair et sombre, en haute résolution pour zoomer sur téléphone. Capture Chrome/Playwright de la maquette ; aucun changement publié ni commité. Pas de copie indépendante connue pour cette image.
+
+## 2026-12-07 — Captures pour vidéo GregDev
+- Trois captures JPEG locales de l’application en ligne : collection, fiche A silent voice et recherche Dune, dans `docs/captures-video-2026-12-07/`. Chrome, session existante ; aucune donnée de collection modifiée et aucune publication.
+- Vérification visuelle des trois vues. Les captures montrent des données réelles de la collection et le bouton Admin ; choix final avant diffusion à valider. Format bureau, aucun test sur téléphone.
+- Aucune copie indépendante connue pour ces captures ; sauvegarder le dossier sur un autre disque pour pouvoir le restaurer par copie.
+
+## 2026-12-08 — Audit et concepts de film Kodeks
+- Audit documentaire et lecture du code et des sources Remotion Projet420 ; trois concepts non validés dans ../AUDIT-FILM-KODEKS-2026-12-08.md. Aucune modification du code applicatif, capture nouvelle, publication ou test de parcours. Captures existantes personnelles à valider avant diffusion ; photo d'étagère réservée à l'admin. Dossier de production, concept et droits visuels à valider ; aucune copie indépendante connue du nouvel audit, à sauvegarder sur un autre disque et restaurer par copie.
+
+## 2026-12-08 — Choix créatif du film Kodeks
+- L'utilisateur retient le concept 1 ; concepts 2 et 3 conservés pour d'éventuelles vidéos distinctes. Proposition de storyboard minuté et ressources dans ../AUDIT-FILM-KODEKS-2026-12-08.md. Aucun code, service ou média modifié ; aucune publication ni test de parcours. Dossier de production, storyboard et droits à préciser ; pas de copie indépendante connue du document.
+
+## 2026-12-08 — Préproduction détaillée du film Kodeks 1
+- Direction artistique, storyboard minuté, plan de ressources, méthode et critères de contrôle dans ../PREPRODUCTION-FILM-1-KODEKS-2026-12-08.md. Concepts 2 et 3 conservés comme films futurs possibles. Aucun code applicatif, service ou média modifié ; aucune publication ni test de parcours. Emplacement de production, droits et captures restent à confirmer. Aucune copie indépendante connue du document ; sauvegarde sur un autre disque puis restauration par copie.
+
+## 2026-12-08 — Dossier du film Kodeks
+- Emplacement validé par l'utilisateur : ../film-promotionnel-kodeks ; copies de l'audit et de la préproduction ajoutées. Aucun code ni service modifié, aucune publication. Copies sur le même disque : aucune sauvegarde indépendante vérifiée ; sauvegarder sur un autre disque et restaurer par copie.
+
+## 2026-12-08 — Recherches visuelles film Kodeks
+- Planche et deux images de livres provisoires créées dans ../film-promotionnel-kodeks, prompts et limites consignés dans son journal. Vérification visuelle seulement ; aucun code applicatif modifié ni publication. Frange rouge sur le livre bleu à corriger ; pas de copie indépendante connue.
+
+## 2026-12-08 — Captures Kodeks pour le film
+- Captures réelles en lecture seule et captures visiteur sur copie locale isolée avec catalogue simulé dans ../film-promotionnel-kodeks/concept-1. Thème initial rétabli, aucun livre modifié. Pas de vidéo ni publication ; captures personnelles à vérifier avant diffusion. Voir journal du film et LISEZMOI de la démo ; aucune copie indépendante connue.
+
+## 2026-12-08 — Film Kodeks V3
+- Copie locale isolée de l'atelier Collection et données fictives pour captures ; aucun code applicatif original ni donnée de production modifiés. Rendu préliminaire dans ../film-promotionnel-kodeks/concept-1/film-v3, détails et limites au journal du film. Aucune publication ou sauvegarde indépendante connue.
+
+## 2026-12-08 — Film Kodeks V6
+- Nouvelles captures visiteur sur copie isolée avec catalogue et résumés fictifs pour le film ; requêtes externes bloquées sur le parcours testé, aucun compte ou donnée de production modifié. Export et limites dans ../film-promotionnel-kodeks/concept-1/film-v4/README.md. Rien publié ; sauvegarde indépendante inconnue.
+
+## 2026-12-11 — Séries : détection revue et recherche des séries manquantes (Claude)
+
+- **Problème signalé** : beaucoup de séries (SF, fantasy) non reconnues dans la collection de l'utilisateur. Constat sur sa collection réelle (149 livres, lue en lecture seule dans son Chrome) : 15 séries reconnues, 84 livres « hors série ». Causes : (1) seule la BnF fournit une série, et les livres ajoutés avant le 01/12 (Google Books / Open Library) n'en ont aucune ; (2) titres sans numéro (« Le Dernier Vœu », « Instinct grégaire » = Jujutsu Kaisen 7…) ; (3) formes de titres non lues (« Dune - Tome 2 Le Messie de Dune », « Ça (Ça, Tome 2) », « Back to Paese. 2, Un nouvel hiver », « Le Soldat Chamane - 6 - Le Renegat ») ; (4) noms de série différents selon les notices (« Hypérion. », « Le cycle d'Hypérion », « Les Cantos d'Hypérion » ; « Dune chronicles » / « Dune ») ; (5) collections d'éditeur prises pour des séries par la BnF (« Folio junior ; 899 »).
+- **Corrections locales (`src/utils/collectionView.ts`)** : lecture de « Livre 3 », chiffres romains, sous-titre après le numéro, série entre parenthèses, tirets espacés ; noms nettoyés (point final) ; clé de série sans articles ni mots génériques (cycle, saga, chronicles, trilogie…) ; fusion de deux noms quand l'un est contenu dans l'autre ET qu'ils partagent un auteur ; nom affiché le plus court ; tomes triés par numéro ; la recherche dans la collection ignore les mots génériques (ouvrir « Le cycle d'Hypérion » retrouve « Hypérion »). Collections d'éditeur ignorées (`src/utils/publisherCollections.ts`, aussi appliqué aux notices BnF 225).
+- **Recherche des séries manquantes** : nouveau mode `series` de `/api/catalog/search` (compte connecté, 8 livres par requête, cache 6 h, même limite d'usage). Serveur : `src/server/seriesLookup.ts` (notice BnF de l'ISBN, puis `src/server/wikidataSeries.ts` : Wikidata SPARQL, P179 série + P1545 rang, auteur vérifié, collections d'éditeur à plusieurs auteurs écartées, pas de tome inventé quand le titre est ambigu). Gratuit, sans clé, aucune nouvelle variable. Client : bouton « Chercher les séries » dans la vue Séries (`CollectionPage.tsx`, progression et bilan), logique dans `src/utils/seriesCompletion.ts` + `App.tsx` (`completeSeries`). N'écrase jamais une série ou un tome déjà connu ; enregistre `series`, `volume`, `seriesSource`, `seriesCheckedAt` (un livre vérifié n'est plus redemandé).
+- **Pages légales** : Wikidata ajouté (Confidentialité, Mentions légales).
+- **Vérifications** : `npm run typecheck`, `npm run lint`, `npm run build` OK ; vitest 128 tests OK (échecs préexistants et inchangés : `e2e/visiteur.spec.ts` et `tests/rules/firebase.rules.test.ts`, qui demandent Playwright / l'émulateur). Essai réel du serveur sur les 61 livres sans série de l'utilisateur : 33 rattachés (17 Jujutsu Kaisen numérotés, Sorceleur 1, Fionavar 2 et 3, Seigneurs des runes 1 et 2, Ravens 3, Prince du néant 2, Fondation, Malazéen, Dune 4, Hikaru no go 6, Frieren 3…) en 30 s. Restent sans série faute de donnée dans les catalogues : Harry Potter (éditions Pottermore), Mr Mercedes, L'Échiquier du mal, Le Fléau des rois… (correction manuelle possible dans la fiche).
+- **Non testé** : le bouton dans l'application (l'API n'existe pas en `npm run dev` ; test possible après déploiement), et sur téléphone.
+- **Rien commité ni publié.** Copie indépendante : aucune pour ces changements tant qu'ils ne sont pas poussés sur GitHub.
+- **Pistes ouvertes** : lancer aussi la recherche à l'ajout d'un livre sans série ; noms différents pour une même série sans mot commun (« Le livre des martyrs » BnF / « Cycle Malazéen » Wikidata) non fusionnés.

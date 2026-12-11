@@ -98,8 +98,12 @@ import { deduplicateAndRankBooks } from "./utils/searchRanking";
 import {
   catalogErrorMessage,
   isCatalogRateLimited,
+  lookupSeries,
   searchCatalog,
+  SERIES_LOOKUP_BATCH,
 } from "./services/catalogApi";
+import { booksNeedingSeries, seriesPatch } from "./utils/seriesCompletion";
+import type { SeriesCheckState } from "./features/collection/CollectionPage";
 import ConfirmDialog from "./components/ConfirmDialog";
 import { deleteCurrentUserAccount } from "./services/accountDeletion";
 import { createCollectionBookDocument } from "./utils/collectionBookDocument";
@@ -143,6 +147,9 @@ interface CollectionBook {
   /** Date de passage au statut « Lu » (bilan de lecture). */
   readAt?: string;
   loan?: Loan;
+  /** Série trouvée automatiquement : source et date de la vérification. */
+  seriesSource?: string;
+  seriesCheckedAt?: string;
 }
 
 const getIsOnline = () =>
@@ -231,6 +238,7 @@ function App() {
   const [authStateResolved, setAuthStateResolved] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [collectionBooks, setCollectionBooks] = useState<CollectionBook[]>([]);
+  const [seriesCheck, setSeriesCheck] = useState<SeriesCheckState>({ status: "idle" });
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showCollectionModal, setShowCollectionModal] = useState(false);
   const [addingToCollection, setAddingToCollection] = useState(false);
@@ -1732,6 +1740,52 @@ function App() {
   // Tome voisin : remplace la fiche, pour que Retour ramène toujours à la liste.
   const openOwnedBook = (isbn: string) =>
     navigate(`/collection/${encodeURIComponent(isbn)}`, { replace: true, state: location.state });
+  // Complète la série et le tome des livres qui n'en ont pas (BnF puis
+  // Wikidata, via le serveur), par lots, et enregistre ce qui est trouvé.
+  const completeSeries = async () => {
+    if (!user || seriesCheck.status === "running") return;
+    const todo = booksNeedingSeries(collectionBooks);
+    if (!todo.length) {
+      setSeriesCheck({ status: "done", total: 0, done: 0, found: 0 });
+      return;
+    }
+    let done = 0;
+    let found = 0;
+    setSeriesCheck({ status: "running", total: todo.length, done, found });
+    try {
+      for (let start = 0; start < todo.length; start += SERIES_LOOKUP_BATCH) {
+        const batch = todo.slice(start, start + SERIES_LOOKUP_BATCH);
+        const { results } = await lookupSeries(
+          batch.map((book) => ({ isbn: book.isbn, title: book.title, author: book.authors?.[0] ?? null })),
+        );
+        const patches = new Map<string, Partial<CollectionBook>>();
+        for (const result of results) {
+          const book = batch.find((item) => item.isbn === result.isbn);
+          const patch = book && seriesPatch(book, result);
+          if (!book || !patch) continue;
+          await updateDoc(doc(db, `users/${user.uid}/collection`, book.isbn), patch);
+          patches.set(book.isbn, patch);
+          if (patch.series || patch.volume) found += 1;
+        }
+        setCollectionBooks((books) =>
+          books.map((item) => (patches.has(item.isbn) ? { ...item, ...patches.get(item.isbn) } : item)),
+        );
+        done += batch.length;
+        setSeriesCheck({ status: "running", total: todo.length, done, found });
+      }
+      setSeriesCheck({ status: "done", total: todo.length, done, found });
+    } catch (error) {
+      setSeriesCheck({
+        status: "error",
+        total: todo.length,
+        done,
+        found,
+        message: isCatalogRateLimited(error)
+          ? error.message
+          : "La recherche des séries s’est interrompue. Ce qui a été trouvé est enregistré ; relancez pour continuer.",
+      });
+    }
+  };
   const openSeriesInCollection = (name: string) => {
     preferSeriesView();
     setCollectionSearchQuery(name);
@@ -2199,6 +2253,9 @@ function App() {
                 if (text) void handleTextSearch(text);
               }}
               onManageLibraries={() => setShowLibraryManager(true)}
+              seriesCheck={seriesCheck}
+              seriesToCheck={booksNeedingSeries(collectionBooks).length}
+              onCompleteSeries={() => void completeSeries()}
             />
           )
         ) : book ? (

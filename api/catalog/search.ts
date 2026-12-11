@@ -3,6 +3,7 @@ import {
   verifyFirebaseIdToken,
 } from "../../src/server/firebaseIdToken.js";
 import { queryCatalogProviders } from "../../src/server/catalogProviders.js";
+import { lookupSeriesBatch } from "../../src/server/seriesLookup.js";
 import {
   SlidingWindowRateLimiter,
   TtlCache,
@@ -12,6 +13,8 @@ import {
 import type {
   CatalogSearchRequest,
   CatalogSearchResponse,
+  SeriesLookupItem,
+  SeriesLookupResult,
 } from "../../src/types/catalog.js";
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
@@ -24,6 +27,10 @@ export const SIGNED_IN_RULE: RateLimitRule = { limit: 150, windowMs: FIVE_MINUTE
 
 export const catalogRateLimiter = new SlidingWindowRateLimiter();
 export const catalogResultCache = new TtlCache<CatalogSearchResponse>(30 * 60 * 1000, 500);
+/** Séries déjà trouvées, par ISBN (une série ne change pas d'une heure à l'autre). */
+export const seriesResultCache = new TtlCache<SeriesLookupResult>(6 * 60 * 60 * 1000, 2000);
+/** Livres vérifiés par requête « series » : assez pour avancer, assez peu pour rester rapide. */
+export const SERIES_BATCH_LIMIT = 8;
 
 interface ApiRequest {
   method?: string;
@@ -71,6 +78,23 @@ function cleanText(value: unknown, maxLength: number): string | null {
   if (typeof value !== "string") return null;
   const cleaned = value.replace(/\s+/g, " ").trim();
   return cleaned && cleaned.length <= maxLength ? cleaned : null;
+}
+
+/** Requête « series » : une liste de livres possédés (ISBN, titre, auteur). */
+export function parseSeriesRequest(body: unknown): SeriesLookupItem[] | null {
+  const value = parseBody(body);
+  if (value.mode !== "series" || !Array.isArray(value.books)) return null;
+  if (!value.books.length || value.books.length > SERIES_BATCH_LIMIT) return null;
+  const items: SeriesLookupItem[] = [];
+  for (const raw of value.books) {
+    const book = parseBody(raw);
+    const isbn = cleanText(book.isbn, 32)?.replace(/[^0-9X]/gi, "") || "";
+    const title = cleanText(book.title, 200);
+    if (!title || !(isbn.length === 10 || isbn.length === 13)) return null;
+    const author = book.author == null ? null : cleanText(book.author, 120);
+    items.push({ isbn, title, author });
+  }
+  return items;
 }
 
 function parseCatalogRequest(body: unknown): CatalogSearchRequest | null {
@@ -137,6 +161,33 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       sendError(response, 503, "AUTH_SERVICE_UNAVAILABLE", "La vérification de session est momentanément indisponible.");
       return;
     }
+  }
+
+  // Séries des livres possédés : réservé aux comptes connectés.
+  if (parseBody(request.body).mode === "series") {
+    if (!userId) {
+      sendError(response, 401, "AUTH_REQUIRED", "Authentification requise.");
+      return;
+    }
+    const items = parseSeriesRequest(request.body);
+    if (!items) {
+      sendError(response, 400, "INVALID_SEARCH", "Les livres à vérifier ne sont pas valides.");
+      return;
+    }
+    const verdict = catalogRateLimiter.check(`user:${userId}`, SIGNED_IN_RULE);
+    if (!verdict.allowed) {
+      response.setHeader("Retry-After", String(verdict.retryAfterSeconds));
+      sendError(response, 429, "RATE_LIMITED", "Beaucoup de recherches en peu de temps. Réessayez dans quelques minutes.");
+      return;
+    }
+    const todo = items.filter((item) => !seriesResultCache.get(item.isbn));
+    const fresh = todo.length ? await lookupSeriesBatch(todo) : [];
+    for (const result of fresh) if (result.checked) seriesResultCache.set(result.isbn, result);
+    const results = items.map(
+      (item) => seriesResultCache.get(item.isbn) ?? fresh.find((result) => result.isbn === item.isbn) ?? { isbn: item.isbn, checked: false },
+    );
+    response.status(200).json({ results });
+    return;
   }
 
   const catalogRequest = parseCatalogRequest(request.body);

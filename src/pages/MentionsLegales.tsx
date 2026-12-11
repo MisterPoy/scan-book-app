@@ -68,8 +68,8 @@ export default function MentionsLegales() {
           application.
         </p>
         <p>
-          Les informations sur les livres peuvent provenir de la Bibliothèque nationale de France, de Google Books et
-          d'Open Library. Elles peuvent contenir des erreurs ou être incomplètes.
+          Les informations sur les livres peuvent provenir de la Bibliothèque nationale de France, de Google Books,
+          d'Open Library et, pour les séries, de Wikidata. Elles peuvent contenir des erreurs ou être incomplètes.
         </p>
         <p>
           Les vignettes signalées « Couverture BnF » proviennent de la Bibliothèque nationale de France ; leur date de

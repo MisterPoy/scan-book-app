@@ -339,20 +339,29 @@ async function addBnfCovers(books: CatalogBook[]): Promise<CatalogBook[]> {
   return results;
 }
 
+/** Notices BnF sans couvertures ; null si le catalogue ne répond pas. */
+export async function fetchBnfRecords(
+  request: CatalogSearchRequest,
+  limit: number,
+): Promise<CatalogBook[] | null> {
+  const url = new URL(BNF_SRU_ENDPOINT);
+  url.searchParams.set("version", "1.2");
+  url.searchParams.set("operation", "searchRetrieve");
+  url.searchParams.set("recordSchema", "unimarcXchange");
+  url.searchParams.set("maximumRecords", String(limit));
+  url.searchParams.set("query", bnfQuery(request));
+  const response = await fetchWithTimeout(url, { headers: { Accept: "text/xml" } });
+  if (!response.ok) return null;
+  return parseUnimarcResponse(await response.text()).slice(0, limit);
+}
+
 export async function searchBnf(
   request: CatalogSearchRequest,
   limit: number,
 ): Promise<ProviderResult> {
   try {
-    const url = new URL(BNF_SRU_ENDPOINT);
-    url.searchParams.set("version", "1.2");
-    url.searchParams.set("operation", "searchRetrieve");
-    url.searchParams.set("recordSchema", "unimarcXchange");
-    url.searchParams.set("maximumRecords", String(limit));
-    url.searchParams.set("query", bnfQuery(request));
-    const response = await fetchWithTimeout(url, { headers: { Accept: "text/xml" } });
-    if (!response.ok) return emptyStatus("BnF", "unavailable");
-    const books = parseUnimarcResponse(await response.text()).slice(0, limit);
+    const books = await fetchBnfRecords(request, limit);
+    if (!books) return emptyStatus("BnF", "unavailable");
     return {
       books: await addBnfCovers(books),
       status: { source: "BnF", status: "ok" },

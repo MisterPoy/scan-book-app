@@ -105,7 +105,8 @@ export default function Confidentialite() {
         <LegalList>
           <li>
             les critères de recherche bibliographique, transmis par Vercel à la BnF, Google Books et Open Library sans votre
-            jeton Firebase ni votre identité. Le chargement d'une couverture depuis le service retenu reste une requête web
+            jeton Firebase ni votre identité. La recherche des séries transmet de la même façon l'ISBN, le titre et
+            l'auteur des livres concernés à la BnF et à Wikidata. Le chargement d'une couverture depuis le service retenu reste une requête web
             directe et lui transmet donc les informations techniques habituelles, notamment l'adresse IP ;
           </li>
           <li>

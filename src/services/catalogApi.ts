@@ -2,6 +2,8 @@ import { auth } from "../firebase";
 import type {
   CatalogSearchRequest,
   CatalogSearchResponse,
+  SeriesLookupItem,
+  SeriesLookupResponse,
 } from "../types/catalog";
 
 interface CatalogApiErrorBody {
@@ -39,6 +41,18 @@ export function catalogErrorMessage(error: unknown): string {
 export async function searchCatalog(
   request: CatalogSearchRequest,
 ): Promise<CatalogSearchResponse> {
+  return postCatalog<CatalogSearchResponse>(request);
+}
+
+/** Livres envoyés par requête de recherche de séries (limite du serveur). */
+export const SERIES_LOOKUP_BATCH = 8;
+
+/** Série et tome de livres possédés, d'après la BnF puis Wikidata (compte connecté). */
+export async function lookupSeries(books: SeriesLookupItem[]): Promise<SeriesLookupResponse> {
+  return postCatalog<SeriesLookupResponse>({ mode: "series", books });
+}
+
+async function postCatalog<T>(request: unknown): Promise<T> {
   // La recherche est ouverte aux visiteurs ; un compte connecté envoie son
   // jeton pour bénéficier d'une limite d'usage plus large.
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -67,5 +81,5 @@ export async function searchCatalog(
     );
   }
 
-  return (await response.json()) as CatalogSearchResponse;
+  return (await response.json()) as T;
 }

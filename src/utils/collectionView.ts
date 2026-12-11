@@ -1,4 +1,5 @@
 import type { ReadingStatus } from "../components/BookMetadata";
+import { isPublisherCollection } from "./publisherCollections";
 import { simplifyStatus } from "./readingStatus";
 
 /** Champs utiles au tri et au bilan, communs à tous les livres de la collection. */
@@ -32,13 +33,33 @@ export function sortableTitle(title: string): string {
   return title.trim().replace(/^(le |la |les |l['’]|un |une |des |the |a |an )/i, "");
 }
 
-const VOLUME_WORD = String.raw`(?:tome|t\.|vol\.?|volume|n°|#)`;
+// Numéro en chiffres ou en chiffres romains (« Tome II »).
+const NUMBER = String.raw`(\d{1,3}|[IVXL]{1,6})`;
+// Après le numéro : rien, ou un sous-titre annoncé par une ponctuation
+// (« Harry Potter, tome 1 : À l'école des sorciers », « 1Q84. Livre 3, [Octobre-décembre] »).
+const AFTER_NUMBER = String.raw`\s*[\])]?(?:\s*[,:.;\-–—]\s*.*)?$`;
 // « True beauty. [Tome 15] », « Dune, tome 2 », « Naruto vol. 3 », « One Piece T.12 ».
 // Un séparateur est exigé avant le mot : « Le Chat. 3 » n'est pas « Le Cha », tome 3.
-const WITH_WORD = new RegExp(String.raw`^(.+?)[\s.,:;\-–—(\[]+${VOLUME_WORD}\s*(\d{1,3})\s*[\])]?\s*$`, "i");
+// Après « tome » ou « vol. », le sous-titre peut suivre sans ponctuation : « Dune - Tome 2 Le Messie de Dune ».
+const WITH_WORD = new RegExp(String.raw`^(.+?)[\s.,:;\-–—(\[]+(?:tome|t\.|vol\.?|volume|n°|#)\s*${NUMBER}(?:\s+\S.*$|${AFTER_NUMBER})`, "i");
+// « Ça (Ça, Tome 2) », « Destination : Vide (Le Programme Conscience, Tome 1) » : la série est entre parenthèses.
+const IN_PARENTHESES = new RegExp(String.raw`^.+?\(\s*([^()]+?)\s*[,;]\s*(?:tome|t\.|vol\.?|volume|n°|#|livre|book)\s*${NUMBER}\s*\)\s*$`, "i");
+// « 1Q84. Livre 3 », « Les Misérables, partie 2 » : mots courants, donc ponctuation obligatoire avant.
+const WITH_PART_WORD = new RegExp(String.raw`^(.+?)\s*[.,:;\-–—(\[]\s*(?:livre|partie|book|part|[ée]pisode)\s+${NUMBER}${AFTER_NUMBER}`, "i");
 // « True Beauty. 16 », « One Piece, 12 », « Berserk : 4 » (séparateur obligatoire :
 // « Fahrenheit 451 » n'est pas un tome 451)
-const WITH_SEPARATOR = /^(.+?)\s*[.,:]\s*(\d{1,3})\s*$/;
+// « Back to Paese. 2, Un nouvel hiver » : sous-titre après une virgule ou deux-points.
+const WITH_SEPARATOR = /^(.+?)\s*[.,:]\s*(\d{1,3})(?:\s*[,:]\s+\S.*)?\s*$/;
+// « Le Soldat Chamane - 6 - Le Renégat », « Le Trône de fer, L’Intégrale - 4 » : tirets espacés.
+const WITH_DASH = /^(.+?)\s+[-–—]\s+(\d{1,3})(?:\s+[-–—:]\s+.+)?$/;
+
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
+
+function parseVolumeNumber(text: string): number {
+  if (/^\d+$/.test(text)) return Number(text);
+  const letters = text.toUpperCase().split("").map((letter) => ROMAN[letter] ?? 0);
+  return letters.reduce((total, value, index) => total + (value < (letters[index + 1] ?? 0) ? -value : value), 0);
+}
 
 /**
  * Série et tome lus dans le titre quand la fiche n'en donne pas :
@@ -47,12 +68,44 @@ const WITH_SEPARATOR = /^(.+?)\s*[.,:]\s*(\d{1,3})\s*$/;
 export function seriesFromTitle(title: string | undefined): { series: string; volume: string } | null {
   const text = title?.trim();
   if (!text) return null;
-  const match = text.match(WITH_WORD) ?? text.match(WITH_SEPARATOR);
+  const match =
+    text.match(IN_PARENTHESES) ??
+    text.match(WITH_WORD) ??
+    text.match(WITH_PART_WORD) ??
+    text.match(WITH_SEPARATOR) ??
+    text.match(WITH_DASH);
   if (!match) return null;
-  const series = match[1].replace(/[\s.,:;\-–—([]+$/, "").trim();
-  const volume = String(Number(match[2]));
-  if (series.length < 2 || Number(volume) < 1) return null;
-  return { series, volume };
+  const series = cleanSeriesName(match[1]);
+  const volume = parseVolumeNumber(match[2]);
+  if (series.length < 2 || !(volume >= 1)) return null;
+  return { series, volume: String(volume) };
+}
+
+/** « Hypérion. » ou « [Dune] » des notices de catalogue → « Hypérion », « Dune ». */
+export function cleanSeriesName(name: string): string {
+  return name
+    .replace(/^[\s[(]+/, "")
+    .replace(/[\s.,:;/\-–—([\])]+$/, "")
+    .trim();
+}
+
+// Mots qui ne distinguent pas une série d'une autre : « Le cycle de Fondation »,
+// « Dune chronicles » et « The Expanse » se rangent à Fondation, Dune et Expanse.
+const GENERIC_SERIES_WORDS = new Set([
+  "le", "la", "les", "l", "un", "une", "the", "a", "an", "de", "du", "des", "d", "of",
+  "cycle", "saga", "serie", "series", "trilogie", "trilogy", "tetralogie", "chronique",
+  "chroniques", "chronicles", "integrale",
+]);
+
+function significantWords(text: string): string[] {
+  const words = normalize(text).replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  const kept = words.filter((word) => !GENERIC_SERIES_WORDS.has(word));
+  return kept.length ? kept : words;
+}
+
+/** Clé de comparaison d'une série : sans accents, casse, articles ni « cycle », « saga »… */
+export function seriesKey(name: string): string {
+  return significantWords(name).join(" ");
 }
 
 /** Série et tome d'un livre : ceux de la fiche, sinon ceux lus dans le titre. */
@@ -61,7 +114,9 @@ export function seriesInfo(book: Pick<ShelfBook, "title" | "series" | "volume">)
   volume?: string;
   fromTitle: boolean;
 } {
-  if (book.series) return { series: book.series, volume: book.volume, fromTitle: false };
+  // Une collection d'éditeur enregistrée comme série par une ancienne notice est ignorée.
+  const stored = book.series && !isPublisherCollection(book.series) ? cleanSeriesName(book.series) : "";
+  if (stored) return { series: stored, volume: book.volume, fromTitle: false };
   const guess = seriesFromTitle(book.title);
   return guess ? { ...guess, volume: book.volume ?? guess.volume, fromTitle: true } : { volume: book.volume, fromTitle: false };
 }
@@ -87,14 +142,18 @@ export function sortBooks<T extends ShelfBook>(books: T[], sort: CollectionSort)
       return copy.sort(byTitle);
     case "author":
       return copy.sort((a, b) => collator.compare(lastName(a.authors), lastName(b.authors)) || byTitle(a, b));
-    case "series":
+    case "series": {
+      // Nom de série commun à toutes les éditions d'une même série (voir groupSeries).
+      const groupName = new Map<T, string>();
+      for (const group of groupSeries(copy)) for (const book of group.books) groupName.set(book, group.series);
       return copy.sort((a, b) => {
         const infoA = seriesInfo(a);
         const infoB = seriesInfo(b);
-        const seriesA = infoA.series ?? sortableTitle(a.title);
-        const seriesB = infoB.series ?? sortableTitle(b.title);
+        const seriesA = groupName.get(a) ?? infoA.series ?? sortableTitle(a.title);
+        const seriesB = groupName.get(b) ?? infoB.series ?? sortableTitle(b.title);
         return collator.compare(seriesA, seriesB) || volumeNumber(infoA.volume) - volumeNumber(infoB.volume) || byTitle(a, b);
       });
+    }
     case "year":
       return copy.sort((a, b) => (b.publishedDate ?? "").localeCompare(a.publishedDate ?? "") || byTitle(a, b));
     case "recent":
@@ -133,8 +192,15 @@ export function readingStats(books: ShelfBook[], year = new Date().getFullYear()
 export function matchesCollectionQuery(book: ShelfBook, query: string): boolean {
   const needle = normalize(query);
   if (!needle) return true;
-  const haystack = normalize([book.title, ...(book.authors ?? []), book.isbn, book.series ?? ""].join(" "));
-  return needle.split(/\s+/).every((word) => haystack.includes(word));
+  const series = seriesInfo(book).series ?? "";
+  const haystack = normalize([book.title, ...(book.authors ?? []), book.isbn, book.series ?? "", series].join(" "));
+  // « Le cycle d'Hypérion » trouve aussi les tomes rangés sous « Hypérion » :
+  // les mots génériques (articles, « cycle »…) ne sont pas exigés.
+  const words = needle.split(/\s+/);
+  const significant = words.filter((word) => !GENERIC_SERIES_WORDS.has(word.replace(/[^a-z0-9]+/g, "")));
+  return (significant.length ? significant : words).every((word) =>
+    haystack.includes(word) || haystack.includes(word.replace(/^[a-z]['’]/, "")),
+  );
 }
 
 function normalize(text: string): string {
@@ -155,34 +221,106 @@ export interface SeriesGroup<T extends ShelfBook> {
  * repère les trous : avec les tomes 1, 2, 4 et 6, il manque 3 et 5.
  */
 export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
-  type Draft = { series: string; books: T[]; fromCatalog: boolean; volumeOf: Map<T, string | undefined> };
-  const groups = new Map<string, Draft>();
+  type Draft = {
+    words: string[];
+    books: T[];
+    fromCatalog: boolean;
+    volumeOf: Map<T, string | undefined>;
+    /** Noms rencontrés, avec le nombre de livres et leur origine. */
+    names: Map<string, { count: number; fromCatalog: boolean }>;
+    authors: Set<string>;
+  };
+  const byKey = new Map<string, Draft>();
   for (const book of books) {
     const info = seriesInfo(book);
     if (!info.series) continue;
-    const key = normalize(info.series).replace(/\s+/g, " ");
-    const group: Draft = groups.get(key) ?? { series: info.series, books: [], fromCatalog: false, volumeOf: new Map() };
+    const words = significantWords(info.series);
+    const key = words.join(" ");
+    const group: Draft = byKey.get(key) ?? {
+      words,
+      books: [],
+      fromCatalog: false,
+      volumeOf: new Map(),
+      names: new Map(),
+      authors: new Set(),
+    };
     group.books.push(book);
     group.volumeOf.set(book, info.volume);
-    // Le nom donné par le catalogue l'emporte sur celui lu dans un titre.
-    if (!info.fromTitle && !group.fromCatalog) {
-      group.series = info.series;
-      group.fromCatalog = true;
-    }
-    groups.set(key, group);
+    if (!info.fromTitle) group.fromCatalog = true;
+    const name = group.names.get(info.series) ?? { count: 0, fromCatalog: false };
+    group.names.set(info.series, { count: name.count + 1, fromCatalog: name.fromCatalog || !info.fromTitle });
+    for (const author of book.authors ?? []) for (const word of significantWords(author)) if (word.length >= 3) group.authors.add(word);
+    byKey.set(key, group);
   }
-  return [...groups.values()]
+
+  // Une même série nommée différemment selon les éditions (« Hypérion » et
+  // « Les Cantos d'Hypérion ») : la plus courte absorbe l'autre si elle y est
+  // contenue mot pour mot et que les deux partagent un auteur.
+  const drafts = [...byKey.values()].sort((a, b) => a.words.length - b.words.length);
+  const merged: Draft[] = [];
+  for (const draft of drafts) {
+    const host = merged.find(
+      (candidate) =>
+        candidate.words.length < draft.words.length &&
+        candidate.words.join("").length >= 4 &&
+        containsWords(draft.words, candidate.words) &&
+        [...candidate.authors].some((author) => draft.authors.has(author)),
+    );
+    if (!host) {
+      merged.push(draft);
+      continue;
+    }
+    host.books.push(...draft.books);
+    draft.volumeOf.forEach((volume, book) => host.volumeOf.set(book, volume));
+    draft.names.forEach((value, name) => {
+      const current = host.names.get(name) ?? { count: 0, fromCatalog: false };
+      host.names.set(name, { count: current.count + value.count, fromCatalog: current.fromCatalog || value.fromCatalog });
+    });
+    draft.authors.forEach((author) => host.authors.add(author));
+    host.fromCatalog = host.fromCatalog || draft.fromCatalog;
+  }
+
+  return merged
     // Une série lue seulement dans les titres doit compter au moins deux livres.
     .filter((group) => group.fromCatalog || group.books.length >= 2)
-    .map(({ series, books: groupBooks, volumeOf }): SeriesGroup<T> => {
-      const group = { series, books: groupBooks };
+    .map(({ names, books: groupBooks, volumeOf }): SeriesGroup<T> => {
+      const group = { series: displayName(names), books: groupBooks };
       const volumes = [...new Set(group.books.map((book) => Number(volumeOf.get(book)?.match(/\d+/)?.[0])).filter((n) => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
       const highest = volumes[volumes.length - 1] ?? 0;
       const owned = new Set(volumes);
       const missing: number[] = [];
       // Au-delà de 300 tomes on ne liste plus les trous (série atypique ou numéro mal lu).
       if (highest <= 300) for (let number = 1; number < highest; number += 1) if (!owned.has(number)) missing.push(number);
-      return { ...group, books: sortBooks(group.books, "series"), volumes, missing };
+      // Ordre des tomes, quel que soit le nom de série porté par chaque édition.
+      const ordered = [...group.books].sort(
+        (a, b) =>
+          volumeNumber(volumeOf.get(a)) - volumeNumber(volumeOf.get(b)) ||
+          collator.compare(sortableTitle(a.title), sortableTitle(b.title)),
+      );
+      return { ...group, books: ordered, volumes, missing };
     })
     .sort((a, b) => b.books.length - a.books.length || collator.compare(a.series, b.series));
+}
+
+/** Vrai si `inner` apparaît d'un seul tenant dans `outer` (mots entiers). */
+function containsWords(outer: string[], inner: string[]): boolean {
+  for (let start = 0; start + inner.length <= outer.length; start += 1) {
+    if (inner.every((word, index) => outer[start + index] === word)) return true;
+  }
+  return false;
+}
+
+/**
+ * Nom affiché d'une série : celui du catalogue plutôt que celui d'un titre, le
+ * plus court en mots utiles (« Hypérion » plutôt que « Les Cantos d'Hypérion »,
+ * pour que la recherche retrouve tous les tomes), puis le plus fréquent.
+ */
+function displayName(names: Map<string, { count: number; fromCatalog: boolean }>): string {
+  return [...names.entries()]
+    .sort(([nameA, a], [nameB, b]) =>
+      Number(b.fromCatalog) - Number(a.fromCatalog) ||
+      significantWords(nameA).length - significantWords(nameB).length ||
+      b.count - a.count ||
+      nameA.length - nameB.length,
+    )[0][0];
 }

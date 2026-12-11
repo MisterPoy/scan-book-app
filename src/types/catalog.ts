@@ -45,3 +45,25 @@ export type CatalogSearchRequest =
       publisher?: string | null;
       limit?: number;
     };
+
+/** Livre dont on cherche la série (bouton « Chercher les séries » de la collection). */
+export interface SeriesLookupItem {
+  isbn: string;
+  title: string;
+  author?: string | null;
+}
+
+export type SeriesSource = "BnF" | "Wikidata";
+
+export interface SeriesLookupResult {
+  isbn: string;
+  series?: string;
+  volume?: string;
+  source?: SeriesSource;
+  /** Faux si les sources n'ont pas répondu : le livre sera revérifié plus tard. */
+  checked: boolean;
+}
+
+export interface SeriesLookupResponse {
+  results: SeriesLookupResult[];
+}

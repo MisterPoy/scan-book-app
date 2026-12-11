@@ -1,4 +1,5 @@
 import type { CatalogBook } from "../types/catalog.js";
+import { isPublisherCollection } from "../utils/publisherCollections.js";
 
 /**
  * Lecture des notices BnF au format UNIMARC (SRU, `recordSchema=unimarcXchange`).
@@ -163,7 +164,11 @@ function extractSeries(fields: UnimarcField[]): {
   if (!series) {
     // Sans lien 461, la mention de série 225 qui porte un numéro fait office de série.
     const numbered = seriesStatements.find(
-      (field) => firstSubfield(field, "v") && !sameText(firstSubfield(field, "a"), collection),
+      (field) =>
+        firstSubfield(field, "v") &&
+        !sameText(firstSubfield(field, "a"), collection) &&
+        // « Folio junior ; 899 » est un numéro dans la collection, pas un tome.
+        !isPublisherCollection(firstSubfield(field, "a")),
     );
     series = firstSubfield(numbered, "a");
     volume = cleanVolume(firstSubfield(numbered, "v"));

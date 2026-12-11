@@ -93,4 +93,58 @@ describe("séries et tomes manquants", () => {
     expect(groups[0]).toMatchObject({ volumes: [13, 15, 16], missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14] });
     expect(groups[0].books.map((book) => book.isbn)).toEqual(["13", "15", "16"]);
   });
+
+  it("lit « Livre 3 », les chiffres romains et un sous-titre après le tome", async () => {
+    const { seriesFromTitle } = await import("./collectionView");
+    expect(seriesFromTitle("1Q84. Livre 3, [Octobre-décembre]")).toEqual({ series: "1Q84", volume: "3" });
+    expect(seriesFromTitle("Harry Potter, tome 1 : À l'école des sorciers")).toEqual({ series: "Harry Potter", volume: "1" });
+    expect(seriesFromTitle("Les Misérables, tome IV")).toEqual({ series: "Les Misérables", volume: "4" });
+    expect(seriesFromTitle("Le Livre de la jungle")).toBeNull();
+    // Formes relevées dans une vraie collection (décembre 2026).
+    expect(seriesFromTitle("Dune - Tome 2 Le Messie de Dune")).toEqual({ series: "Dune", volume: "2" });
+    expect(seriesFromTitle("Les Cantos d'Hypérion - Tome 2 La Chute d'Hypérion - Édition collector")).toEqual({
+      series: "Les Cantos d'Hypérion",
+      volume: "2",
+    });
+    expect(seriesFromTitle("Ça (Ça, Tome 2)")).toEqual({ series: "Ça", volume: "2" });
+    expect(seriesFromTitle("Destination : Vide (Le Programme Conscience, Tome 1)")).toEqual({
+      series: "Le Programme Conscience",
+      volume: "1",
+    });
+    expect(seriesFromTitle("Archives du Monde des Sorciers (Volume 1)")).toEqual({ series: "Archives du Monde des Sorciers", volume: "1" });
+    expect(seriesFromTitle("Avant Dune : tome 01 - La maison des Atreides")).toEqual({ series: "Avant Dune", volume: "1" });
+    expect(seriesFromTitle("Le Soldat Chamane - 6 - Le Renegat")).toEqual({ series: "Le Soldat Chamane", volume: "6" });
+    expect(seriesFromTitle("Le Livre Malazéen des Glorieux Défunts, Tome 1 : Les jardins de la lune")).toEqual({
+      series: "Le Livre Malazéen des Glorieux Défunts",
+      volume: "1",
+    });
+    expect(seriesFromTitle("Back to Paese. 2, Un nouvel hiver")).toEqual({ series: "Back to Paese", volume: "2" });
+    expect(seriesFromTitle("Le vol du bourdon")).toBeNull();
+    expect(seriesFromTitle("Blade Runner - 2049")).toBeNull();
+    expect(seriesFromTitle("Mon livre 2 fois lu")).toBeNull();
+  });
+
+  it("réunit les noms d'une même série donnés par des catalogues différents", async () => {
+    const { groupSeries, matchesCollectionQuery } = await import("./collectionView");
+    const simmons = ["Dan Simmons"];
+    const herbert = ["Frank Herbert"];
+    const shelf = [
+      { isbn: "h1", title: "Hypérion", series: "Hypérion.", volume: "[1]", authors: simmons },
+      { isbn: "h2", title: "La chute d'Hypérion", series: "Le cycle d'Hypérion", volume: "2", authors: simmons },
+      { isbn: "h4", title: "Les feux de l'Éden", series: "Les Cantos d'Hypérion", volume: "4", authors: simmons },
+      { isbn: "d1", title: "Dune", series: "Dune chronicles", volume: "1", authors: herbert },
+      { isbn: "d3", title: "Les enfants de Dune", series: "Dune", volume: "3", authors: herbert },
+      // Mots contenus mais autre auteur : pas fusionnée avec Dune.
+      { isbn: "x", title: "Dune, la BD", series: "Dune la BD", volume: "1", authors: ["Autre Auteur"] },
+    ];
+    const groups = groupSeries(shelf);
+    const hyperion = groups.find((group) => group.series === "Hypérion");
+    expect(hyperion).toMatchObject({ volumes: [1, 2, 4], missing: [3] });
+    expect(hyperion?.books.map((book) => book.isbn)).toEqual(["h1", "h2", "h4"]);
+    const dune = groups.find((group) => group.books.some((book) => book.isbn === "d1"));
+    expect(dune).toMatchObject({ series: "Dune", missing: [2] });
+    // Ouvrir la série retrouve toutes ses éditions, quel que soit leur nom.
+    expect(shelf.filter((book) => matchesCollectionQuery(book, "Hypérion")).map((book) => book.isbn)).toEqual(["h1", "h2", "h4"]);
+    expect(matchesCollectionQuery(shelf[0], "Le cycle d'Hypérion")).toBe(true);
+  });
 });
