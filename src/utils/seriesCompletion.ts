@@ -1,5 +1,5 @@
-import type { SeriesLookupResult } from "../types/catalog";
-import { cleanSeriesName, seriesInfo, type ShelfBook } from "./collectionView";
+import type { SeriesLookupResult, SeriesTotalResult } from "../types/catalog";
+import { cleanSeriesName, groupSeries, seriesInfo, type ShelfBook } from "./collectionView";
 import { isPublisherCollection } from "./publisherCollections";
 
 /** Livre de la collection avec la trace de la dernière recherche de série. */
@@ -8,6 +8,8 @@ export interface SeriesCheckedBook extends ShelfBook {
   seriesSource?: string;
   /** Date de la dernière recherche de série : le livre n'est pas revérifié ensuite. */
   seriesCheckedAt?: string;
+  /** Date de la recherche du nombre total de tomes de sa série. */
+  seriesTotalCheckedAt?: string;
 }
 
 function hasUsableIsbn(isbn: string): boolean {
@@ -51,4 +53,39 @@ export function seriesPatch(
     if (result.source && !patch.seriesSource) patch.seriesSource = result.source;
   }
   return patch;
+}
+
+/** Série dont le nombre total de tomes n'a pas encore été cherché. */
+export interface SeriesNeedingTotal<T> {
+  series: string;
+  author: string | null;
+  books: T[];
+}
+
+/**
+ * Séries de la collection dont aucun livre ne porte encore la vérification du
+ * nombre total de tomes. Un livre ajouté plus tard à une série déjà vérifiée
+ * ne relance pas la recherche : le total des autres tomes vaut pour lui.
+ */
+export function seriesNeedingTotal<T extends SeriesCheckedBook>(books: T[]): SeriesNeedingTotal<T>[] {
+  return groupSeries(books)
+    .filter((group) => !group.books.some((book) => book.seriesTotalCheckedAt))
+    .map((group) => {
+      const counts = new Map<string, number>();
+      for (const book of group.books) {
+        const author = book.authors?.[0]?.trim();
+        if (author) counts.set(author, (counts.get(author) ?? 0) + 1);
+      }
+      const author = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      return { series: group.series, author, books: group.books };
+    });
+}
+
+/** Champs à enregistrer sur chaque livre de la série après la recherche du total. */
+export function totalPatch(
+  result: SeriesTotalResult,
+  now = new Date().toISOString(),
+): Partial<SeriesCheckedBook> | null {
+  if (!result.checked) return null;
+  return result.total ? { seriesTotal: result.total, seriesTotalCheckedAt: now } : { seriesTotalCheckedAt: now };
 }

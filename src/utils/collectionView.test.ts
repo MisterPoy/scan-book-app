@@ -153,5 +153,13 @@ describe("séries et tomes manquants", () => {
       { isbn: "c2", title: "Ça (Ça, Tome 2)", authors: stephenKing },
     ]);
     expect(ca[0]).toMatchObject({ series: "Ça", volumes: [1, 2] });
+    // Même nom de famille, autre auteur : « Avant Dune » reste à part.
+    const dunes = groupSeries([
+      { isbn: "d1", title: "Dune", series: "Dune", volume: "1", authors: ["Frank Herbert"] },
+      { isbn: "d2", title: "Dune - Tome 2 Le Messie de Dune", authors: ["Frank Herbert"] },
+      { isbn: "a1", title: "Avant Dune : tome 01 - La maison des Atreides", authors: ["Brian Herbert", "Kevin J. Anderson"] },
+      { isbn: "a2", title: "Avant Dune : tome 02 - La maison Harkonnen", authors: ["Brian Herbert", "Kevin J. Anderson"] },
+    ]);
+    expect(dunes.map((group) => [group.series, group.books.length])).toEqual([["Avant Dune", 2], ["Dune", 2]]);
   });
 });

@@ -6,7 +6,7 @@ import { Illustration, SceneEmptyCollection, SceneNoSeries } from "../../illustr
 import type { ReadingStatus } from "../../components/BookMetadata";
 import Button from "../../components/ui/Button";
 import { EmptyState, Kicker, SeriesLabel, StatusTag } from "../../components/ui/Display";
-import { CheckIcon, ChevronRightIcon, CloseIcon, DownloadIcon, LibraryIcon, ScanIcon, SearchIcon } from "../../components/ui/icons";
+import { BackIcon, CheckIcon, ChevronRightIcon, CloseIcon, DownloadIcon, LibraryIcon, ScanIcon, SearchIcon } from "../../components/ui/icons";
 import { filterBooks } from "../../hooks/useBookFilters";
 import { activeFilterCount, EMPTY_FILTERS, type FilterState } from "../../types/filters";
 import type { UserLibrary } from "../../types/library";
@@ -16,8 +16,10 @@ import {
   matchesCollectionQuery,
   readingStats,
   SORT_LABELS,
+  seriesKey,
   sortBooks,
   type CollectionSort,
+  type SeriesGroup,
 } from "../../utils/collectionView";
 import { simplifyStatus } from "../../utils/readingStatus";
 import FiltersSheet from "./FiltersSheet";
@@ -63,13 +65,34 @@ interface CollectionPageProps {
   onCompleteSeries?: () => void;
 }
 
+type SeriesCheckProgress = {
+  /** Vérifications prévues : livres sans série, puis séries sans nombre de tomes. */
+  total: number;
+  done: number;
+  /** Livres rattachés à une série ou dont le tome a été trouvé. */
+  found: number;
+  /** Séries dont le nombre total de tomes a été trouvé. */
+  totals: number;
+};
+
 export type SeriesCheckState =
   | { status: "idle" }
-  | { status: "running" | "done"; total: number; done: number; found: number }
-  | { status: "error"; total: number; done: number; found: number; message: string };
+  | ({ status: "running" | "done" } & SeriesCheckProgress)
+  | ({ status: "error"; message: string } & SeriesCheckProgress);
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? "s" : ""}`;
+}
+
+function checkSummary({ total, found, totals }: SeriesCheckProgress): string {
+  if (total === 0) return "Tout est déjà vérifié.";
+  const parts = [
+    found ? `${plural(found, "livre")} rattaché${found > 1 ? "s" : ""} à sa série` : "",
+    totals ? `nombre de tomes connu pour ${plural(totals, "série")}` : "",
+  ].filter(Boolean);
+  return parts.length
+    ? `Terminé : ${parts.join(", ")}. Le reste se corrige à la main depuis la fiche d'un livre (Modifier).`
+    : "Terminé : rien de nouveau dans les catalogues. Le reste se corrige à la main depuis la fiche d'un livre (Modifier).";
 }
 
 /** Bandeau discret en tête des séries : lancer la recherche, suivre, voir le résultat. */
@@ -88,15 +111,14 @@ function SeriesCheckPanel({
     <div className="mb-3 rounded-[10px] border border-rule px-3.5 py-3" aria-live="polite">
       {state.status === "idle" && (
         <p className="font-ui text-[13.5px] text-ink-2">
-          {plural(toCheck, "livre")} sans série ou sans tome connu. Kodeks peut chercher leur série dans les catalogues
-          (BnF, Wikidata) et compléter les fiches, sans toucher à ce que vous avez déjà indiqué.
+          Kodeks peut compléter vos séries : rattacher les livres qui n'en ont pas et trouver le nombre de tomes de
+          chaque série (BnF, Wikidata), sans toucher à ce que vous avez déjà indiqué.
         </p>
       )}
       {state.status === "running" && (
         <>
           <p className="font-ui text-[13.5px] text-ink-2">
-            Recherche des séries… {state.done} / {state.total} livres vérifiés
-            {state.found ? `, ${state.found} complété${state.found > 1 ? "s" : ""}` : ""}.
+            Recherche des séries… {state.done} / {state.total}
           </p>
           <div
             className="mt-2 h-1.5 overflow-hidden rounded-full bg-select"
@@ -113,17 +135,7 @@ function SeriesCheckPanel({
           </div>
         </>
       )}
-      {state.status === "done" && (
-        <p className="font-ui text-[13.5px] text-ink-2">
-          {state.total === 0
-            ? "Tous vos livres ont déjà été vérifiés."
-            : `${plural(state.total, "livre")} vérifié${state.total > 1 ? "s" : ""} : ${
-                state.found
-                  ? `${state.found} rattaché${state.found > 1 ? "s" : ""} à une série ou complété${state.found > 1 ? "s" : ""}`
-                  : "aucune série trouvée"
-              }. Les autres se corrigent à la main depuis leur fiche (Modifier).`}
-        </p>
-      )}
+      {state.status === "done" && <p className="font-ui text-[13.5px] text-ink-2">{checkSummary(state)}</p>}
       {state.status === "error" && <p className="font-ui text-[13.5px] text-accent-ink">{state.message}</p>}
       {canStart && (
         <Button variant="secondary" size="sm" className="mt-2.5" onClick={onStart}>
@@ -134,6 +146,100 @@ function SeriesCheckPanel({
   );
 }
 
+/** Livre possédé ou case d'un tome manquant, dans la grille d'une série ouverte. */
+type ShelfEntry = { kind: "book"; book: OwnedBookData } | { kind: "missing"; volume: number };
+
+/** En-tête d'une série ouverte : retour aux séries, nom, tomes possédés et manquants. */
+function OpenedSeriesHeader({ group, onBack }: { group: SeriesGroup<OwnedBookData>; onBack: () => void }) {
+  const owned = group.volumes.length;
+  const summary = [
+    owned ? `${plural(owned, "tome")}${group.total ? ` sur ${group.total}` : ""}` : plural(group.books.length, "livre"),
+    group.missing.length
+      ? `manque${group.missing.length > 1 ? "nt" : ""} ${compactVolumes(group.missing)}`
+      : group.total
+        ? "série complète"
+        : "",
+  ].filter(Boolean);
+  return (
+    <div className="mt-4">
+      <button
+        type="button"
+        onClick={onBack}
+        className="k-ui -ml-1.5 inline-flex min-h-10 items-center gap-1 rounded-[8px] px-1.5 font-ui text-[13.5px] font-semibold text-ink-2 transition-colors hover:bg-select hover:text-ink focus-visible:outline-2 focus-visible:outline-ink active:bg-select"
+      >
+        <BackIcon size={18} />
+        Séries
+      </button>
+      <h2 className="mt-1 font-display text-[24px] leading-tight text-ink">{group.series}</h2>
+      <p className="mt-0.5 font-ui text-[13px] text-ink-2">{summary.join(" · ")}</p>
+      {!group.total && (
+        <p className="mt-0.5 font-ui text-[12px] text-ink-3">
+          Nombre total de tomes inconnu : seuls les manques avant votre dernier tome sont indiqués.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Case d'un tome manquant dans la grille : même format qu'une couverture, en pointillés. */
+function MissingVolumeCard({ volume, onSearch }: { volume: number; onSearch: (volume: number) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSearch(volume)}
+        aria-label={`Tome ${volume} manquant : le chercher dans les catalogues`}
+        className="k-ui group grid w-full gap-1.5 rounded-[6px] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      >
+        <span className="grid aspect-[2/3] w-full place-content-center justify-items-center gap-1.5 rounded-[2px_5px_5px_2px] border-[1.5px] border-dashed border-ink-3 text-ink-3 transition-colors duration-200 group-hover:border-ink group-hover:bg-select group-hover:text-ink group-active:bg-select">
+          <span className="font-display text-[26px] leading-none">T.{volume}</span>
+          <span className="font-ui text-[10.5px] font-semibold uppercase tracking-[0.1em]">Manquant</span>
+        </span>
+        <span className="font-ui text-[12.5px] font-semibold leading-tight text-ink-2">Tome {volume}</span>
+        <span className="-mt-1 inline-flex items-center gap-1 font-ui text-[11.5px] font-semibold text-accent-ink">
+          <SearchIcon size={12} />
+          Chercher
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Ligne d'un tome manquant en vue Liste. */
+function MissingVolumeRow({
+  volume,
+  series,
+  onSearch,
+}: {
+  volume: number;
+  series: string;
+  onSearch: (volume: number) => void;
+}) {
+  return (
+    <li className="border-b border-rule">
+      <button
+        type="button"
+        onClick={() => onSearch(volume)}
+        aria-label={`Tome ${volume} manquant : le chercher dans les catalogues`}
+        className="k-ui grid w-full grid-cols-[48px_1fr_auto] items-center gap-3 px-1 py-2.5 text-left transition-colors hover:bg-select focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink active:bg-select"
+      >
+        <span className="grid aspect-[2/3] w-12 place-content-center rounded-[2px_4px_4px_2px] border-[1.5px] border-dashed border-ink-3 font-display text-[15px] text-ink-3">
+          T.{volume}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate font-display text-[16px] italic leading-tight text-ink-3">
+            Tome {volume} — manquant
+          </span>
+          <span className="block truncate font-ui text-[12.5px] text-ink-3">{series}</span>
+        </span>
+        <span className="inline-flex items-center gap-1 font-ui text-[13px] font-semibold text-accent-ink">
+          <SearchIcon size={14} />
+          Chercher
+        </span>
+      </button>
+    </li>
+  );
+}
 
 const STATUS_CHIPS: Array<{ value: string | null; label: string }> = [
   { value: null, label: "Tous" },
@@ -244,6 +350,7 @@ function SeriesView({
                 <span className="mt-0.5 block font-ui text-[13px] text-ink-2">
                   {group.books.length} tome{group.books.length > 1 ? "s" : ""}
                   {group.volumes.length ? ` · ${compactVolumes(group.volumes)}` : ""}
+                  {group.total ? ` sur ${group.total}` : ""}
                 </span>
                 {group.missing.length > 0 && (
                   <span className="mt-1 block font-text text-[14px] italic text-accent-ink">
@@ -342,6 +449,45 @@ export default function CollectionPage(props: CollectionPageProps) {
   }, [inLibrary]);
   const activeLibrary = libraries.find((library) => library.id === libraryView);
   const extraFilters = activeFilterCount({ ...filters, readingStatus: [] });
+  // Série ouverte : la recherche porte sur le nom d'une série, triée par tome
+  // (bouton d'une série dans la vue Séries, ou « Voir la série » d'une fiche).
+  const openedSeries = useMemo<SeriesGroup<OwnedBookData> | null>(() => {
+    if (sort !== "series" || view === "series" || !query.trim()) return null;
+    const wanted = seriesKey(query);
+    return groupSeries(shown).find((group) => seriesKey(group.series) === wanted) ?? null;
+  }, [shown, query, sort, view]);
+  // Les tomes manquants prennent leur place entre les tomes possédés, et ceux
+  // d'après le dernier possédé suivent celui-ci (pas en mode sélection).
+  const entries = useMemo<ShelfEntry[]>(() => {
+    const list = openedSeries ? shown : shown.slice(0, visible);
+    const out: ShelfEntry[] = list.map((book) => ({ kind: "book", book }));
+    if (!openedSeries || selectionMode || !openedSeries.missing.length) return out;
+    const inSeries = new Set(openedSeries.books);
+    const pending = [...openedSeries.missing];
+    const result: ShelfEntry[] = [];
+    let lastSeriesIndex = -1;
+    for (const entry of out) {
+      if (entry.kind === "book" && inSeries.has(entry.book)) {
+        const volume = Number(seriesInfo(entry.book).volume?.match(/\d+/)?.[0]);
+        while (Number.isFinite(volume) && pending.length && pending[0] < volume) {
+          result.push({ kind: "missing", volume: pending.shift() as number });
+        }
+        result.push(entry);
+        lastSeriesIndex = result.length - 1;
+      } else {
+        result.push(entry);
+      }
+    }
+    result.splice(lastSeriesIndex + 1, 0, ...pending.map((volume): ShelfEntry => ({ kind: "missing", volume })));
+    return result;
+  }, [shown, visible, openedSeries, selectionMode]);
+  const closeSeries = () => {
+    props.onQueryChange("");
+    setPrefs((prefs) => ({ ...prefs, view: "series" }));
+  };
+  const searchMissing = (volume: number) => {
+    if (openedSeries) props.onSearchCatalog(`${openedSeries.series} ${volume}`);
+  };
   const quickStatus = filters.readingStatus.length === 1 ? filters.readingStatus[0] : filters.readingStatus.length ? "plusieurs" : null;
 
   const toggleSelected = (isbn: string) =>
@@ -562,6 +708,8 @@ export default function CollectionPage(props: CollectionPageProps) {
         </div>
       </div>
 
+      {openedSeries && <OpenedSeriesHeader group={openedSeries} onBack={closeSeries} />}
+
       {view === "series" && shown.length > 0 ? (
         <SeriesView
           books={shown}
@@ -601,7 +749,20 @@ export default function CollectionPage(props: CollectionPageProps) {
               : "mt-1"
           }
         >
-          {shown.slice(0, visible).map((book) => {
+          {entries.map((entry) => {
+            if (entry.kind === "missing") {
+              return view === "grid" ? (
+                <MissingVolumeCard key={`manquant-${entry.volume}`} volume={entry.volume} onSearch={searchMissing} />
+              ) : (
+                <MissingVolumeRow
+                  key={`manquant-${entry.volume}`}
+                  volume={entry.volume}
+                  series={openedSeries?.series ?? ""}
+                  onSearch={searchMissing}
+                />
+              );
+            }
+            const { book } = entry;
             const isSelected = selectionMode && selected.includes(book.isbn);
             const commonProps = {
               onClick: () => activate(book),
@@ -703,7 +864,7 @@ export default function CollectionPage(props: CollectionPageProps) {
         </ul>
       )}
 
-      {visible < shown.length && (
+      {!openedSeries && visible < shown.length && (
         <div className="mt-6 grid justify-items-center gap-2">
           <Button variant="secondary" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
             Voir {Math.min(PAGE_SIZE, shown.length - visible)} livres de plus

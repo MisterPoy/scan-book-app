@@ -45,3 +45,44 @@ describe("complément des séries", () => {
     expect(seriesPatch({ isbn: "4", title: "Cujo" }, { isbn: "4", checked: false }, NOW)).toBeNull();
   });
 });
+
+describe("nombre total de tomes", () => {
+  it("cherche le total des séries jamais vérifiées, avec l'auteur le plus fréquent", async () => {
+    const { seriesNeedingTotal } = await import("./seriesCompletion");
+    const akutami = ["Gege Akutami"];
+    const books = [
+      { isbn: "1", title: "Jujutsu Kaisen. 1", authors: akutami },
+      { isbn: "2", title: "Jujutsu Kaisen. 2", authors: akutami },
+      { isbn: "3", title: "Frieren. 1", authors: ["Kanehito Yamada"], seriesTotalCheckedAt: NOW },
+      { isbn: "4", title: "Frieren. 2", authors: ["Kanehito Yamada"] },
+    ];
+    expect(seriesNeedingTotal(books)).toEqual([
+      expect.objectContaining({ series: "Jujutsu Kaisen", author: "Gege Akutami" }),
+    ]);
+  });
+
+  it("étend les tomes manquants jusqu'au dernier tome connu", async () => {
+    const { groupSeries } = await import("./collectionView");
+    const [group] = groupSeries([
+      { isbn: "1", title: "Fionavar", series: "La tapisserie de Fionavar", volume: "2", seriesTotal: 3 },
+      { isbn: "2", title: "Fionavar", series: "La tapisserie de Fionavar", volume: "3" },
+    ]);
+    expect(group).toMatchObject({ total: 3, missing: [1] });
+    const [ongoing] = groupSeries([
+      { isbn: "1", title: "X. 1", series: "X", volume: "1", seriesTotal: 4 },
+      { isbn: "2", title: "X. 2", series: "X", volume: "2" },
+    ]);
+    expect(ongoing).toMatchObject({ total: 4, missing: [3, 4] });
+    // Total périmé (inférieur au dernier tome possédé) : ignoré.
+    const [stale] = groupSeries([{ isbn: "1", title: "Y. 5", series: "Y", volume: "5", seriesTotal: 3 }]);
+    expect(stale.total).toBeUndefined();
+    expect(stale.missing).toEqual([1, 2, 3, 4]);
+  });
+
+  it("note la vérification même sans total trouvé", async () => {
+    const { totalPatch } = await import("./seriesCompletion");
+    expect(totalPatch({ series: "Dune", total: 6, checked: true }, NOW)).toEqual({ seriesTotal: 6, seriesTotalCheckedAt: NOW });
+    expect(totalPatch({ series: "Ça", checked: true }, NOW)).toEqual({ seriesTotalCheckedAt: NOW });
+    expect(totalPatch({ series: "Ça", checked: false }, NOW)).toBeNull();
+  });
+});

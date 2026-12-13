@@ -14,6 +14,8 @@ export interface ShelfBook {
   series?: string;
   volume?: string;
   readAt?: string;
+  /** Nombre total de tomes de la série, d'après Wikidata. */
+  seriesTotal?: number;
 }
 
 export type CollectionSort = "recent" | "title" | "author" | "series" | "year";
@@ -212,8 +214,13 @@ export interface SeriesGroup<T extends ShelfBook> {
   books: T[];
   /** Numéros de tomes possédés, triés. */
   volumes: number[];
-  /** Tomes manquants entre le premier (1) et le plus haut possédé. */
+  /**
+   * Tomes manquants : entre le premier (1) et le plus haut possédé, puis
+   * jusqu'au dernier tome de la série quand son nombre total est connu.
+   */
   missing: number[];
+  /** Nombre total de tomes (Wikidata), s'il est connu et cohérent. */
+  total?: number;
 }
 
 /**
@@ -249,7 +256,11 @@ export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
     if (!info.fromTitle) group.fromCatalog = true;
     const name = group.names.get(info.series) ?? { count: 0, fromCatalog: false };
     group.names.set(info.series, { count: name.count + 1, fromCatalog: name.fromCatalog || !info.fromTitle });
-    for (const author of book.authors ?? []) for (const word of significantWords(author)) if (word.length >= 3) group.authors.add(word);
+    // Nom complet : « Brian Herbert » (Avant Dune) n'est pas « Frank Herbert » (Dune).
+    for (const author of book.authors ?? []) {
+      const name = normalize(author).replace(/[^a-z0-9]+/g, " ").trim();
+      if (name) group.authors.add(name);
+    }
     byKey.set(key, group);
   }
 
@@ -287,17 +298,22 @@ export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
       const group = { series: displayName(names), books: groupBooks };
       const volumes = [...new Set(group.books.map((book) => Number(volumeOf.get(book)?.match(/\d+/)?.[0])).filter((n) => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
       const highest = volumes[volumes.length - 1] ?? 0;
+      // Total connu (Wikidata) : la plus grande valeur des livres de la série. Un
+      // total inférieur au dernier tome possédé est périmé (série en cours) : ignoré.
+      const known = Math.max(0, ...groupBooks.map((book) => book.seriesTotal ?? 0));
+      const total = known >= highest && known > 0 && known <= 300 ? known : undefined;
+      const last = total ?? highest;
       const owned = new Set(volumes);
       const missing: number[] = [];
       // Au-delà de 300 tomes on ne liste plus les trous (série atypique ou numéro mal lu).
-      if (highest <= 300) for (let number = 1; number < highest; number += 1) if (!owned.has(number)) missing.push(number);
+      if (last <= 300) for (let number = 1; number <= last; number += 1) if (!owned.has(number)) missing.push(number);
       // Ordre des tomes, quel que soit le nom de série porté par chaque édition.
       const ordered = [...group.books].sort(
         (a, b) =>
           volumeNumber(volumeOf.get(a)) - volumeNumber(volumeOf.get(b)) ||
           collator.compare(sortableTitle(a.title), sortableTitle(b.title)),
       );
-      return { ...group, books: ordered, volumes, missing };
+      return { ...group, books: ordered, volumes, missing, total };
     })
     .sort((a, b) => b.books.length - a.books.length || collator.compare(a.series, b.series));
 }

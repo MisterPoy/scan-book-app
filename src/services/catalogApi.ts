@@ -4,6 +4,8 @@ import type {
   CatalogSearchResponse,
   SeriesLookupItem,
   SeriesLookupResponse,
+  SeriesTotalItem,
+  SeriesTotalResponse,
 } from "../types/catalog";
 
 interface CatalogApiErrorBody {
@@ -50,6 +52,14 @@ export const SERIES_LOOKUP_BATCH = 8;
 /** Série et tome de livres possédés, d'après la BnF puis Wikidata (compte connecté). */
 export async function lookupSeries(books: SeriesLookupItem[]): Promise<SeriesLookupResponse> {
   return postCatalog<SeriesLookupResponse>({ mode: "series", books });
+}
+
+/** Séries envoyées par requête de nombre de tomes (limite du serveur). */
+export const SERIES_TOTAL_BATCH = 4;
+
+/** Nombre total de tomes de séries de la collection, d'après Wikidata (compte connecté). */
+export async function lookupSeriesTotals(series: SeriesTotalItem[]): Promise<SeriesTotalResponse> {
+  return postCatalog<SeriesTotalResponse>({ mode: "seriesTotals", series });
 }
 
 async function postCatalog<T>(request: unknown): Promise<T> {

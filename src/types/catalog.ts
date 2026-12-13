@@ -67,3 +67,22 @@ export interface SeriesLookupResult {
 export interface SeriesLookupResponse {
   results: SeriesLookupResult[];
 }
+
+/** Série dont on cherche le nombre total de tomes. */
+export interface SeriesTotalItem {
+  /** Nom de la série tel qu'affiché dans la collection. */
+  series: string;
+  author?: string | null;
+}
+
+export interface SeriesTotalResult {
+  series: string;
+  /** Nombre de tomes de la série (Wikidata), absent s'il est inconnu. */
+  total?: number;
+  /** Faux si Wikidata n'a pas répondu : la série sera revérifiée plus tard. */
+  checked: boolean;
+}
+
+export interface SeriesTotalResponse {
+  results: SeriesTotalResult[];
+}

@@ -99,10 +99,12 @@ import {
   catalogErrorMessage,
   isCatalogRateLimited,
   lookupSeries,
+  lookupSeriesTotals,
   searchCatalog,
   SERIES_LOOKUP_BATCH,
+  SERIES_TOTAL_BATCH,
 } from "./services/catalogApi";
-import { booksNeedingSeries, seriesPatch } from "./utils/seriesCompletion";
+import { booksNeedingSeries, seriesNeedingTotal, seriesPatch, totalPatch } from "./utils/seriesCompletion";
 import type { SeriesCheckState } from "./features/collection/CollectionPage";
 import ConfirmDialog from "./components/ConfirmDialog";
 import { deleteCurrentUserAccount } from "./services/accountDeletion";
@@ -150,6 +152,9 @@ interface CollectionBook {
   /** Série trouvée automatiquement : source et date de la vérification. */
   seriesSource?: string;
   seriesCheckedAt?: string;
+  /** Nombre total de tomes de la série (Wikidata) et date de cette vérification. */
+  seriesTotal?: number;
+  seriesTotalCheckedAt?: string;
 }
 
 const getIsOnline = () =>
@@ -1744,15 +1749,25 @@ function App() {
   // Wikidata, via le serveur), par lots, et enregistre ce qui est trouvé.
   const completeSeries = async () => {
     if (!user || seriesCheck.status === "running") return;
-    const todo = booksNeedingSeries(collectionBooks);
-    if (!todo.length) {
-      setSeriesCheck({ status: "done", total: 0, done: 0, found: 0 });
+    // Copie de travail : la seconde étape regroupe les séries avec ce que la
+    // première vient de trouver, sans attendre le rendu.
+    let working = collectionBooks;
+    const applyPatches = (patches: Map<string, Partial<CollectionBook>>) => {
+      if (!patches.size) return;
+      const merge = (books: CollectionBook[]) =>
+        books.map((item) => (patches.has(item.isbn) ? { ...item, ...patches.get(item.isbn) } : item));
+      working = merge(working);
+      setCollectionBooks(merge);
+    };
+    const todo = booksNeedingSeries(working);
+    const progress = { total: todo.length + seriesNeedingTotal(working).length, done: 0, found: 0, totals: 0 };
+    if (!progress.total) {
+      setSeriesCheck({ status: "done", ...progress });
       return;
     }
-    let done = 0;
-    let found = 0;
-    setSeriesCheck({ status: "running", total: todo.length, done, found });
+    setSeriesCheck({ status: "running", ...progress });
     try {
+      // 1. Série et tome des livres qui n'en ont pas (BnF puis Wikidata).
       for (let start = 0; start < todo.length; start += SERIES_LOOKUP_BATCH) {
         const batch = todo.slice(start, start + SERIES_LOOKUP_BATCH);
         const { results } = await lookupSeries(
@@ -1765,21 +1780,38 @@ function App() {
           if (!book || !patch) continue;
           await updateDoc(doc(db, `users/${user.uid}/collection`, book.isbn), patch);
           patches.set(book.isbn, patch);
-          if (patch.series || patch.volume) found += 1;
+          if (patch.series || patch.volume) progress.found += 1;
         }
-        setCollectionBooks((books) =>
-          books.map((item) => (patches.has(item.isbn) ? { ...item, ...patches.get(item.isbn) } : item)),
-        );
-        done += batch.length;
-        setSeriesCheck({ status: "running", total: todo.length, done, found });
+        applyPatches(patches);
+        progress.done += batch.length;
+        setSeriesCheck({ status: "running", ...progress });
       }
-      setSeriesCheck({ status: "done", total: todo.length, done, found });
+      // 2. Nombre total de tomes de chaque série (Wikidata), pour montrer aussi
+      //    les tomes manquants après le dernier possédé.
+      const series = seriesNeedingTotal(working);
+      progress.total = progress.done + series.length;
+      for (let start = 0; start < series.length; start += SERIES_TOTAL_BATCH) {
+        const batch = series.slice(start, start + SERIES_TOTAL_BATCH);
+        const { results } = await lookupSeriesTotals(batch.map(({ series: name, author }) => ({ series: name, author })));
+        const patches = new Map<string, Partial<CollectionBook>>();
+        for (const [index, result] of results.entries()) {
+          const patch = totalPatch(result);
+          if (!patch) continue;
+          for (const book of batch[index].books) {
+            await updateDoc(doc(db, `users/${user.uid}/collection`, book.isbn), patch);
+            patches.set(book.isbn, patch);
+          }
+          if (patch.seriesTotal) progress.totals += 1;
+        }
+        applyPatches(patches);
+        progress.done += batch.length;
+        setSeriesCheck({ status: "running", ...progress });
+      }
+      setSeriesCheck({ status: "done", ...progress });
     } catch (error) {
       setSeriesCheck({
         status: "error",
-        total: todo.length,
-        done,
-        found,
+        ...progress,
         message: isCatalogRateLimited(error)
           ? error.message
           : "La recherche des séries s’est interrompue. Ce qui a été trouvé est enregistré ; relancez pour continuer.",
@@ -2254,7 +2286,7 @@ function App() {
               }}
               onManageLibraries={() => setShowLibraryManager(true)}
               seriesCheck={seriesCheck}
-              seriesToCheck={booksNeedingSeries(collectionBooks).length}
+              seriesToCheck={booksNeedingSeries(collectionBooks).length + seriesNeedingTotal(collectionBooks).length}
               onCompleteSeries={() => void completeSeries()}
             />
           )

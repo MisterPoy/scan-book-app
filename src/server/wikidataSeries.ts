@@ -10,10 +10,10 @@
 
 const WIKIDATA_SPARQL_ENDPOINT = "https://query.wikidata.org/sparql";
 const WIKIDATA_TIMEOUT_MS = 8_000;
-const USER_AGENT = "Kodeks/1.0 (https://scan-book-app.vercel.app; bibliothèque personnelle)";
+export const USER_AGENT = "Kodeks/1.0 (https://scan-book-app.vercel.app; bibliothèque personnelle)";
 
 /** Types Wikidata d'une vraie suite d'œuvres (et non d'une collection d'éditeur). */
-const LITERARY_SERIES_TYPES = new Set([
+export const LITERARY_SERIES_TYPES = new Set([
   "Q1667921", // suite romanesque
   "Q13593966", // trilogie littéraire
   "Q7725310", // série d'œuvres de création
@@ -37,7 +37,7 @@ export interface WikidataSeriesMatch {
   volume?: string;
 }
 
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
@@ -104,7 +104,7 @@ export function parseSeriesCandidates(json: unknown): WikidataSeriesCandidate[] 
     .filter((candidate): candidate is WikidataSeriesCandidate => candidate !== null);
 }
 
-function authorMatches(bookAuthor: string, workAuthors: string[]): boolean {
+export function authorMatches(bookAuthor: string, workAuthors: string[]): boolean {
   const wanted = normalize(bookAuthor).split(" ").filter((word) => word.length >= 3);
   if (!wanted.length) return true;
   return workAuthors.some((name) => {
@@ -165,15 +165,23 @@ export function pickSeries(
   return { series: best.seriesLabel, volume: ordinals.size > 1 ? undefined : cleanOrdinal(best.ordinal) };
 }
 
-export async function findSeriesOnWikidata(
-  book: { title: string; author?: string | null },
-  fetchImpl: typeof fetch = fetch,
-): Promise<WikidataSeriesMatch | null> {
-  const title = searchableTitle(book.title);
-  if (title.length < 2) return null;
+/**
+ * Exécute une requête SPARQL sur Wikidata et renvoie le JSON. Le service a des
+ * ratés passagers (une requête d'une demi-seconde reste parfois bloquée) : une
+ * seconde tentative suit un échec.
+ */
+export async function runSparql(query: string, fetchImpl: typeof fetch = fetch): Promise<unknown> {
+  try {
+    return await runSparqlOnce(query, fetchImpl);
+  } catch {
+    return runSparqlOnce(query, fetchImpl);
+  }
+}
+
+async function runSparqlOnce(query: string, fetchImpl: typeof fetch): Promise<unknown> {
   const url = new URL(WIKIDATA_SPARQL_ENDPOINT);
   url.searchParams.set("format", "json");
-  url.searchParams.set("query", buildSeriesQuery(title));
+  url.searchParams.set("query", query);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WIKIDATA_TIMEOUT_MS);
   try {
@@ -182,8 +190,17 @@ export async function findSeriesOnWikidata(
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`Wikidata ${response.status}`);
-    return pickSeries(parseSeriesCandidates(await response.json()), book);
+    return await response.json();
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function findSeriesOnWikidata(
+  book: { title: string; author?: string | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<WikidataSeriesMatch | null> {
+  const title = searchableTitle(book.title);
+  if (title.length < 2) return null;
+  return pickSeries(parseSeriesCandidates(await runSparql(buildSeriesQuery(title), fetchImpl)), book);
 }

@@ -3,7 +3,7 @@ import {
   verifyFirebaseIdToken,
 } from "../../src/server/firebaseIdToken.js";
 import { queryCatalogProviders } from "../../src/server/catalogProviders.js";
-import { lookupSeriesBatch } from "../../src/server/seriesLookup.js";
+import { lookupSeriesBatch, lookupSeriesTotals } from "../../src/server/seriesLookup.js";
 import {
   SlidingWindowRateLimiter,
   TtlCache,
@@ -15,6 +15,8 @@ import type {
   CatalogSearchResponse,
   SeriesLookupItem,
   SeriesLookupResult,
+  SeriesTotalItem,
+  SeriesTotalResult,
 } from "../../src/types/catalog.js";
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
@@ -31,6 +33,10 @@ export const catalogResultCache = new TtlCache<CatalogSearchResponse>(30 * 60 * 
 export const seriesResultCache = new TtlCache<SeriesLookupResult>(6 * 60 * 60 * 1000, 2000);
 /** Livres vérifiés par requête « series » : assez pour avancer, assez peu pour rester rapide. */
 export const SERIES_BATCH_LIMIT = 8;
+/** Nombres de tomes déjà trouvés, par série et auteur. */
+export const seriesTotalCache = new TtlCache<SeriesTotalResult>(6 * 60 * 60 * 1000, 1000);
+/** Séries vérifiées par requête « seriesTotals » (deux requêtes Wikidata chacune). */
+export const SERIES_TOTAL_BATCH_LIMIT = 4;
 
 interface ApiRequest {
   method?: string;
@@ -93,6 +99,22 @@ export function parseSeriesRequest(body: unknown): SeriesLookupItem[] | null {
     if (!title || !(isbn.length === 10 || isbn.length === 13)) return null;
     const author = book.author == null ? null : cleanText(book.author, 120);
     items.push({ isbn, title, author });
+  }
+  return items;
+}
+
+/** Requête « seriesTotals » : des séries de la collection (nom, auteur). */
+export function parseSeriesTotalRequest(body: unknown): SeriesTotalItem[] | null {
+  const value = parseBody(body);
+  if (value.mode !== "seriesTotals" || !Array.isArray(value.series)) return null;
+  if (!value.series.length || value.series.length > SERIES_TOTAL_BATCH_LIMIT) return null;
+  const items: SeriesTotalItem[] = [];
+  for (const raw of value.series) {
+    const item = parseBody(raw);
+    const series = cleanText(item.series, 160);
+    if (!series) return null;
+    const author = item.author == null ? null : cleanText(item.author, 120);
+    items.push({ series, author });
   }
   return items;
 }
@@ -163,8 +185,39 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     }
   }
 
-  // Séries des livres possédés : réservé aux comptes connectés.
-  if (parseBody(request.body).mode === "series") {
+  // Séries des livres possédés et nombre de tomes : réservé aux comptes connectés.
+  const mode = parseBody(request.body).mode;
+  if (mode === "seriesTotals") {
+    if (!userId) {
+      sendError(response, 401, "AUTH_REQUIRED", "Authentification requise.");
+      return;
+    }
+    const items = parseSeriesTotalRequest(request.body);
+    if (!items) {
+      sendError(response, 400, "INVALID_SEARCH", "Les séries à vérifier ne sont pas valides.");
+      return;
+    }
+    const verdict = catalogRateLimiter.check(`user:${userId}`, SIGNED_IN_RULE);
+    if (!verdict.allowed) {
+      response.setHeader("Retry-After", String(verdict.retryAfterSeconds));
+      sendError(response, 429, "RATE_LIMITED", "Beaucoup de recherches en peu de temps. Réessayez dans quelques minutes.");
+      return;
+    }
+    const keyOf = (item: SeriesTotalItem) => `${item.series.toLowerCase()}|${(item.author ?? "").toLowerCase()}`;
+    const todo = items.filter((item) => !seriesTotalCache.get(keyOf(item)));
+    const fresh = todo.length ? await lookupSeriesTotals(todo) : [];
+    fresh.forEach((result, index) => {
+      if (result.checked) seriesTotalCache.set(keyOf(todo[index]), result);
+    });
+    const results = items.map(
+      (item) =>
+        seriesTotalCache.get(keyOf(item)) ??
+        fresh[todo.indexOf(item)] ?? { series: item.series, checked: false },
+    );
+    response.status(200).json({ results });
+    return;
+  }
+  if (mode === "series") {
     if (!userId) {
       sendError(response, 401, "AUTH_REQUIRED", "Authentification requise.");
       return;
