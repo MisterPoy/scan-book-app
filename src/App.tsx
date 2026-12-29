@@ -18,7 +18,7 @@ const UserManagement = lazy(() =>
   })),
 );
 const ShelfImportModal = lazy(() => import("./components/ShelfImportModal"));
-import type { FilterState } from "./types/filters";
+import { EMPTY_FILTERS, type FilterState } from "./types/filters";
 import LibrariesDialog from "./features/libraries/LibrariesDialog";
 import AnnouncementDisplay from "./components/AnnouncementDisplay";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
@@ -282,16 +282,7 @@ function App() {
   const [bookToEdit, setBookToEdit] = useState<CollectionBook | null>(null);
   const [editValues, setEditValues] = useState<BookFormValues>(EMPTY_BOOK_FORM);
   const [manualSaving, setManualSaving] = useState(false);
-  const [filters, setFilters] = useState<FilterState>({
-    readingStatus: [],
-    bookType: [],
-    genre: [],
-    yearRange: [null, null],
-    pageRange: [null, null],
-    authors: [],
-    favorites: null,
-    libraries: [],
-  });
+  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [userLibraries, setUserLibraries] = useState<UserLibrary[]>([]);
   const [selectedLibrariesForAdd, setSelectedLibrariesForAdd] = useState<
     string[]
@@ -860,6 +851,9 @@ function App() {
 
     try {
       await deleteDoc(doc(db, `users/${user.uid}/libraries`, libraryId));
+      // Elle ne filtre plus rien : sinon la collection resterait vide.
+      setSelectedLibraryView((current) => (current === libraryId ? null : current));
+      setFilters((current) => ({ ...current, libraries: current.libraries.filter((id) => id !== libraryId) }));
       await fetchUserLibraries(user.uid);
 
       // Retirer cette bibliothèque de tous les livres
@@ -872,10 +866,12 @@ function App() {
           ...book,
           libraries: book.libraries?.filter((id: string) => id !== libraryId),
         };
-        await updateBookInFirestore(updatedBook);
+        await updateBookInFirestore(updatedBook, { refresh: false });
       }
+      if (booksToUpdate.length) await fetchCollection(user.uid);
     } catch (err) {
       console.error("Erreur suppression bibliothèque:", err);
+      throw err; // La fenêtre des bibliothèques affiche l'erreur.
     }
   };
 
@@ -1026,8 +1022,20 @@ function App() {
     }
   };
 
-  const updateBookInFirestore = async (updatedBook: CollectionBook) => {
-    if (!user) return;
+  /**
+   * Enregistre un livre modifié ; renvoie faux si l'enregistrement a échoué.
+   * `refresh: false` pour une série de livres : la collection entière est
+   * relue une seule fois à la fin (lectures Firestore comptées).
+   */
+  const updateBookInFirestore = async (
+    updatedBook: CollectionBook,
+    { refresh = true }: { refresh?: boolean } = {},
+  ): Promise<boolean> => {
+    if (!user) return false;
+
+    // Affiché tout de suite : un second geste rapproché (cœur puis statut, deux
+    // bibliothèques de suite) part du livre à jour et n'efface pas le premier.
+    setCollectionBooks((books) => books.map((item) => (item.isbn === updatedBook.isbn ? updatedBook : item)));
 
     try {
       const ref = doc(db, `users/${user.uid}/collection`, updatedBook.isbn);
@@ -1066,12 +1074,20 @@ function App() {
       await setDoc(ref, cleanedBook);
 
       // Mettre à jour les états locaux
-      fetchCollection(user.uid);
+      if (refresh) fetchCollection(user.uid);
       if (selectedBook && selectedBook.isbn === updatedBook.isbn) {
         setSelectedBook(updatedBook);
       }
+      return true;
     } catch (err) {
       console.error("Erreur mise à jour livre:", err);
+      // Revenir à ce qui est vraiment enregistré, et le dire.
+      fetchCollection(user.uid);
+      setAddMessage({
+        text: `La modification de « ${updatedBook.title} » n'a pas été enregistrée. Réessayez dans un instant.`,
+        type: "error",
+      });
+      return false;
     }
   };
 
@@ -1295,6 +1311,7 @@ function App() {
     if (!user || bulkLibrarySelection.length === 0) return;
 
     try {
+      let failures = 0;
       for (const isbn of selectedBooks) {
         const book = collectionBooks.find((b) => b.isbn === isbn);
         if (!book) continue;
@@ -1309,10 +1326,11 @@ function App() {
           libraries: newLibraries,
         };
 
-        await updateBookInFirestore(updatedBook);
+        if (!(await updateBookInFirestore(updatedBook, { refresh: false }))) failures += 1;
       }
 
       await fetchCollection(user.uid);
+      if (failures) throw new Error(`${failures} livre(s) non rangé(s)`);
 
       setAddMessage({
         text: `${selectedBooks.length} livre${selectedBooks.length > 1 ? "s" : ""} ajouté${selectedBooks.length > 1 ? "s" : ""} à ${bulkLibrarySelection.length} bibliothèque${bulkLibrarySelection.length > 1 ? "s" : ""}`,
@@ -1692,7 +1710,15 @@ function App() {
       .sort((a, b) => b.days - a.days);
     return { total: lent.length, due };
   }, [collectionBooks]);
+  const showWholeCollection = () => {
+    setFilters(EMPTY_FILTERS);
+    setCollectionSearchQuery("");
+    setSelectedLibraryView(null);
+    setCollectionOnlyLent(false);
+  };
   const openLoans = () => {
+    // Tous les prêts, même si un filtre était resté actif.
+    showWholeCollection();
     setCollectionOnlyLent(true);
     navigate("/collection");
   };
@@ -1819,9 +1845,10 @@ function App() {
     }
   };
   const openSeriesInCollection = (name: string) => {
+    // « Voir toute la série » : sans filtre resté actif, qui cacherait des tomes.
     preferSeriesView();
+    showWholeCollection();
     setCollectionSearchQuery(name);
-    setSelectedLibraryView(null);
     navigate("/collection");
   };
   useEffect(() => {

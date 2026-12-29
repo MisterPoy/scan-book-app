@@ -29,6 +29,11 @@ function normalizeGenre(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+/** Même genre malgré la casse, les accents ou les espaces : « Policier » et « policier ». */
+export function sameGenre(first: string, second: string): boolean {
+  return normalizeGenre(first).localeCompare(normalizeGenre(second), "fr", { sensitivity: "base" }) === 0;
+}
+
 export function mergeGenreOptions(
   usedGenres: string[] = [],
   suggestedCategories: string[] = [],

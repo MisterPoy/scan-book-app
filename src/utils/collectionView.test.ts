@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesCollectionQuery, readingStats, sortBooks, sortableTitle } from "./collectionView";
+import { isFavoritesName, matchesCollectionQuery, readingStats, sortBooks, sortableTitle } from "./collectionView";
 
 const books = [
   { isbn: "1", title: "Le Petit Prince", authors: ["Antoine de Saint-Exupéry"], addedAt: "2026-01-02", publishedDate: "1999", readingStatus: "lu" as const, readAt: "2026-03-01" },
@@ -26,6 +26,18 @@ describe("tri de la collection", () => {
   });
 });
 
+describe("tri par année", () => {
+  it("lit l'année dans toutes les écritures de date, sans date en dernier", () => {
+    const shelf = [
+      { isbn: "sans", title: "A" },
+      { isbn: "1998", title: "B", publishedDate: "March 3, 1998" },
+      { isbn: "2020", title: "C", publishedDate: "DL 2020" },
+      { isbn: "2012", title: "D", publishedDate: "2012-05" },
+    ];
+    expect(sortBooks(shelf, "year").map((book) => book.isbn)).toEqual(["2020", "2012", "1998", "sans"]);
+  });
+});
+
 describe("bilan de lecture", () => {
   it("compte les statuts simplifiés et les livres lus cette année", () => {
     expect(readingStats(books, 2026)).toEqual({
@@ -45,6 +57,20 @@ describe("recherche dans la collection", () => {
     expect(matchesCollectionQuery(books[3], "etranger camus")).toBe(true);
     expect(matchesCollectionQuery(books[1], "one piece")).toBe(true);
     expect(matchesCollectionQuery(books[0], "dune")).toBe(false);
+  });
+
+  it("accepte un ISBN avec tirets, « oe » pour « œ » et les deux apostrophes", () => {
+    const book = { isbn: "9782264057891", title: "Sœurs d’aujourd’hui", authors: ["Haruki Murakami"] };
+    expect(matchesCollectionQuery(book, "978-2-264-05789-1")).toBe(true);
+    expect(matchesCollectionQuery(book, "978 2 264")).toBe(true);
+    expect(matchesCollectionQuery(book, "978-2-07")).toBe(false);
+    expect(matchesCollectionQuery(book, "soeurs")).toBe(true);
+    expect(matchesCollectionQuery(book, "sœurs d'aujourd'hui")).toBe(true);
+  });
+
+  it("reconnaît un nom de bibliothèque qui se confond avec les coups de cœur", () => {
+    for (const name of ["Coups de coeur", "coup de cœur", "Mes coups de cœur"]) expect(isFavoritesName(name)).toBe(true);
+    for (const name of ["SF", "Coeur de pirate", "Coups de coeur 2025"]) expect(isFavoritesName(name)).toBe(false);
   });
 });
 

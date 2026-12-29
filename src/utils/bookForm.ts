@@ -1,4 +1,5 @@
 import type { BookType, ReadingStatus } from "../components/BookMetadata";
+import { simplifyStatus } from "./readingStatus";
 
 /** Champs d'un livre, en texte tels que saisis (convertis à l'enregistrement). */
 export interface BookFormValues {
@@ -85,7 +86,7 @@ export function formToFields(values: BookFormValues): BookFormFields {
 }
 
 /** Livre enregistré → saisie modifiable. */
-export function fieldsToForm(book: Partial<BookFormFields> & { notes?: string }): BookFormValues {
+export function fieldsToForm(book: Partial<BookFormFields> & { notes?: string; isRead?: boolean }): BookFormValues {
   return {
     title: book.title ?? "",
     authors: book.authors?.join(", ") ?? "",
@@ -96,7 +97,8 @@ export function fieldsToForm(book: Partial<BookFormFields> & { notes?: string })
     series: book.series ?? "",
     volume: book.volume ?? "",
     customCoverUrl: book.customCoverUrl ?? "",
-    readingStatus: book.readingStatus ?? "a_lire",
+    // Anciennes fiches : « Non lu », ou « lu » noté seulement par isRead.
+    readingStatus: simplifyStatus(book.readingStatus, book.isRead),
     bookType: book.bookType ?? "physique",
     genre: book.genre ?? "",
     tags: book.tags?.join(", ") ?? "",

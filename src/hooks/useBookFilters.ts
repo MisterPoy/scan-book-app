@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import type { FilterState } from '../types/filters';
+import { sameGenre } from '../utils/genreOptions';
 import { simplifyStatus } from '../utils/readingStatus';
+import { yearOf } from '../utils/searchQuery';
 
 export interface CollectionBook {
   isbn: string;
@@ -20,6 +22,16 @@ export interface CollectionBook {
   tags?: string[];
   libraries?: string[];
   isFavorite?: boolean;
+}
+
+type Range = [number | null, number | null];
+
+/** « de 2020 à 1990 » se lit comme « de 1990 à 2020 ». */
+function inRange(value: number | undefined, [from, to]: Range): boolean {
+  if (from === null && to === null) return true;
+  if (!value) return false; // Donnée inconnue : exclue dès qu'une borne est posée.
+  const [low, high] = from !== null && to !== null && from > to ? [to, from] : [from, to];
+  return (low === null || value >= low) && (high === null || value <= high);
 }
 
 /** Livres qui correspondent aux filtres (fonction pure, utilisable hors du hook). */
@@ -45,32 +57,17 @@ export function filterBooks<T extends CollectionBook>(books: T[], filters: Filte
 
       // Filtre genre
       if (filters.genre.length > 0) {
-        if (!book.genre || !filters.genre.includes(book.genre)) {
+        const genre = book.genre;
+        if (!genre || !filters.genre.some((wanted) => sameGenre(wanted, genre))) {
           return false;
         }
       }
 
-      // Filtre par année de publication
-      if (filters.yearRange[0] !== null || filters.yearRange[1] !== null) {
-        const bookYear = book.publishedDate ? parseInt(book.publishedDate) : null;
-        if (bookYear) {
-          if (filters.yearRange[0] !== null && bookYear < filters.yearRange[0]) return false;
-          if (filters.yearRange[1] !== null && bookYear > filters.yearRange[1]) return false;
-        } else if (filters.yearRange[0] !== null || filters.yearRange[1] !== null) {
-          return false; // Exclure les livres sans année si un filtre année est actif
-        }
-      }
+      // Année de publication : lue où qu'elle soit (« 2012-05 », « March 3, 1998 », « DL 2009 »).
+      if (!inRange(Number(yearOf(book.publishedDate)) || undefined, filters.yearRange)) return false;
 
-      // Filtre par nombre de pages
-      if (filters.pageRange[0] !== null || filters.pageRange[1] !== null) {
-        const bookPages = book.pageCount;
-        if (bookPages) {
-          if (filters.pageRange[0] !== null && bookPages < filters.pageRange[0]) return false;
-          if (filters.pageRange[1] !== null && bookPages > filters.pageRange[1]) return false;
-        } else if (filters.pageRange[0] !== null || filters.pageRange[1] !== null) {
-          return false; // Exclure les livres sans pages si un filtre page est actif
-        }
-      }
+      // Nombre de pages
+      if (!inRange(book.pageCount, filters.pageRange)) return false;
 
       // Filtre par auteurs
       if (filters.authors.length > 0) {
@@ -106,13 +103,13 @@ export function useBookFilters(books: CollectionBook[], filters: FilterState) {
   const filteredBooks = useMemo(() => filterBooks(books, filters), [books, filters]);
 
   const availableGenres = useMemo(() => {
-    const genres = new Set<string>();
-    books.forEach(book => {
-      if (book.genre) {
-        genres.add(book.genre);
-      }
+    // « Fantasy » et « fantasy » ne font qu'un genre, rangé à sa place malgré les accents.
+    const genres: string[] = [];
+    books.forEach(({ genre }) => {
+      const name = genre?.trim();
+      if (name && !genres.some((known) => sameGenre(known, name))) genres.push(name);
     });
-    return Array.from(genres).sort();
+    return genres.sort((a, b) => a.localeCompare(b, "fr"));
   }, [books]);
 
   const statistics = useMemo(() => {

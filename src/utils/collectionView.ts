@@ -1,6 +1,7 @@
 import type { ReadingStatus } from "../components/BookMetadata";
 import { isPublisherCollection } from "./publisherCollections";
 import { simplifyStatus } from "./readingStatus";
+import { yearOf } from "./searchQuery";
 
 /** Champs utiles au tri et au bilan, communs à tous les livres de la collection. */
 export interface ShelfBook {
@@ -157,7 +158,7 @@ export function sortBooks<T extends ShelfBook>(books: T[], sort: CollectionSort)
       });
     }
     case "year":
-      return copy.sort((a, b) => (b.publishedDate ?? "").localeCompare(a.publishedDate ?? "") || byTitle(a, b));
+      return copy.sort((a, b) => Number(yearOf(b.publishedDate) ?? 0) - Number(yearOf(a.publishedDate) ?? 0) || byTitle(a, b));
     case "recent":
     default:
       return copy.sort((a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? ""));
@@ -194,6 +195,9 @@ export function readingStats(books: ShelfBook[], year = new Date().getFullYear()
 export function matchesCollectionQuery(book: ShelfBook, query: string): boolean {
   const needle = normalize(query);
   if (!needle) return true;
+  // ISBN recopié avec ses tirets ou ses espaces : « 978-2-264-05789-1 ».
+  const compact = needle.replace(/[\s-]/g, "");
+  if (/^\d{6,12}[\dx]?$/.test(compact) && book.isbn.replace(/-/g, "").toLowerCase().includes(compact)) return true;
   const series = seriesInfo(book).series ?? "";
   const haystack = normalize([book.title, ...(book.authors ?? []), book.isbn, book.series ?? "", series].join(" "));
   // « Le cycle d'Hypérion » trouve aussi les tomes rangés sous « Hypérion » :
@@ -206,7 +210,20 @@ export function matchesCollectionQuery(book: ShelfBook, query: string): boolean 
 }
 
 function normalize(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    // « cœur » se cherche aussi « coeur », et l'apostrophe du clavier vaut la typographique.
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/’/g, "'")
+    .trim();
+}
+
+/** « Coups de cœur », « coup de coeur »… : nom qui prête à confusion avec le cœur d'une fiche. */
+export function isFavoritesName(name: string): boolean {
+  return /^(mes )?coups? de coeurs?$/.test(normalize(name));
 }
 
 export interface SeriesGroup<T extends ShelfBook> {
@@ -315,6 +332,36 @@ export function groupSeries<T extends ShelfBook>(books: T[]): SeriesGroup<T>[] {
       );
       return { ...group, books: ordered, volumes, missing, total };
     })
+    .sort((a, b) => b.books.length - a.books.length || collator.compare(a.series, b.series));
+}
+
+export interface ShownSeries<T extends ShelfBook> extends SeriesGroup<T> {
+  /** Tomes possédés dans toute la collection, affichés ou non. */
+  ownedVolumes: number[];
+  /** Livres de la série écartés par les filtres en cours. */
+  hidden: number;
+}
+
+/**
+ * Séries à afficher quand des filtres sont actifs. Les tomes manquants se
+ * calculent sur toute la collection : un tome possédé mais filtré (pas encore
+ * lu, rangé ailleurs…) n'est pas un tome manquant.
+ */
+export function groupShownSeries<T extends ShelfBook>(collection: T[], shown: T[]): ShownSeries<T>[] {
+  const visible = new Set(shown.map((book) => book.isbn));
+  return groupSeries(collection)
+    .map((group): ShownSeries<T> => {
+      const books = group.books.filter((book) => visible.has(book.isbn));
+      const numbers = new Set(books.map((book) => volumeNumber(seriesInfo(book).volume)));
+      return {
+        ...group,
+        books,
+        volumes: group.volumes.filter((volume) => numbers.has(volume)),
+        ownedVolumes: group.volumes,
+        hidden: group.books.length - books.length,
+      };
+    })
+    .filter((group) => group.books.length > 0)
     .sort((a, b) => b.books.length - a.books.length || collator.compare(a.series, b.series));
 }
 

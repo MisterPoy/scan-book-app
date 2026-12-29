@@ -11,6 +11,9 @@ import type { UserLibrary } from "../types/library";
 const LIBRARIES = [
   { id: "salon", name: "Salon", color: "#1f3a33", icon: "BK" },
   { id: "mangas", name: "Mangas", color: "#c2331a", icon: "BK" },
+  // Vides : l'une se confond avec le filtre des cœurs, l'autre non.
+  { id: "coeurs", name: "Coups de coeur", color: "#b8862d", icon: "HT" },
+  { id: "polars", name: "Polars", color: "#1e2b45", icon: "BK" },
 ] as unknown as UserLibrary[];
 
 const SAMPLE: OwnedBookData[] = [

@@ -78,7 +78,7 @@ export default function LibrariesDialog(props: LibrariesDialogProps) {
     try {
       const input: LibraryInput = { name: cleanName, color, icon, ...(cleanDescription ? { description: cleanDescription } : {}) };
       if (view.editing && props.onUpdateLibrary) await props.onUpdateLibrary(view.editing.id, input);
-      else await props.onCreateLibrary(input);
+      else if (!(await props.onCreateLibrary(input))) throw new Error("création");
       setView({ kind: "list" });
     } catch {
       setError("L'enregistrement n'a pas abouti. Vérifiez votre connexion puis réessayez.");

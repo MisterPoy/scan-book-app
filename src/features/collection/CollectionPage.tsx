@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import BookCover from "../../components/BookCover";
 import BookShelf from "../../components/brand/BookShelf";
 import PageBackdrop from "../../illustrations/PageBackdrop";
@@ -11,7 +11,8 @@ import { filterBooks } from "../../hooks/useBookFilters";
 import { activeFilterCount, EMPTY_FILTERS, type FilterState } from "../../types/filters";
 import type { UserLibrary } from "../../types/library";
 import {
-  groupSeries,
+  groupShownSeries,
+  isFavoritesName,
   seriesInfo,
   matchesCollectionQuery,
   readingStats,
@@ -19,7 +20,7 @@ import {
   seriesKey,
   sortBooks,
   type CollectionSort,
-  type SeriesGroup,
+  type ShownSeries,
 } from "../../utils/collectionView";
 import { simplifyStatus } from "../../utils/readingStatus";
 import FiltersSheet from "./FiltersSheet";
@@ -150,15 +151,16 @@ function SeriesCheckPanel({
 type ShelfEntry = { kind: "book"; book: OwnedBookData } | { kind: "missing"; volume: number };
 
 /** En-tête d'une série ouverte : retour aux séries, nom, tomes possédés et manquants. */
-function OpenedSeriesHeader({ group, onBack }: { group: SeriesGroup<OwnedBookData>; onBack: () => void }) {
-  const owned = group.volumes.length;
+function OpenedSeriesHeader({ group, onBack }: { group: ShownSeries<OwnedBookData>; onBack: () => void }) {
+  const owned = group.ownedVolumes.length;
   const summary = [
-    owned ? `${plural(owned, "tome")}${group.total ? ` sur ${group.total}` : ""}` : plural(group.books.length, "livre"),
+    owned ? `${plural(owned, "tome")}${group.total ? ` sur ${group.total}` : ""}` : plural(group.books.length + group.hidden, "livre"),
     group.missing.length
       ? `manque${group.missing.length > 1 ? "nt" : ""} ${compactVolumes(group.missing)}`
       : group.total
         ? "série complète"
         : "",
+    group.hidden ? `${group.hidden} masqué${group.hidden > 1 ? "s" : ""} par les filtres` : "",
   ].filter(Boolean);
   return (
     <div className="mt-4">
@@ -285,19 +287,21 @@ const VIEW_OPTIONS: Array<{ mode: ViewMode; label: string; icon: ReactNode }> = 
 
 /** Séries de la collection : tomes possédés et tomes manquants. */
 function SeriesView({
-  books,
+  groups,
+  bookCount,
   onOpenSeries,
   onSearchVolume,
   checkPanel,
 }: {
-  books: OwnedBookData[];
+  groups: ShownSeries<OwnedBookData>[];
+  /** Livres affichés, en série ou non. */
+  bookCount: number;
   onOpenSeries: (series: string) => void;
   onSearchVolume: (series: string, volume: number) => void;
   /** Bandeau de recherche des séries manquantes. */
   checkPanel?: ReactNode;
 }) {
-  const groups = groupSeries(books);
-  const loose = books.length - groups.reduce((total, group) => total + group.books.length, 0);
+  const loose = bookCount - groups.reduce((total, group) => total + group.books.length, 0);
   if (!groups.length) {
     return (
       <>
@@ -389,7 +393,10 @@ function SeriesView({
 }
 
 export default function CollectionPage(props: CollectionPageProps) {
-  const { books, libraries, filters, query, libraryView, selectionMode, selected } = props;
+  const { books, libraries, filters, query, selectionMode, selected } = props;
+  // Une bibliothèque supprimée pendant qu'on la regarde ne filtre plus rien.
+  const activeLibrary = libraries.find((library) => library.id === props.libraryView);
+  const libraryView = activeLibrary?.id ?? null;
   const [{ sort, view }, setPrefs] = useState(readPrefs);
   const [visible, setVisibleState] = useState(rememberedVisible);
   const setVisible = (next: number | ((count: number) => number)) =>
@@ -421,41 +428,58 @@ export default function CollectionPage(props: CollectionPageProps) {
     rememberedVisible = PAGE_SIZE;
     setVisibleState(PAGE_SIZE);
   }, [filters, query, libraryView, sort, onlyLent]);
-  const lentCount = books.filter((book) => book.loan).length;
-  const overdueCount = books.filter((book) => isLoanOverdue(book.loan)).length;
 
   const inLibrary = useMemo(
     () => (libraryView ? books.filter((book) => book.libraries?.includes(libraryView)) : books),
     [books, libraryView],
   );
-  const shown = useMemo(
-    () =>
-      sortBooks(
-        filterBooks(inLibrary, filters).filter(
-          (book) => matchesCollectionQuery(book, query) && (!onlyLent || Boolean(book.loan)),
-        ),
-        sort,
+  // Tous les critères à la fois : la liste, les compteurs des pastilles et le
+  // bouton « Voir N livres » passent par ici, donc annoncent le même nombre.
+  const booksMatching = useCallback(
+    (wanted: FilterState, lentOnly: boolean) =>
+      filterBooks(inLibrary, wanted).filter(
+        (book) => matchesCollectionQuery(book, query) && (!lentOnly || Boolean(book.loan)),
       ),
-    [inLibrary, filters, query, sort, onlyLent],
+    [inLibrary, query],
   );
+  const shown = useMemo(() => sortBooks(booksMatching(filters, onlyLent), sort), [booksMatching, filters, onlyLent, sort]);
   const stats = useMemo(() => readingStats(books), [books]);
-  const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const book of inLibrary) {
+  // Chaque pastille annonce ce qu'on verra en la touchant, autres critères gardés.
+  const chipCounts = useMemo(() => {
+    const anyStatus = booksMatching({ ...filters, readingStatus: [] }, onlyLent);
+    const byStatus: Record<string, number> = {};
+    for (const book of anyStatus) {
       const status = simplifyStatus(book.readingStatus, book.isRead);
-      counts[status] = (counts[status] ?? 0) + 1;
+      byStatus[status] = (byStatus[status] ?? 0) + 1;
     }
-    return counts;
-  }, [inLibrary]);
-  const activeLibrary = libraries.find((library) => library.id === libraryView);
-  const extraFilters = activeFilterCount({ ...filters, readingStatus: [] });
+    const lent = booksMatching(filters, true);
+    return {
+      all: anyStatus.length,
+      byStatus,
+      favorites: booksMatching({ ...filters, favorites: true }, onlyLent).length,
+      lent: lent.length,
+      overdue: lent.filter((book) => isLoanOverdue(book.loan)).length,
+    };
+  }, [booksMatching, filters, onlyLent]);
+  const onlyFavorites = filters.favorites === true;
+  const hasFavorites = useMemo(() => books.some((book) => book.isFavorite), [books]);
+  const hasLoans = useMemo(() => books.some((book) => book.loan), [books]);
+  // Filtres réglés dans la fenêtre et qu'aucune pastille ne montre.
+  const extraFilters = activeFilterCount({ ...filters, readingStatus: [], favorites: onlyFavorites ? null : filters.favorites });
+  const showAll = (next: FilterState = EMPTY_FILTERS) => {
+    props.onFiltersChange(next);
+    props.onQueryChange("");
+    props.onLibraryViewChange(null);
+    setOnlyLent(false);
+  };
+  const shownSeries = useMemo(() => groupShownSeries(books, shown), [books, shown]);
   // Série ouverte : la recherche porte sur le nom d'une série, triée par tome
   // (bouton d'une série dans la vue Séries, ou « Voir la série » d'une fiche).
-  const openedSeries = useMemo<SeriesGroup<OwnedBookData> | null>(() => {
+  const openedSeries = useMemo<ShownSeries<OwnedBookData> | null>(() => {
     if (sort !== "series" || view === "series" || !query.trim()) return null;
     const wanted = seriesKey(query);
-    return groupSeries(shown).find((group) => seriesKey(group.series) === wanted) ?? null;
-  }, [shown, query, sort, view]);
+    return shownSeries.find((group) => seriesKey(group.series) === wanted) ?? null;
+  }, [shownSeries, query, sort, view]);
   // Les tomes manquants prennent leur place entre les tomes possédés, et ceux
   // d'après le dernier possédé suivent celui-ci (pas en mode sélection).
   const entries = useMemo<ShelfEntry[]>(() => {
@@ -488,7 +512,9 @@ export default function CollectionPage(props: CollectionPageProps) {
   const searchMissing = (volume: number) => {
     if (openedSeries) props.onSearchCatalog(`${openedSeries.series} ${volume}`);
   };
-  const quickStatus = filters.readingStatus.length === 1 ? filters.readingStatus[0] : filters.readingStatus.length ? "plusieurs" : null;
+  // La sélection peut contenir des livres que les filtres cachent ensuite.
+  const allShownSelected = shown.length > 0 && shown.every((book) => selected.includes(book.isbn));
+  const hiddenSelected = selected.filter((isbn) => !shown.some((book) => book.isbn === isbn)).length;
 
   const toggleSelected = (isbn: string) =>
     props.onSelectedChange(selected.includes(isbn) ? selected.filter((id) => id !== isbn) : [...selected, isbn]);
@@ -514,6 +540,20 @@ export default function CollectionPage(props: CollectionPageProps) {
     if (selectionMode) toggleSelected(book.isbn);
     else props.onOpenBook(book);
   };
+
+  // Juste après « Tous » : en fin de ligne, elle serait hors de l'écran d'un téléphone.
+  const favoritesChip = (hasFavorites || onlyFavorites) && (
+    <ChipButton
+      selected={onlyFavorites}
+      onClick={() => props.onFiltersChange({ ...filters, favorites: onlyFavorites ? null : true })}
+    >
+      <svg viewBox="0 0 24 24" className="size-3.5 text-accent" aria-hidden="true">
+        <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor" />
+      </svg>
+      Coups de cœur
+      <span className="tabular-nums opacity-60">{chipCounts.favorites}</span>
+    </ChipButton>
+  );
 
   if (books.length === 0) {
     return (
@@ -618,22 +658,24 @@ export default function CollectionPage(props: CollectionPageProps) {
 
       <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Statut de lecture">
         {STATUS_CHIPS.map((chip) => (
-          <ChipButton
-            key={String(chip.value)}
-            selected={chip.value === null ? filters.readingStatus.length === 0 : quickStatus === chip.value}
-            onClick={() => props.onFiltersChange({ ...filters, readingStatus: chip.value ? [chip.value] : [] })}
-          >
-            {chip.label}
-            <span className="tabular-nums opacity-60">
-              {chip.value ? statusCounts[chip.value] ?? 0 : inLibrary.length}
-            </span>
-          </ChipButton>
+          <Fragment key={String(chip.value)}>
+            <ChipButton
+              selected={chip.value === null ? filters.readingStatus.length === 0 : filters.readingStatus.includes(chip.value)}
+              onClick={() => props.onFiltersChange({ ...filters, readingStatus: chip.value ? [chip.value] : [] })}
+            >
+              {chip.label}
+              <span className="tabular-nums opacity-60">
+                {chip.value ? chipCounts.byStatus[chip.value] ?? 0 : chipCounts.all}
+              </span>
+            </ChipButton>
+            {chip.value === null && favoritesChip}
+          </Fragment>
         ))}
-        {lentCount > 0 && (
+        {(hasLoans || onlyLent) && (
           <ChipButton selected={onlyLent} onClick={() => setOnlyLent((value) => !value)}>
             Prêtés
-            <span className="tabular-nums opacity-60">{lentCount}</span>
-            {overdueCount > 0 && <span aria-label={`${overdueCount} prêt${overdueCount > 1 ? "s" : ""} de plus de 30 jours`} className="size-2 rounded-full bg-accent" />}
+            <span className="tabular-nums opacity-60">{chipCounts.lent}</span>
+            {chipCounts.overdue > 0 && <span aria-label={`${chipCounts.overdue} prêt${chipCounts.overdue > 1 ? "s" : ""} de plus de 30 jours`} className="size-2 rounded-full bg-accent" />}
           </ChipButton>
         )}
       </div>
@@ -641,7 +683,7 @@ export default function CollectionPage(props: CollectionPageProps) {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
         <p className="font-ui text-[13px] text-ink-2" role="status">
           {selectionMode
-            ? `${selected.length} sélectionné${selected.length > 1 ? "s" : ""}`
+            ? `${selected.length} sélectionné${selected.length > 1 ? "s" : ""}${hiddenSelected ? `, dont ${hiddenSelected} hors de cette vue` : ""}`
             : `${shown.length} livre${shown.length > 1 ? "s" : ""}${activeLibrary ? ` dans « ${activeLibrary.name} »` : ""}`}
         </p>
         <div className="flex flex-wrap items-center gap-1">
@@ -651,10 +693,12 @@ export default function CollectionPage(props: CollectionPageProps) {
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  props.onSelectedChange(selected.length === shown.length ? [] : shown.map((book) => book.isbn))
+                  props.onSelectedChange(
+                    allShownSelected ? [] : [...new Set([...selected, ...shown.map((book) => book.isbn)])],
+                  )
                 }
               >
-                {selected.length === shown.length ? "Tout désélectionner" : "Tout sélectionner"}
+                {allShownSelected ? "Tout désélectionner" : "Tout sélectionner"}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => props.onSelectionModeChange(false)}>
                 Terminer
@@ -712,7 +756,8 @@ export default function CollectionPage(props: CollectionPageProps) {
 
       {view === "series" && shown.length > 0 ? (
         <SeriesView
-          books={shown}
+          groups={shownSeries}
+          bookCount={shown.length}
           onOpenSeries={(series) => {
             props.onQueryChange(series);
             // Les tomes de la série, dans l'ordre.
@@ -723,18 +768,37 @@ export default function CollectionPage(props: CollectionPageProps) {
             <SeriesCheckPanel state={props.seriesCheck} toCheck={props.seriesToCheck} onStart={props.onCompleteSeries} />
           }
         />
+      ) : activeLibrary && inLibrary.length === 0 ? (
+        hasFavorites && isFavoritesName(activeLibrary.name) ? (
+          <EmptyState
+            title="Cette bibliothèque est vide"
+            action={
+              <Button variant="secondary" onClick={() => showAll({ ...EMPTY_FILTERS, favorites: true })}>
+                Voir mes coups de cœur
+              </Button>
+            }
+          >
+            Les livres marqués d'un cœur ne se rangent pas ici : ils sont dans le filtre « Coups de cœur », à côté des
+            statuts de lecture.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="Cette bibliothèque est vide"
+            action={
+              <Button variant="secondary" onClick={() => showAll()}>
+                Voir toute la collection
+              </Button>
+            }
+          >
+            Pour y ranger des livres : « Sélectionner » dans la collection puis « Ranger… », ou « Ajouter à une
+            bibliothèque » depuis la fiche d'un livre.
+          </EmptyState>
+        )
       ) : shown.length === 0 ? (
         <EmptyState
           title="Aucun livre ne correspond"
           action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                props.onFiltersChange(EMPTY_FILTERS);
-                props.onQueryChange("");
-                props.onLibraryViewChange(null);
-              }}
-            >
+            <Button variant="secondary" onClick={() => showAll()}>
               Tout réafficher
             </Button>
           }
@@ -900,7 +964,7 @@ export default function CollectionPage(props: CollectionPageProps) {
         onApply={props.onFiltersChange}
         genres={props.genres}
         libraries={libraries}
-        countFor={(draft) => filterBooks(inLibrary, draft).filter((book) => matchesCollectionQuery(book, query)).length}
+        countFor={(draft) => booksMatching(draft, onlyLent).length}
       />
 
     </div>
