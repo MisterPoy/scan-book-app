@@ -6668,3 +6668,29 @@ facturation Firebase. L'application reste volontairement sur le forfait Spark.
 - Tests : `CollectionPage.test.tsx` (nouveau), `wikidataSeriesTotal.test.ts` (nouveau), compléments dans `collectionView.test.ts` et `seriesCompletion.test.ts`. 137 tests src OK, typecheck, lint et build OK.
 - Vérifié en production sur le compte de l'utilisateur : « Chercher les séries » → nombre de tomes trouvé pour 11 séries sur 27 (Jujutsu Kaisen 30, Frieren 15, Dune 6, Fionavar 3…) ; Fionavar affiche la case T.1 devant T.2 et T.3 ; Frieren affiche T.14 et T.15 après T.13 en largeur téléphone (390 px) ; la case T.14 trouve « Frieren. Vol. 14 » (Ki-oon 2025). Affichage remis en Grille.
 - Limites : un total Wikidata peut compter des tomes pas encore parus en français ; une série où Wikidata n'a pas répondu est revérifiée au prochain lancement ; séries absentes de Wikidata (Sorceleur, Ravens, Seigneurs des runes…) : manques seulement avant le dernier tome possédé.
+
+## 2026-12-29 — Coups de cœur introuvables, revue de tous les filtres et bibliothèques (Claude, publié, commit 097863a)
+
+- **Problème signalé** : un livre marqué d'un cœur n'apparaît pas quand on touche « Coups de coeur » dans la collection.
+- **Cause** : deux choses distinctes portaient le même nom. Le cœur de la fiche est une marque du livre (`isFavorite`), « Coups de coeur » est une bibliothèque créée à la main, vide. Le vrai filtre des cœurs n'existait que dans la fenêtre « Filtres ».
+- **Corrigé, coups de cœur** : pastille « ♥ Coups de cœur N » juste après « Tous » (visible sans faire glisser la ligne sur téléphone), affichée dès qu'un livre a un cœur. Une bibliothèque vide le dit et propose quoi faire ; si son nom se confond avec les coups de cœur (`isFavoritesName`), un bouton mène au filtre. La bibliothèque de l'utilisateur n'a pas été touchée.
+- **Autres défauts trouvés et corrigés** (`CollectionPage.tsx`, `useBookFilters.ts`, `collectionView.ts`, `App.tsx`) :
+  - compteurs des pastilles et bouton « Voir N livres » : calculés avec tous les critères en cours (`booksMatching`), ils ignoraient la recherche, les autres filtres ou « Prêtés » ;
+  - « Tout réafficher » ne retirait pas « Prêtés » ; la pastille disparaissait au retour du dernier prêt en laissant la liste vide ;
+  - bibliothèque supprimée pendant qu'on la regarde : la collection restait vide ;
+  - plusieurs statuts choisis : aucune pastille allumée ;
+  - série + filtre : un tome possédé mais filtré était annoncé « manquant » (`groupShownSeries`, manques calculés sur toute la collection) ;
+  - « Voir toute la série » et « Mes prêts » gardaient les filtres restés actifs ;
+  - année : seules les dates commençant par l'année étaient lues (« March 3, 1998 », « DL 2009 » exclues du filtre, mal triées) ; bornes inversées acceptées ;
+  - genre : « Fantasy » et « fantasy » réunis, ordre alphabétique français ;
+  - recherche : ISBN avec tirets, « oe » pour « œ », apostrophe typographique ;
+  - sélection : « Tout sélectionner » compare les livres et non leur nombre ; les livres sélectionnés hors de la vue sont signalés ;
+  - ancienne fiche « lue » sans statut (`isRead` seul) : la modifier la repassait « À lire » (`bookForm.ts`).
+- **Enregistrement (`updateBookInFirestore`)** : affichage immédiat, donc deux gestes rapprochés (cœur puis statut, deux bibliothèques) ne s'effacent plus ; message et retour à l'état enregistré en cas d'échec (l'erreur était muette). Rangement groupé et suppression d'une bibliothèque : une seule relecture de la collection à la fin au lieu d'une par livre (quota gratuit Firestore). Création ou suppression de bibliothèque en échec : l'erreur s'affiche dans la fenêtre.
+- **Tests ajoutés** : `src/hooks/useBookFilters.test.ts` (chaque filtre, chaque valeur, toutes les paires de filtres), `src/features/collection/CollectionFilters.test.tsx` (on touche une pastille, le nombre annoncé doit être celui des livres affichés, dans 8 situations de départ), compléments dans `collectionView.test.ts`. Atelier : deux bibliothèques vides ajoutées aux exemples.
+- **Vérifications** : 180 tests, lint, types et build OK ; parcours visiteur Playwright 8 sur 8 (trois délais dépassés sur mobile lancés en même temps que le reste, puis 4 sur 4 relancés seuls). Aperçu `dist-atelier` (livres fictifs, 375 px et 1280 px) : 50 combinaisons bibliothèque × statut × cœur sans écart, et parcours fiche → cœur → filtre.
+- **Non testé**, même en ligne : l'enregistrement Firestore (gestes rapprochés, message d'échec, rangement groupé), qui demande un compte connecté ; un vrai téléphone.
+- **Publication** : accord de l'utilisateur, commit `097863a` poussé sur `main` ; Vercel a mis environ trois minutes. Le service worker garde l'ancienne version jusqu'au bouton « Recharger » (« Nouvelle version prête »).
+- **Vérifié en ligne** dans Chrome, sur la collection réelle, en lecture seule : 80 combinaisons bibliothèque × statut × cœur sans écart ; 3 coups de cœur affichés (1Q84, Death's game 2, La théorie Gaïa). La bibliothèque « Coups de coeur » est toujours là, vide : suppression laissée à l'utilisateur.
+- **Point ouvert, GitHub** : les contrôles automatiques (`quality`, `firebase-rules`) ne démarrent plus depuis au moins le 11/12/2026 : « account is locked due to a billing issue ». Sans effet sur Vercel ; tests, lint, types et build lancés à la main. À régler par l'utilisateur dans son compte GitHub.
+- Copie indépendante : GitHub `main`. Revenir en arrière : `git revert 097863a` puis pousser.
